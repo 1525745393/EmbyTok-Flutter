@@ -1,3 +1,10 @@
+# [2.411.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.410.0...v2.411.0) (2026-11-28)
+
+
+### Features
+
+* 首页顶栏加入跨台在线台切换入口，弹 sheet 直切多会话 ([3485dcb](https://github.com/1525745393/EmbyTok-Flutter/commit/3485dcbddf60fea7c6d1366dcc00a944dbabe124))
+
 # [2.410.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.409.1...v2.410.0) (2026-11-28)
 
 
