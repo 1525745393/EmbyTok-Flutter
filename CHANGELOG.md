@@ -1,3 +1,10 @@
+# [2.410.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.409.1...v2.410.0) (2026-11-28)
+
+
+### Features
+
+* 账号切换 sheet 群晖在线会话直切槽，免重复登录与 OTP ([103dd2e](https://github.com/1525745393/EmbyTok-Flutter/commit/103dd2e8fd6a5405d2f5ebbc47d4a6f1d4df04d1))
+
 ## [2.409.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.409.0...v2.409.1) (2026-11-28)
 
 
