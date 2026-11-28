@@ -48,8 +48,8 @@ class _AccountSheet extends ConsumerWidget {
           if (state.accounts.isEmpty)
             const Padding(
               padding: EdgeInsets.all(kSpacingXl),
-              child: Text('还没有保存的账号，点击下方添加',
-                  style: TextStyle(color: Colors.grey)),
+              child:
+                  Text('还没有保存的账号，点击下方添加', style: TextStyle(color: Colors.grey)),
             ),
           ...state.accounts.map((a) {
             final isCurrent = a.accountId == state.currentAccountId;
@@ -107,7 +107,9 @@ class _AccountSheet extends ConsumerWidget {
     // 停止播放
     try {
       ref.read(synologyPlaybackProvider.notifier).stop();
-    } catch (e) { AppLogger.warn('停止播放器失败', data: {'error': e.toString()}); }
+    } catch (e) {
+      AppLogger.warn('停止播放器失败', data: {'error': e.toString()});
+    }
 
     // 批次B-F6：读密码/登录/重载音乐库/历史等多跳网络可能耗时数秒，
     // 原实现确认后 UI 长时间无变化。弹不可关闭的加载对话框作即时反馈。
@@ -131,24 +133,35 @@ class _AccountSheet extends ConsumerWidget {
       ),
     );
 
-    final pwd =
-        await ref.read(synoAccountsProvider.notifier).readPassword(a.accountId);
-    if (pwd == null || pwd.isEmpty) {
-      if (context.mounted) {
-        Navigator.pop(context); // 关闭加载对话框
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('该账号密码已丢失，请重新添加')));
-      }
-      return;
-    }
+    final synoNotifier = ref.read(synologyAuthProvider.notifier);
+    // 已有在线会话：直接切槽，免一次密码重登 / OTP 流程；未在线再走凭据登录。
+    final onlineKey = synoNotifier.findOnlineSession(
+      serverUrl: a.serverUrl,
+      account: a.username,
+    );
     try {
-      await loginSynoWithOtp(
-        ref.read(synologyAuthProvider.notifier),
-        serverUrl: a.serverUrl,
-        account: a.username,
-        password: pwd,
-        requestOtp: () => showSynologyOtpDialog(context),
-      );
+      if (onlineKey == null) {
+        final pwd = await ref
+            .read(synoAccountsProvider.notifier)
+            .readPassword(a.accountId);
+        if (pwd == null || pwd.isEmpty) {
+          if (context.mounted) {
+            Navigator.pop(context); // 关闭加载对话框
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('该账号密码已丢失，请重新添加')));
+          }
+          return;
+        }
+        await loginSynoWithOtp(
+          synoNotifier,
+          serverUrl: a.serverUrl,
+          account: a.username,
+          password: pwd,
+          requestOtp: () => showSynologyOtpDialog(context),
+        );
+      } else {
+        synoNotifier.switchTo(onlineKey);
+      }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
       // 按账号隔离：重载该账号的播放历史/统计数据
@@ -158,8 +171,8 @@ class _AccountSheet extends ConsumerWidget {
       if (context.mounted) {
         Navigator.pop(context); // 关闭加载对话框
         Navigator.pop(context); // 关闭切换 sheet
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('已切换到 ${a.username}')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('已切换到 ${a.username}')));
       }
     } catch (e) {
       if (context.mounted) {
@@ -247,9 +260,7 @@ class _AccountSheet extends ConsumerWidget {
         password: password,
         requestOtp: () => showSynologyOtpDialog(context),
       );
-      final account = await ref
-          .read(synoAccountsProvider.notifier)
-          .addAccount(
+      final account = await ref.read(synoAccountsProvider.notifier).addAccount(
             serverUrl: serverUrl,
             username: username,
             password: password,
@@ -261,7 +272,9 @@ class _AccountSheet extends ConsumerWidget {
         username: username,
         password: password,
       );
-      await ref.read(synoAccountsProvider.notifier).setCurrent(account.accountId);
+      await ref
+          .read(synoAccountsProvider.notifier)
+          .setCurrent(account.accountId);
       await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
       await ref.read(recentPlaybacksProvider.notifier).reload();
       await ref.read(playEventsProvider.notifier).reload();

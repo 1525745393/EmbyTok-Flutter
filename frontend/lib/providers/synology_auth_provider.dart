@@ -480,6 +480,17 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 指定槽是否处于在线状态（内存会话存在）。
   bool isSessionOnline(String key) => _sessions.containsKey(key);
 
+  /// 按服务器地址 + 账号查找在线槽键；尾斜杠归一化后比对，未命中返回 null。
+  ///
+  /// 供凭据层账号切换在无注册表 id 的情况下定位已有在线会话，避免二次密码重登。
+  String? findOnlineSession({required String serverUrl, required String account}) {
+    final norm = _sessionKey(serverUrl);
+    for (final s in _sessions.values) {
+      if (_sessionKey(s.serverUrl) == norm && s.account == account) return s.id;
+    }
+    return null;
+  }
+
   /// 当前所有在线会话槽标识（不可变）。
   List<String> onlineSessionIds() => List.unmodifiable(_sessions.keys);
 

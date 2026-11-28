@@ -286,6 +286,35 @@ void main() {
           reason: '续期不应把 id 槽退化成 url::account 副本');
       expect(auth.activeSessionId, 'srv-x');
     });
+
+    test('按服务器地址 + 账号匹配在线槽：命中返回槽键，不符返回 null', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000/',
+        account: 'admin',
+        password: 'pw',
+        serverId: 'srv-a',
+      );
+
+      expect(
+        auth.findOnlineSession(serverUrl: 'http://192.168.1.6:5000', account: 'admin'),
+        'srv-a',
+        reason: '尾斜杠归一化后应匹配到在线槽',
+      );
+      expect(
+        auth.findOnlineSession(serverUrl: 'http://192.168.1.6:5000', account: 'other'),
+        isNull,
+        reason: '账号不符不应命中',
+      );
+      expect(
+        auth.findOnlineSession(serverUrl: 'http://192.168.1.9:5000', account: 'admin'),
+        isNull,
+        reason: '地址不符不应命中',
+      );
+    });
   });
 
   group('群晖分桶持久化（A2）', () {
