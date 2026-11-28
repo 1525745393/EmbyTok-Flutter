@@ -29,6 +29,7 @@ import 'music/home_widgets.dart';
 import '../widgets/loading_state_card.dart';
 import 'music/horizontal_lists.dart';
 import '../utils/constants.dart';
+import 'server_switch_sheet.dart';
 part 'synology_music/constants.dart';
 part 'synology_music/home_tab.dart';
 part 'synology_music/list_builders.dart';
@@ -210,6 +211,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
     );
     // 渐变上文字统一白色（深色模式同样适用）
     const onGradient = Colors.white;
+    final switchable = ref.watch(switchableServersProvider);
 
     return Container(
       decoration: BoxDecoration(
@@ -258,6 +260,12 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
                       ],
                     ),
                   ),
+                  if (switchable.length >= 2)
+                    IconButton(
+                      icon: const Icon(Icons.swap_horiz, color: onGradient),
+                      tooltip: '切换服务器',
+                      onPressed: () => showServerSwitchSheet(context, ref),
+                    ),
                   IconButton(
                     icon: const Icon(Icons.logout, color: onGradient),
                     tooltip: '退出群晖账号',

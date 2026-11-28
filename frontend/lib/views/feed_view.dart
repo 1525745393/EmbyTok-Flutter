@@ -37,6 +37,7 @@ import '../widgets/error_state_card.dart';
 import '../widgets/library_selector.dart';
 import '../widgets/poster_grid_view.dart';
 import '../widgets/video/video_page_item.dart';
+import 'server_switch_sheet.dart';
 part 'feed_parts/feed_actions.dart';
 
 class FeedView extends ConsumerStatefulWidget {
@@ -395,7 +396,9 @@ class _FeedViewState extends ConsumerState<FeedView>
               children: [
                 // 本地流：本地视频包装成 MediaItem 后走主 feed 的 PageView + VideoPageItem
                 // 这样右侧操作栏/底部信息条/双击红心/进度条/唱片封面全部与 Emby 流一致
-                isLocalFeed ? _buildLocalPageView(localSource) : _buildVideoPageView(videoState),
+                isLocalFeed
+                    ? _buildLocalPageView(localSource)
+                    : _buildVideoPageView(videoState),
                 // 本地流时网格视图也显示本地视频
                 isLocalFeed
                     ? _buildLocalGridPageView(localSource)
@@ -513,7 +516,9 @@ class _FeedViewState extends ConsumerState<FeedView>
     final localState = ref.watch(localVideoProvider);
     var items = List.of(localState.items);
     // 只显示已刮削的视频（有海报/元数据），未刮削的进本地媒体库页面处理
-    items = items.where((it) => localState.scrapedMap.containsKey(it.pathHash)).toList();
+    items = items
+        .where((it) => localState.scrapedMap.containsKey(it.pathHash))
+        .toList();
     if (localSource.isNotEmpty) {
       items = items.where((it) => it.sourceId == localSource).toList();
     }
@@ -523,7 +528,8 @@ class _FeedViewState extends ConsumerState<FeedView>
             style: TextStyle(color: Colors.white70)),
       );
     }
-    final mediaItems = LocalVideoAdapter.toMediaItems(items, scrapedMap: localState.scrapedMap);
+    final mediaItems = LocalVideoAdapter.toMediaItems(items,
+        scrapedMap: localState.scrapedMap);
     // batch38-F1：绑定独立 _localPageController，供本地网格点击定位跳页
     return PageView.builder(
       controller: _localPageController,
@@ -551,7 +557,7 @@ class _FeedViewState extends ConsumerState<FeedView>
   // 构建视频流 PageView
 
   // === 合并自 feed_builders.dart ===
-Widget _buildTopBar(ViewMode viewMode) {
+  Widget _buildTopBar(ViewMode viewMode) {
     final scheme = Theme.of(context).colorScheme;
     // 全面屏适配：沉浸式下 SafeArea.top = 0，必须用 SafeInsets 取物理刘海高度。
     // 在刘海高度之上再加 8px 缓冲，保证按钮文字不与刘海下沿重叠。
@@ -583,6 +589,7 @@ Widget _buildTopBar(ViewMode viewMode) {
   }
 
   Widget _buildFeedTopBar(ColorScheme scheme, ViewMode viewMode) {
+    final switchable = ref.watch(switchableServersProvider);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
@@ -590,6 +597,13 @@ Widget _buildTopBar(ViewMode viewMode) {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // 多台在线时提供跨台快捷切换入口（单台/无在线台不出现）。
+          if (switchable.length >= 2)
+            _buildTopBarButton(
+              icon: Icons.swap_horiz,
+              label: '切换',
+              onTap: () => showServerSwitchSheet(context, ref),
+            ),
           _buildTopBarButton(
             icon: Icons.search,
             label: '搜索',
@@ -658,7 +672,8 @@ Widget _buildTopBar(ViewMode viewMode) {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingSm),
+          padding: const EdgeInsets.symmetric(
+              horizontal: kSpacingSm, vertical: kSpacingSm),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -689,7 +704,8 @@ Widget _buildTopBar(ViewMode viewMode) {
     if (localSource.isNotEmpty) {
       items = items.where((it) => it.sourceId == localSource).toList();
     }
-    final mediaItems = LocalVideoAdapter.toMediaItems(items, scrapedMap: localState.scrapedMap);
+    final mediaItems = LocalVideoAdapter.toMediaItems(items,
+        scrapedMap: localState.scrapedMap);
     if (mediaItems.isEmpty) {
       return const Center(
         child: Text('暂无本地视频', style: TextStyle(color: Colors.white70)),
@@ -725,12 +741,14 @@ Widget _buildTopBar(ViewMode viewMode) {
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) => Container(
                             color: Colors.grey[900],
-                            child: const Icon(Icons.movie, color: Colors.white24, size: 40),
+                            child: const Icon(Icons.movie,
+                                color: Colors.white24, size: 40),
                           ),
                         )
                       : Container(
                           color: Colors.grey[900],
-                          child: const Icon(Icons.movie, color: Colors.white24, size: 40),
+                          child: const Icon(Icons.movie,
+                              color: Colors.white24, size: 40),
                         ),
                 ),
               ),
