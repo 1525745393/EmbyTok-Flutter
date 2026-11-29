@@ -20,7 +20,9 @@ import 'package:embytok_flutter/providers/auth_provider.dart';
 import 'package:embytok_flutter/providers/embytok_service_provider.dart';
 import 'package:embytok_flutter/providers/server_registry_provider.dart';
 import 'package:embytok_flutter/providers/service_mode_provider.dart';
+import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
+import 'package:embytok_flutter/providers/synology_music_provider.dart';
 import 'package:embytok_flutter/services/synology_audio_api.dart';
 import 'package:embytok_flutter/views/server_switch_helpers.dart';
 
@@ -33,11 +35,26 @@ class _FakeSecureStorage implements FlutterSecureStorage {
   final Map<String, String> _values;
 
   @override
-  Future<String?> read({required String key, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async =>
+  Future<String?> read(
+          {required String key,
+          dynamic iOptions,
+          dynamic aOptions,
+          dynamic lOptions,
+          dynamic webOptions,
+          dynamic mOptions,
+          dynamic wOptions}) async =>
       _values[key];
 
   @override
-  Future<void> write({required String key, String? value, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async {
+  Future<void> write(
+      {required String key,
+      String? value,
+      dynamic iOptions,
+      dynamic aOptions,
+      dynamic lOptions,
+      dynamic webOptions,
+      dynamic mOptions,
+      dynamic wOptions}) async {
     if (value == null) {
       _values.remove(key);
     } else {
@@ -46,7 +63,14 @@ class _FakeSecureStorage implements FlutterSecureStorage {
   }
 
   @override
-  Future<void> delete({required String key, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async {
+  Future<void> delete(
+      {required String key,
+      dynamic iOptions,
+      dynamic aOptions,
+      dynamic lOptions,
+      dynamic webOptions,
+      dynamic mOptions,
+      dynamic wOptions}) async {
     _values.remove(key);
   }
 
@@ -151,6 +175,14 @@ class _FakeSynoAudioApi extends SynologyAudioApi {
       [];
 }
 
+/// 音乐库 no-op notifier：loadHomeData 不触网，避免编排重载走到真实 API。
+class _NoopMusicNotifier extends SynologyMusicNotifier {
+  _NoopMusicNotifier(super.ref);
+
+  @override
+  Future<void> loadHomeData({bool force = false}) async {}
+}
+
 ServerProfile _profile({
   required String id,
   required ServerKind kind,
@@ -179,6 +211,7 @@ void main() {
     bool withEmby = false,
     bool withSyno = false,
     bool withSynoApi = false,
+    bool withMusicNoop = false,
     MockEmbytokService? mockService,
   }) {
     return ProviderScope(
@@ -190,8 +223,9 @@ void main() {
           synologyAuthProvider
               .overrideWith((ref) => synoAuth = _FakeSynoAuth(ref)),
         if (withSynoApi)
-          synologyAudioApiProvider
-              .overrideWith((ref) => _FakeSynoAudioApi()),
+          synologyAudioApiProvider.overrideWith((ref) => _FakeSynoAudioApi()),
+        if (withMusicNoop)
+          synologyMusicProvider.overrideWith((ref) => _NoopMusicNotifier(ref)),
         if (mockService != null)
           embytokServiceProvider.overrideWithValue(mockService),
         serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
@@ -207,8 +241,7 @@ void main() {
     );
   }
 
-  testWidgets('跨类型切群晖失败（无保存密码）：对端 Emby 会话保留、logout 不被调用',
-      (tester) async {
+  testWidgets('跨类型切群晖失败（无保存密码）：对端 Emby 会话保留、logout 不被调用', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({});
 
@@ -238,8 +271,7 @@ void main() {
     );
 
     // 顺序不变量：对端 Emby 会话不得被清理
-    expect(embyAuth!.logoutCalls, 0,
-        reason: '目标登录失败时不得先 purge 对端会话');
+    expect(embyAuth!.logoutCalls, 0, reason: '目标登录失败时不得先 purge 对端会话');
     expect(capturedRef.read(authProvider).isAuthenticated, isTrue);
   });
 
@@ -270,13 +302,11 @@ void main() {
     final outcome = await switchRegistryServer(capturedRef, emby2, storage);
 
     expect(outcome, ServerSwitchOutcome.missingPassword);
-    expect(synoAuth!.logoutCalls, 0,
-        reason: '无保存密码返回前不得清理对端群晖会话');
+    expect(synoAuth!.logoutCalls, 0, reason: '无保存密码返回前不得清理对端群晖会话');
     expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isTrue);
   });
 
-  testWidgets('成功跨类型切换：保留对端群晖会话、更新激活态并联动视频模式',
-      (tester) async {
+  testWidgets('成功跨类型切换：保留对端群晖会话、更新激活态并联动视频模式', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({
       serverPasswordKey('srv_emby2'): 'emby-pass',
@@ -321,8 +351,7 @@ void main() {
 
     expect(outcome, ServerSwitchOutcome.switched);
     // 阶段 1-B：跨类型切换保留对端群晖会话，不登出
-    expect(synoAuth!.logoutCalls, 0,
-        reason: '多会话并行下切换到视频不应登出后台群晖会话');
+    expect(synoAuth!.logoutCalls, 0, reason: '多会话并行下切换到视频不应登出后台群晖会话');
     expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isTrue);
     // 激活态切到目标
     expect(capturedRef.read(activeServerIdProvider), 'srv_emby2');
@@ -330,8 +359,7 @@ void main() {
     expect(capturedRef.read(serviceModeProvider), AppServiceMode.video);
   });
 
-  testWidgets('成功跨类型切群晖：保留对端 Emby 会话、更新激活态并联动音乐模式',
-      (tester) async {
+  testWidgets('成功跨类型切群晖：保留对端 Emby 会话、更新激活态并联动音乐模式', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({
       serverSynoSidKey('srv_nas'): 'sid',
@@ -368,8 +396,7 @@ void main() {
 
     expect(outcome, ServerSwitchOutcome.switched);
     // 阶段 1-B：跨类型切换保留对端 Emby 会话，不登出
-    expect(embyAuth!.logoutCalls, 0,
-        reason: '多会话并行下切换到群晖不应登出后台视频会话');
+    expect(embyAuth!.logoutCalls, 0, reason: '多会话并行下切换到群晖不应登出后台视频会话');
     expect(capturedRef.read(authProvider).isAuthenticated, isTrue);
     // 激活态切到群晖目标
     expect(capturedRef.read(activeServerIdProvider), 'srv_nas');
@@ -556,5 +583,56 @@ void main() {
     expect(synoAuth!.switchedKey, 'srv_nas');
     expect(capturedRef.read(activeServerIdProvider), 'srv_nas');
     expect(capturedRef.read(serviceModeProvider), AppServiceMode.music);
+  });
+
+  // ---- F-1：编排切群晖台后，凭据层 current 必须跟随到目标账号 ----
+
+  testWidgets('群晖目标已在线直切：凭据层 current 同步到目标账号', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(
+      storage: storage,
+      withSyno: true,
+      withSynoApi: true,
+      withMusicNoop: true,
+    ));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+    synoAuth!.onlineKeys.add('srv_nas_b');
+
+    // 凭据层预置两个群晖账号：A 为初始 current，B 为待切换目标。
+    // 先等构造期异步 `_load()` 落定，避免其回填空 prefs 覆盖写入的 state。
+    capturedRef.read(synoAccountsProvider);
+    await tester.pump(const Duration(milliseconds: 10));
+    final accounts = capturedRef.read(synoAccountsProvider.notifier);
+    await accounts.addAccount(
+        serverUrl: 'http://nas-a.test:5000',
+        username: 'alice',
+        password: 'pwd-a');
+    final accountB = await accounts.addAccount(
+        serverUrl: 'http://nas-b.test:5000',
+        username: 'bob',
+        password: 'pwd-b');
+    // 新账号不抢占 current：初始 current 仍是 A。
+    expect(capturedRef.read(synoAccountsProvider).current?.username, 'alice');
+
+    await capturedRef.read(serverRegistryProvider.notifier).add(
+          _profile(
+            id: 'srv_nas_b',
+            kind: ServerKind.synology,
+            url: 'http://nas-b.test:5000',
+            username: 'bob',
+          ),
+        );
+    final target = capturedRef.read(serverRegistryProvider).single;
+
+    final outcome = await switchRegistryServer(capturedRef, target, storage);
+
+    expect(outcome, ServerSwitchOutcome.switched);
+    // 切到目标群晖后 current 必须跟随：否则自动续期按陈旧账号取密码、
+    // 历史/歌单/事件/发现偏好落到旧账号分桶。
+    expect(capturedRef.read(synoAccountsProvider).current?.accountId,
+        accountB.accountId);
   });
 }

@@ -14,9 +14,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/play_events_provider.dart';
+import '../providers/playlists_provider.dart';
+import '../providers/recent_playbacks_provider.dart';
 import '../providers/server_registry_provider.dart';
 import '../providers/service_mode_provider.dart';
+import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
+import '../providers/synology_music_provider.dart';
 import '../services/synology_audio_api.dart';
 import '../utils/logger.dart';
 
@@ -366,9 +371,39 @@ Future<ServerSwitchOutcome> switchRegistryServer(
     if (ref.read(serviceModeProvider) != AppServiceMode.music) {
       await modeNotifier.setMode(AppServiceMode.music);
     }
+    await _syncSynoAccountAfterSwitch(ref, server);
   } else if (ref.read(serviceModeProvider) != AppServiceMode.video) {
     await modeNotifier.setMode(AppServiceMode.video);
   }
 
   return ServerSwitchOutcome.switched;
+}
+
+/// 群晖切台成功后同步凭据层当前账号，并按新账号分桶重载音乐库/历史/事件/歌单。
+///
+/// 注册表条目 id 与凭据层 accountId 不同源，按端点（host+端口）+ 用户名匹配；
+/// 凭据层无匹配账号（纯注册表登录）时不抢占 current，仅刷新当前会话数据。
+/// 重载失败静默处理，不阻断已成功的切换结果。
+Future<void> _syncSynoAccountAfterSwitch(
+    WidgetRef ref, ServerProfile server) async {
+  final accountsState = ref.read(synoAccountsProvider);
+  SynoAccount? matched;
+  for (final a in accountsState.accounts) {
+    if (a.username == server.username &&
+        sameEndpoint(a.serverUrl, server.url)) {
+      matched = a;
+      break;
+    }
+  }
+  if (matched != null) {
+    await ref.read(synoAccountsProvider.notifier).setCurrent(matched.accountId);
+  }
+  try {
+    await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
+    await ref.read(recentPlaybacksProvider.notifier).reload();
+    await ref.read(playEventsProvider.notifier).reload();
+    await ref.read(playlistsProvider.notifier).reload();
+  } catch (_) {
+    // 重载失败不影响切换成功态
+  }
 }
