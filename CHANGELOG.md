@@ -1,3 +1,10 @@
+## [2.411.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.0...v2.411.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* 编排切群晖台同步凭据层 current 并按新账号重载分桶数据 ([1014a02](https://github.com/1525745393/EmbyTok-Flutter/commit/1014a02691af17b13e4d3d96ab7bbf161768fff0))
+
 # [2.411.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.410.0...v2.411.0) (2026-11-28)
 
 
