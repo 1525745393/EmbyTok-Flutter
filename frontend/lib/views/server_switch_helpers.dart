@@ -200,18 +200,35 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
     case ServerKind.emby:
     case ServerKind.jellyfin:
     case ServerKind.plex:
+      final videoNotifier = ref.read(authProvider.notifier);
+      // 优先按端点 + 用户名定位在线槽，按槽登出，保留其他并行视频槽。
+      final matchedKey = videoNotifier.findOnlineSession(
+          serverUrl: server.url, username: server.username);
+      if (matchedKey != null) {
+        await videoNotifier.logoutSession(matchedKey);
+        return;
+      }
+      // 兜底：无槽可定位时，按当前激活槽 host 匹配走全局登出。
       final auth = ref.read(authProvider);
       if (auth.isAuthenticated &&
           auth.embyServerUrl != null &&
           hostOf(auth.embyServerUrl!) == hostOf(server.url)) {
-        await ref.read(authProvider.notifier).logout();
+        await videoNotifier.logout();
       }
     case ServerKind.synology:
+      final synoNotifier = ref.read(synologyAuthProvider.notifier);
+      final matchedKey = synoNotifier.findOnlineSession(
+          serverUrl: server.url, account: server.username);
+      if (matchedKey != null) {
+        await synoNotifier.logoutSession(matchedKey);
+        return;
+      }
       final syno = ref.read(synologyAuthProvider);
       if (syno.isLoggedIn &&
           syno.serverUrl != null &&
-          hostOf(syno.serverUrl!) == hostOf(server.url)) {
-        await ref.read(synologyAuthProvider.notifier).logout();
+          hostOf(syno.serverUrl!) == hostOf(server.url) &&
+          (syno.account == null || syno.account == server.username)) {
+        await synoNotifier.logout();
       }
   }
 }

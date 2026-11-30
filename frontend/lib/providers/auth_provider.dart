@@ -116,13 +116,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   late final EmbytokService _service;
   late final FlutterSecureStorage _secureStorage;
   bool _loggingOut = false;
+
   /// 登录请求进行中标志：见构造器内 onUnauthorized 回调的说明
   bool _loggingIn = false;
 
   /// 多会话槽：key 为会话归属标识。阶段 1 内部模型，对外仅暴露当前激活槽派生态。
   final Map<String, _VideoSession> _sessions = {};
+
   /// 当前激活会话槽标识；对外 AuthState 由此槽派生。
   String? _currentId;
+
   /// 跨槽的 UI 瞬态（加载中 / 错误提示），不属于某个会话。
   bool _isLoading = false;
   Object? _error;
@@ -310,14 +313,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> _persistSessionBucket(_VideoSession s) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(sessionPrefKey(s.id), json.encode(_sessionToJson(s)));
+      await prefs.setString(
+          sessionPrefKey(s.id), json.encode(_sessionToJson(s)));
     } catch (_) {
       // 存储失败静默处理
     }
     try {
       if (s.token != null && s.token!.isNotEmpty) {
-        await _secureStorage.write(
-            key: sessionTokenKey(s.id), value: s.token!);
+        await _secureStorage.write(key: sessionTokenKey(s.id), value: s.token!);
       }
     } catch (_) {
       // 存储失败静默处理
@@ -526,6 +529,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// 当前所有在线会话槽标识（不可变）。
   List<String> onlineSessionIds() => List.unmodifiable(_sessions.keys);
+
+  /// 按服务器端点 + 用户名查找在线槽键；端点归一化后比对，未命中返回 null。
+  ///
+  /// 供删除/登出编排在无注册表 id 的情况下定位已有在线会话，避免全局 logout
+  /// 连带清掉其他并行在线槽。
+  String? findOnlineSession(
+      {required String serverUrl, required String username}) {
+    for (final s in _sessions.values) {
+      if (sameEndpoint(s.embyServerUrl, serverUrl) &&
+          s.user?.name == username) {
+        return s.id;
+      }
+    }
+    return null;
+  }
 
   /// 切换当前激活槽到已在线会话；目标槽不存在时保持现状。
   void switchTo(String key) {

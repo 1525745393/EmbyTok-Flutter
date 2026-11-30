@@ -87,8 +87,35 @@ class _FakeEmbyAuth extends AuthNotifier {
   String? switchedKey;
   int loginCalls = 0;
 
+  /// 多槽内存会话（key → 槽），支撑 findOnlineSession / logoutSession。
+  final Map<String, _Slot> slots = {};
+  int logoutSessionCalls = 0;
+  final List<String> loggedOutKeys = [];
+
+  static String _norm(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
+
   @override
-  bool isSessionOnline(String key) => onlineKeys.contains(key);
+  bool isSessionOnline(String key) =>
+      onlineKeys.contains(key) || slots.containsKey(key);
+
+  @override
+  String? findOnlineSession(
+      {required String serverUrl, required String username}) {
+    final norm = _norm(serverUrl);
+    for (final s in slots.values) {
+      if (_norm(s.url) == norm && s.account == username) return s.id;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> logoutSession(String key) async {
+    logoutSessionCalls++;
+    loggedOutKeys.add(key);
+    slots.remove(key);
+    onlineKeys.remove(key);
+    if (slots.isEmpty) state = const AuthState();
+  }
 
   @override
   void switchTo(String key) {
@@ -465,6 +492,48 @@ void main() {
 
     expect(embyAuth!.logoutCalls, 1, reason: '删除匹配的已登录服务器必须登出视频会话');
     expect(capturedRef.read(authProvider).isAuthenticated, isFalse);
+  });
+
+  testWidgets('删除另一台并行 Emby：按槽登出目标槽，不连带清其他在线视频槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withEmby: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(authProvider);
+
+    const slotA = 'url::http://emby-a.test:8096::alice';
+    embyAuth!.slots[slotA] =
+        const _Slot(slotA, 'http://emby-a.test:8096', 'alice');
+    embyAuth!.slots['srv_emby_b'] =
+        const _Slot('srv_emby_b', 'http://emby-b.test:8096', 'bob');
+    embyAuth!.onlineKeys
+      ..add(slotA)
+      ..add('srv_emby_b');
+    embyAuth!.state = const AuthState(
+      isAuthenticated: true,
+      embyServerUrl: 'http://emby-a.test:8096',
+      token: 'tok-a',
+    );
+
+    final server = _profile(
+      id: 'srv_emby_a',
+      kind: ServerKind.emby,
+      url: 'http://emby-a.test:8096',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(embyAuth!.logoutSessionCalls, 1);
+    expect(embyAuth!.loggedOutKeys, [slotA]);
+    expect(embyAuth!.logoutCalls, 0, reason: '不得全局 logout 连带清掉其他并行视频槽');
+    expect(
+      embyAuth!.findOnlineSession(
+          serverUrl: 'http://emby-b.test:8096', username: 'bob'),
+      'srv_emby_b',
+      reason: '另一台并行视频槽必须保留',
+    );
   });
 
   testWidgets('删除当前已登录的群晖服务器：登出群晖会话', (tester) async {
