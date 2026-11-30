@@ -289,6 +289,14 @@ Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) async {
         await synoNotifier.logoutSession(server.id);
         return;
       }
+      // 旧 url 槽 / 历史数据：id 槽未命中，按 host + 账号定位在线槽，按槽登出，
+      // 避免全局 logout 连带清掉其他并行在线群晖槽。
+      final matchedKey = synoNotifier.findOnlineSession(
+          serverUrl: server.url, account: server.username);
+      if (matchedKey != null) {
+        await synoNotifier.logoutSession(matchedKey);
+        return;
+      }
       final syno = ref.read(synologyAuthProvider);
       if (syno.isLoggedIn &&
           syno.serverUrl != null &&

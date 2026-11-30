@@ -112,6 +112,14 @@ class _FakeEmbyAuth extends AuthNotifier {
   }
 }
 
+/// 群晖桩内存会话槽（L-5 回归用）。
+class _Slot {
+  const _Slot(this.id, this.url, this.account);
+  final String id;
+  final String url;
+  final String account;
+}
+
 /// 记录 logout 调用的群晖认证桩，可预置已登录态与在线槽。
 class _FakeSynoAuth extends SynologyAuthNotifier {
   _FakeSynoAuth(super.ref);
@@ -122,8 +130,35 @@ class _FakeSynoAuth extends SynologyAuthNotifier {
   int restoreCalls = 0;
   int loginCalls = 0;
 
+  /// 多槽内存会话（key → 槽），支撑 findOnlineSession / logoutSession。
+  final Map<String, _Slot> slots = {};
+  int logoutSessionCalls = 0;
+  final List<String> loggedOutKeys = [];
+
+  static String _norm(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
+
   @override
-  bool isSessionOnline(String key) => onlineKeys.contains(key);
+  bool isSessionOnline(String key) =>
+      onlineKeys.contains(key) || slots.containsKey(key);
+
+  @override
+  String? findOnlineSession(
+      {required String serverUrl, required String account}) {
+    final norm = _norm(serverUrl);
+    for (final s in slots.values) {
+      if (_norm(s.url) == norm && s.account == account) return s.id;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> logoutSession(String key) async {
+    logoutSessionCalls++;
+    loggedOutKeys.add(key);
+    slots.remove(key);
+    onlineKeys.remove(key);
+    if (slots.isEmpty) state = const SynologyAuthState();
+  }
 
   @override
   void switchTo(String key) {
@@ -457,6 +492,52 @@ void main() {
 
     expect(synoAuth!.logoutCalls, 1, reason: '删除匹配的已登录群晖服务器必须登出群晖会话');
     expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isFalse);
+  });
+
+  testWidgets('登出另一台并行群晖：按槽登出目标槽，不连带清其他在线群晖槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withSyno: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+
+    // 两台群晖并行在线：A(alice@nas-a)、B(bob@nas-b)。A 用旧 url 槽键模拟 id 未命中。
+    const slotA = 'url::http://nas-a.test:5000::alice';
+    synoAuth!.slots[slotA] =
+        const _Slot(slotA, 'http://nas-a.test:5000', 'alice');
+    synoAuth!.slots['srv_nas_b'] =
+        const _Slot('srv_nas_b', 'http://nas-b.test:5000', 'bob');
+    synoAuth!.onlineKeys
+      ..add(slotA)
+      ..add('srv_nas_b');
+    synoAuth!.state = const SynologyAuthState(
+      isLoggedIn: true,
+      serverUrl: 'http://nas-a.test:5000',
+      account: 'alice',
+      sid: 'sid-a',
+    );
+
+    // 注册表目标条目 id 与 A 槽键不同（旧 url 槽 / 历史数据），走 id 未命中后的定位兜底。
+    final server = _profile(
+      id: 'srv_nas_a',
+      kind: ServerKind.synology,
+      url: 'http://nas-a.test:5000',
+      username: 'alice',
+    );
+
+    await logoutRegistrySession(capturedRef, server);
+
+    // 目标槽按槽登出；全局 logout 未被调用，B 槽保留。
+    expect(synoAuth!.logoutSessionCalls, 1);
+    expect(synoAuth!.loggedOutKeys, [slotA]);
+    expect(synoAuth!.logoutCalls, 0, reason: '不得全局 logout 连带清掉其他并行群晖槽');
+    expect(
+      synoAuth!.findOnlineSession(
+          serverUrl: 'http://nas-b.test:5000', account: 'bob'),
+      'srv_nas_b',
+      reason: '另一台并行群晖槽必须保留',
+    );
   });
 
   testWidgets('删除 host 不匹配的服务器：现有会话保留、不登出', (tester) async {
