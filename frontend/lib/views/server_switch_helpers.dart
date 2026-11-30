@@ -191,10 +191,10 @@ String hostOf(String url) {
   }
 }
 
-/// 删除注册表服务器前，若它正是当前已登录的活会话，则登出对应认证 Provider。
+/// 删除注册表服务器前，若它对应在线会话则登出对应认证 Provider。
 ///
-/// 匹配口径与服务器管理页「登录态展示」一致：按 host 相等判定（协议/端口差异
-/// 不影响）。仅清匹配的那一路；不匹配或未登录时不动任何会话。
+/// 优先按端点 + 用户名定位已有在线槽，按槽登出、保留其他并行在线槽；
+/// 定位不到时回退当前激活槽 host 匹配走全局登出；不匹配或未登录时不动会话。
 Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
@@ -236,8 +236,8 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
 /// 判断注册表条目当前是否处于在线（已登录）状态。
 ///
 /// 视频类（Emby/Jellyfin/Plex）：优先按条目 id 命中多会话槽；未命中时回退
-/// 当前激活槽的 host 匹配（兼容旧 url 槽 / 历史数据）。群晖为单 current 模型，
-/// 按当前群晖会话的 host + 账号匹配。
+/// 当前激活槽的 host 匹配（兼容旧 url 槽 / 历史数据）。群晖同理：先按条目 id
+/// 命中在线槽，未命中回退当前群晖会话的 host + 账号匹配。
 bool isRegistryServerOnline(
   ServerProfile server,
   AuthState auth,
@@ -281,7 +281,8 @@ List<ServerProfile> sortServersByOnline(
 ///
 /// - 视频类：按条目 id 定位会话槽登出，不影响其他在线槽；id 槽未命中时
 ///   兜底登出 host 匹配的当前激活槽；
-/// - 群晖：仅当条目正是当前群晖会话时登出（单 current 模型，非当前条目不动）。
+/// - 群晖：先按条目 id 命中在线槽；未命中再按 host + 账号定位在线槽按槽登出，
+///   定位不到才回退全局登出；均不影响其他并行在线群晖槽。
 Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
