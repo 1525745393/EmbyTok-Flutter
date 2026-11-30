@@ -1,3 +1,10 @@
+## [2.411.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.2...v2.411.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* 删除服务器登出按槽定位，避免连带清其他并行在线槽 ([f52fbfd](https://github.com/1525745393/EmbyTok-Flutter/commit/f52fbfd7a54982fa8507075cc3bcfc5bd64514d6))
+
 ## [2.411.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.1...v2.411.2) (2026-11-30)
 
 
