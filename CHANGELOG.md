@@ -1,3 +1,10 @@
+## [2.411.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.1...v2.411.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* 群晖兜底登出按槽定位，避免连带清掉其他并行在线群晖槽 ([b3b769e](https://github.com/1525745393/EmbyTok-Flutter/commit/b3b769e3cca0f5e0bc0463c7eb3e1cde20053ea9))
+
 ## [2.411.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.0...v2.411.1) (2026-11-29)
 
 
