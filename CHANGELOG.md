@@ -1,3 +1,10 @@
+## [2.411.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.4...v2.411.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* 按槽登出时按台失效该台内存缓存，清理已登出台残留条目 ([a47ca80](https://github.com/1525745393/EmbyTok-Flutter/commit/a47ca80a1bddb7d7d196e0f429cf10f3d7051133))
+
 ## [2.411.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.3...v2.411.4) (2026-12-01)
 
 
