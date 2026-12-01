@@ -1,3 +1,10 @@
+## [2.411.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.3...v2.411.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* 多槽恢复兜底按注册表最近使用时间选槽，避免首槽顺序不确定 ([8cf6c00](https://github.com/1525745393/EmbyTok-Flutter/commit/8cf6c0032c0563fc547da2f9afee5425dd151d00))
+
 ## [2.411.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.2...v2.411.3) (2026-11-30)
 
 
