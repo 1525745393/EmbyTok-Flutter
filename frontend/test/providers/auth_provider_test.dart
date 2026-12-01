@@ -482,7 +482,8 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey(kStorageKeyConfig), false);
       expect(prefs.containsKey(kStorageKeyEmbyServerUrl), true);
-      expect(prefs.getString(kStorageKeyEmbyServerUrl), 'http://emby.example.com');
+      expect(
+          prefs.getString(kStorageKeyEmbyServerUrl), 'http://emby.example.com');
       expect(prefs.containsKey(kStorageKeyUser), true);
     });
 
@@ -670,7 +671,8 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 100));
 
       expect(container.read(authProvider).isAuthenticated, true);
-      expect(mockSecureStorage.getValue(kStorageKeyAccessToken), 'logout-token');
+      expect(
+          mockSecureStorage.getValue(kStorageKeyAccessToken), 'logout-token');
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey(kStorageKeyEmbyServerUrl), true);
@@ -860,10 +862,10 @@ void main() {
       container = createContainer();
       await Future.delayed(const Duration(milliseconds: 50));
       final notifier = container.read(authProvider.notifier);
-      await notifier
-          .login('http://a.example.com', 'user-a', 'pw', serverId: 'srv-a');
-      await notifier
-          .login('http://b.example.com', 'user-b', 'pw', serverId: 'srv-b');
+      await notifier.login('http://a.example.com', 'user-a', 'pw',
+          serverId: 'srv-a');
+      await notifier.login('http://b.example.com', 'user-b', 'pw',
+          serverId: 'srv-b');
       expect(notifier.activeSessionId, 'srv-b');
 
       // 当前台 B 触发 401
@@ -941,7 +943,8 @@ void main() {
       expect(state.token, 'tok-1');
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.containsKey(sessionPrefKey('http://emby.example.com')), true);
+      expect(
+          prefs.containsKey(sessionPrefKey('http://emby.example.com')), true);
       expect(
         mockSecureStorage.getValue(sessionTokenKey('http://emby.example.com')),
         'tok-1',
@@ -1015,7 +1018,95 @@ void main() {
       final notifier = container.read(authProvider.notifier);
       expect(notifier.onlineSessionIds(), containsAll(['srv-a', 'srv-b']));
       expect(notifier.activeSessionId, 'srv-b');
-      expect(container.read(authProvider).embyServerUrl, 'http://b.example.com');
+      expect(
+          container.read(authProvider).embyServerUrl, 'http://b.example.com');
+    });
+
+    test('无激活指针时兜底按注册表最近使用时间选槽', () async {
+      mockSecureStorage.setValue(sessionTokenKey('srv-a'), 'tok-a');
+      mockSecureStorage.setValue(sessionTokenKey('srv-b'), 'tok-b');
+      SharedPreferences.setMockInitialValues({
+        sessionPrefKey('srv-a'): json.encode({
+          'server_url': 'http://a.example.com',
+          'backend_url': null,
+          'user_id': 'ua',
+          'user_name': 'user-a',
+        }),
+        sessionPrefKey('srv-b'): json.encode({
+          'server_url': 'http://b.example.com',
+          'backend_url': null,
+          'user_id': 'ub',
+          'user_name': 'user-b',
+        }),
+        kStorageKeyServerRegistry: json.encode([
+          {
+            'id': 'srv-a',
+            'kind': 'emby',
+            'url': 'http://a.example.com',
+            'username': 'user-a',
+            'lastUsed': '2026-01-01T00:00:00.000',
+          },
+          {
+            'id': 'srv-b',
+            'kind': 'emby',
+            'url': 'http://b.example.com',
+            'username': 'user-b',
+            'lastUsed': '2026-03-01T00:00:00.000',
+          },
+        ]),
+      });
+
+      container = createContainer();
+      container.read(authProvider);
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      final notifier = container.read(authProvider.notifier);
+      expect(notifier.onlineSessionIds(), containsAll(['srv-a', 'srv-b']));
+      expect(notifier.activeSessionId, 'srv-b', reason: '无激活指针时应选注册表最近使用的槽');
+      expect(
+          container.read(authProvider).embyServerUrl, 'http://b.example.com');
+    });
+
+    test('注册表无有效时间戳时兜底回退首槽且不崩溃', () async {
+      mockSecureStorage.setValue(sessionTokenKey('srv-a'), 'tok-a');
+      mockSecureStorage.setValue(sessionTokenKey('srv-b'), 'tok-b');
+      SharedPreferences.setMockInitialValues({
+        sessionPrefKey('srv-a'): json.encode({
+          'server_url': 'http://a.example.com',
+          'backend_url': null,
+          'user_id': 'ua',
+          'user_name': 'user-a',
+        }),
+        sessionPrefKey('srv-b'): json.encode({
+          'server_url': 'http://b.example.com',
+          'backend_url': null,
+          'user_id': 'ub',
+          'user_name': 'user-b',
+        }),
+        kStorageKeyServerRegistry: json.encode([
+          {
+            'id': 'srv-a',
+            'url': 'http://a.example.com',
+            'username': 'user-a',
+            'lastUsed': '',
+          },
+          {
+            'id': 'srv-b',
+            'url': 'http://b.example.com',
+            'username': 'user-b',
+            'lastUsed': '',
+          },
+        ]),
+      });
+
+      container = createContainer();
+      container.read(authProvider);
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      final notifier = container.read(authProvider.notifier);
+      expect(notifier.onlineSessionIds(), containsAll(['srv-a', 'srv-b']));
+      expect(container.read(authProvider).isAuthenticated, isTrue,
+          reason: '时间戳缺失应回退首槽，不应落在未认证态');
     });
 
     test('logoutSession 仅删目标桶，另一台桶保留', () async {
@@ -1035,10 +1126,10 @@ void main() {
       container = createContainer();
       await Future.delayed(const Duration(milliseconds: 50));
       final notifier = container.read(authProvider.notifier);
-      await notifier
-          .login('http://a.example.com', 'user-a', 'pw', serverId: 'srv-a');
-      await notifier
-          .login('http://b.example.com', 'user-b', 'pw', serverId: 'srv-b');
+      await notifier.login('http://a.example.com', 'user-a', 'pw',
+          serverId: 'srv-a');
+      await notifier.login('http://b.example.com', 'user-b', 'pw',
+          serverId: 'srv-b');
 
       await notifier.logoutSession('srv-a');
 

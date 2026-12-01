@@ -16,12 +16,13 @@ import '../services/artist_info_service.dart';
 import '../services/synology_audio_api.dart';
 import '../utils/logger.dart';
 import 'auth_provider.dart' show secureStorageProvider;
+import 'server_registry_provider.dart'
+    show kStorageKeyServerRegistry, sameEndpoint;
 import 'service_mode_provider.dart';
 import 'syno_accounts_provider.dart';
 
 /// 群晖认证状态
 class SynologyAuthState {
-
   const SynologyAuthState({
     this.isLoggedIn = false,
     this.serverUrl,
@@ -88,7 +89,6 @@ String _sessionPrefKey(String key) => '$_kSessionPrefix$key';
 String _sessionSidKey(String key) => 'syno_sid_secure_$key';
 
 class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
-
   SynologyAuthNotifier(this._ref) : super(const SynologyAuthState()) {
     _api = _ref.read(synologyAudioApiProvider);
     _secureStorage = _ref.read(secureStorageProvider);
@@ -100,8 +100,10 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
 
   /// 多会话槽：key 为会话归属标识。阶段 A1 内部模型，对外仅暴露当前激活槽派生态。
   final Map<String, _SynoSession> _sessions = {};
+
   /// 当前激活会话槽标识；对外 SynologyAuthState 由此槽派生。
   String? _currentId;
+
   /// 跨槽的 UI 瞬态（加载中 / 错误提示），不属于某个会话。
   bool _isLoading = false;
   String? _error;
@@ -162,8 +164,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
           serverUrl.isNotEmpty &&
           sid != null &&
           sid.isNotEmpty) {
-        _api.restoreSession(
-            serverUrl: serverUrl, sid: sid, account: account);
+        _api.restoreSession(serverUrl: serverUrl, sid: sid, account: account);
         final session = _SynoSession(
           id: _resolveKey(url: serverUrl, account: account ?? ''),
           serverUrl: serverUrl,
@@ -221,11 +222,50 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         }
       }
     }
-    _currentId ??= _sessions.keys.first;
+    // 凭据当前账号未匹配：按注册表最近使用时间选槽，避免 Map 首槽顺序不确定。
+    _currentId ??= _pickMostRecentSynoSession(prefs) ?? _sessions.keys.first;
     final active = _sessions[_currentId]!;
     _api.restoreSession(
         serverUrl: active.serverUrl, sid: active.sid, account: active.account);
     state = _derive();
+  }
+
+  /// 兜底选槽：在可匹配注册表条目的在线槽里，取注册表 lastUsed
+  /// 最近使用的槽键；注册表缺失 / 无有效时间戳 / 全部匹配不上时返回 null，
+  /// 由调用方回退首槽。匹配口径：id 相等，或端点归一化相等且账号一致。
+  String? _pickMostRecentSynoSession(SharedPreferences prefs) {
+    List<Map<String, dynamic>> profiles;
+    try {
+      final raw = prefs.getString(kStorageKeyServerRegistry);
+      if (raw == null || raw.isEmpty) return null;
+      profiles =
+          (json.decode(raw) as List).whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return null;
+    }
+    String? bestKey;
+    DateTime? bestTime;
+    for (final entry in _sessions.entries) {
+      final s = entry.value;
+      for (final p in profiles) {
+        final pId = p['id'] as String? ?? '';
+        final pUrl = p['url'] as String? ?? '';
+        final pUser = p['username'] as String? ?? '';
+        final matches = pId == s.id ||
+            (pUser.isNotEmpty &&
+                pUser == s.account &&
+                sameEndpoint(pUrl, s.serverUrl));
+        if (!matches) continue;
+        final lastUsed = DateTime.tryParse(p['lastUsed'] as String? ?? '');
+        if (lastUsed == null) continue;
+        if (bestTime == null || lastUsed.isAfter(bestTime)) {
+          bestTime = lastUsed;
+          bestKey = entry.key;
+        }
+        break;
+      }
+    }
+    return bestKey;
   }
 
   /// 重新从本地存储恢复会话（测试用）
@@ -483,7 +523,8 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 按服务器地址 + 账号查找在线槽键；尾斜杠归一化后比对，未命中返回 null。
   ///
   /// 供凭据层账号切换在无注册表 id 的情况下定位已有在线会话，避免二次密码重登。
-  String? findOnlineSession({required String serverUrl, required String account}) {
+  String? findOnlineSession(
+      {required String serverUrl, required String account}) {
     final norm = _sessionKey(serverUrl);
     for (final s in _sessions.values) {
       if (_sessionKey(s.serverUrl) == norm && s.account == account) return s.id;
@@ -501,8 +542,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     final s = _sessions[key];
     if (s == null) return;
     _currentId = key;
-    _api.restoreSession(
-        serverUrl: s.serverUrl, sid: s.sid, account: s.account);
+    _api.restoreSession(serverUrl: s.serverUrl, sid: s.sid, account: s.account);
     state = _derive();
   }
 

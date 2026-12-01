@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/providers/auth_provider.dart'
     show secureStorageProvider;
+import 'package:embytok_flutter/providers/server_registry_provider.dart'
+    show kStorageKeyServerRegistry;
 import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
 import 'package:embytok_flutter/services/synology_audio_api.dart';
@@ -138,8 +140,9 @@ void main() {
         password: 'pw',
       );
 
-      final firstKey = auth.onlineSessionIds().firstWhere(
-          (k) => k.contains('192.168.1.6') || k.contains('admin'));
+      final firstKey = auth
+          .onlineSessionIds()
+          .firstWhere((k) => k.contains('192.168.1.6') || k.contains('admin'));
       auth.switchTo(firstKey);
 
       final state = container.read(synologyAuthProvider);
@@ -166,8 +169,8 @@ void main() {
         password: 'pw',
       );
       final keys = auth.onlineSessionIds();
-      final adminKey =
-          keys.firstWhere((k) => k.contains('admin') || k.contains('192.168.1.6'));
+      final adminKey = keys
+          .firstWhere((k) => k.contains('admin') || k.contains('192.168.1.6'));
 
       await auth.logoutSession(adminKey);
 
@@ -193,8 +196,8 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('synology_server_url'), 'http://10.0.0.6:5000');
       expect(prefs.getString('synology_account'), 'guest');
-      expect(await mockStorage.read(key: 'synology_sid_secure'),
-          'sid-restored');
+      expect(
+          await mockStorage.read(key: 'synology_sid_secure'), 'sid-restored');
     });
 
     test('登录失败不覆盖已有在线槽', () async {
@@ -300,17 +303,20 @@ void main() {
       );
 
       expect(
-        auth.findOnlineSession(serverUrl: 'http://192.168.1.6:5000', account: 'admin'),
+        auth.findOnlineSession(
+            serverUrl: 'http://192.168.1.6:5000', account: 'admin'),
         'srv-a',
         reason: '尾斜杠归一化后应匹配到在线槽',
       );
       expect(
-        auth.findOnlineSession(serverUrl: 'http://192.168.1.6:5000', account: 'other'),
+        auth.findOnlineSession(
+            serverUrl: 'http://192.168.1.6:5000', account: 'other'),
         isNull,
         reason: '账号不符不应命中',
       );
       expect(
-        auth.findOnlineSession(serverUrl: 'http://192.168.1.9:5000', account: 'admin'),
+        auth.findOnlineSession(
+            serverUrl: 'http://192.168.1.9:5000', account: 'admin'),
         isNull,
         reason: '地址不符不应命中',
       );
@@ -365,6 +371,46 @@ void main() {
       expect(auth.onlineSessionIds().length, 2);
       expect(auth.isSessionOnline(k1), isTrue);
       expect(auth.isSessionOnline(k2), isTrue);
+    });
+
+    test('凭据账号未匹配时兜底按注册表最近使用选槽', () async {
+      final k1 = _slotKey('http://192.168.1.6:5000', 'admin');
+      final k2 = _slotKey('http://10.0.0.8:5000', 'music');
+      SharedPreferences.setMockInitialValues({
+        _prefKey(k1): json.encode({
+          'server_url': 'http://192.168.1.6:5000',
+          'account': 'admin',
+        }),
+        _prefKey(k2): json.encode({
+          'server_url': 'http://10.0.0.8:5000',
+          'account': 'music',
+        }),
+        kStorageKeyServerRegistry: json.encode([
+          {
+            'id': k1,
+            'url': 'http://192.168.1.6:5000',
+            'username': 'admin',
+            'lastUsed': '2026-01-01T00:00:00.000',
+          },
+          {
+            'id': k2,
+            'url': 'http://10.0.0.8:5000',
+            'username': 'music',
+            'lastUsed': '2026-03-01T00:00:00.000',
+          },
+        ]),
+      });
+      mockStorage.setValue(_sidKey(k1), 'sid-a');
+      mockStorage.setValue(_sidKey(k2), 'sid-m');
+
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await container.read(synologyAuthProvider.notifier).reloadSid();
+
+      final auth = container.read(synologyAuthProvider.notifier);
+      expect(auth.onlineSessionIds(), containsAll([k1, k2]));
+      expect(auth.activeSessionId, k2, reason: '凭据未匹配时应选注册表最近使用的槽');
+      expect(container.read(synologyAuthProvider).account, 'music');
     });
 
     test('logoutSession 删除目标分桶，其他分桶保留', () async {

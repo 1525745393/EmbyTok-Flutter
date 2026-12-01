@@ -274,9 +274,49 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (activeId != null && _sessions.containsKey(activeId)) {
       _currentId = activeId;
     } else {
-      _currentId = _sessions.keys.first;
+      // 激活指针缺失 / 失效：按注册表最近使用时间选槽，避免 Map 首槽顺序不确定。
+      _currentId = _pickMostRecentVideoSession(prefs) ?? _sessions.keys.first;
     }
     state = _derive();
+  }
+
+  /// 兜底选槽：在可匹配注册表条目的在线槽里，取注册表 lastUsed
+  /// 最近使用的槽键；注册表缺失 / 无有效时间戳 / 全部匹配不上时返回 null，
+  /// 由调用方回退首槽。匹配口径与 [_matchRegistryId] 一致：id 相等，或
+  /// 端点归一化相等且用户名一致。
+  String? _pickMostRecentVideoSession(SharedPreferences prefs) {
+    List<Map<String, dynamic>> profiles;
+    try {
+      final raw = prefs.getString(kStorageKeyServerRegistry);
+      if (raw == null || raw.isEmpty) return null;
+      profiles =
+          (json.decode(raw) as List).whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return null;
+    }
+    String? bestKey;
+    DateTime? bestTime;
+    for (final entry in _sessions.entries) {
+      final s = entry.value;
+      for (final p in profiles) {
+        final pId = p['id'] as String? ?? '';
+        final pUrl = p['url'] as String? ?? '';
+        final pUser = p['username'] as String? ?? '';
+        final matches = pId == s.id ||
+            (pUser.isNotEmpty &&
+                pUser == s.user?.name &&
+                sameEndpoint(pUrl, s.embyServerUrl));
+        if (!matches) continue;
+        final lastUsed = DateTime.tryParse(p['lastUsed'] as String? ?? '');
+        if (lastUsed == null) continue;
+        if (bestTime == null || lastUsed.isAfter(bestTime)) {
+          bestTime = lastUsed;
+          bestKey = entry.key;
+        }
+        break;
+      }
+    }
+    return bestKey;
   }
 
   /// 旧单槽迁移时，按 host+端口 + 用户名匹配注册表条目，返回条目 id；未匹配返回 null。
