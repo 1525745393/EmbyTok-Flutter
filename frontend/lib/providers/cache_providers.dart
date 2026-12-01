@@ -43,13 +43,17 @@ final cachedMediaRepositoryProvider = Provider<CachedMediaRepository>((ref) {
 /// - 用户登出/切换账号
 /// - 标记已观看、收藏切换等可能影响列表数据的操作
 class CacheController {
-
   CacheController(this._cachedRepo);
   final CachedMediaRepository _cachedRepo;
 
   /// 清除所有缓存
   void invalidateAll() {
     _cachedRepo.clearAll();
+  }
+
+  /// 按服务器地址前缀失效该台全部类别缓存，用于按槽登出清理残留条目。
+  void invalidateServer(String serverUrl) {
+    _cachedRepo.invalidateServer(serverUrl);
   }
 
   /// 失效指定媒体库的列表缓存

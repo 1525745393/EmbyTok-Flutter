@@ -89,6 +89,39 @@ mixin _CacheInvalidateApi on CachedMediaRepositoryBase {
     _studioItemsCache.deleteWherePrefix('studio_items:$serverUrl:');
   }
 
+  /// 按服务器地址前缀失效该台全部类别内存缓存。
+  ///
+  /// 用于按槽登出清理已登出台的残留条目；其他在线台 serverUrl 不同，
+  /// 缓存 key 不命中、不受影响。[serverUrl] 为空直接返回，避免误删全前缀。
+  void invalidateServer(String serverUrl) {
+    if (serverUrl.isEmpty) return;
+    _libraryItemsCache.deleteWherePrefix('lib:$serverUrl:');
+    _favoritesCache.deleteWherePrefix('fav:$serverUrl:');
+    _boxSetsFavoritesCache.deleteWherePrefix('fav_boxsets:$serverUrl:');
+    _resumeCache.deleteWherePrefix('resume:$serverUrl:');
+    _itemDetailCache.deleteWherePrefix('detail:$serverUrl:');
+    _librariesCache.deleteWherePrefix('libs:$serverUrl:');
+    _nextUpCache.deleteWherePrefix('nextup:$serverUrl:');
+    _seasonsCache.deleteWherePrefix('seasons:$serverUrl:');
+    _episodesCache.deleteWherePrefix('episodes:$serverUrl:');
+    _similarItemsCache.deleteWherePrefix('similar:$serverUrl:');
+    _peopleCache.deleteWherePrefix('people:$serverUrl:');
+    _personDetailCache.deleteWherePrefix('person:$serverUrl:');
+    _personItemsCache.deleteWherePrefix('person_items:$serverUrl:');
+    _favoritePeopleCache.deleteWherePrefix('fav_people:$serverUrl:');
+    _recommendationsCache.deleteWherePrefix('rec:$serverUrl:');
+    _suggestionsCache.deleteWherePrefix('sugg:$serverUrl:');
+    _watchHistoryCache.deleteWherePrefix('history:$serverUrl:');
+    _childrenCache.deleteWherePrefix('children:$serverUrl:');
+    _collectionsCache.deleteWherePrefix('collections:$serverUrl:');
+    _tagsCache.deleteWherePrefix('tags:$serverUrl:');
+    _tagItemsCache.deleteWherePrefix('tag_items:$serverUrl:');
+    _genreItemsCache.deleteWherePrefix('genre_items:$serverUrl:');
+    _genresCache.deleteWherePrefix('genres:$serverUrl:');
+    _studiosCache.deleteWherePrefix('studios:$serverUrl:');
+    _studioItemsCache.deleteWherePrefix('studio_items:$serverUrl:');
+  }
+
   void clearAll() {
     _pendingRefreshes.clear();
     _libraryItemsCache.clear();

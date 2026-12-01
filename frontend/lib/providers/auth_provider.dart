@@ -596,8 +596,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
   ///
   /// 删除目标分桶；目标为当前激活槽时一并清旧单槽兼容镜像，避免残留指向已登出台。
   Future<void> logoutSession(String key) async {
+    final removed = _sessions[key];
     _sessions.remove(key);
     await _deleteSessionBucket(key);
+    // 按台失效该槽内存缓存，避免已登出台陈旧条目残留；其他在线台 key 不同不受影响。
+    final serverUrl = removed?.embyServerUrl;
+    if (serverUrl != null && serverUrl.isNotEmpty) {
+      try {
+        _ref.read(cacheControllerProvider).invalidateServer(serverUrl);
+      } catch (_) {
+        // 缓存清理失败不影响按槽登出主流程
+      }
+    }
     if (_currentId == key) {
       _currentId = null;
       _isLoading = false;

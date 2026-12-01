@@ -8,7 +8,6 @@ import 'package:embytok_flutter/models/models.dart';
 import 'package:embytok_flutter/repositories/media_repository.dart';
 import 'package:embytok_flutter/repositories/cached_media_repository.dart';
 
-
 class _MockMediaRepository extends Mock implements MediaRepository {
   @override
   Future<PaginatedResponse<MediaItem>> getLibraryItems(
@@ -19,7 +18,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     CancelToken? cancelToken,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getLibraryItems, [params], {
+        Invocation.method(#getLibraryItems, [
+          params
+        ], {
           #serverUrl: serverUrl,
           #token: token,
           #userId: userId,
@@ -142,7 +143,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? userId,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getItemDetail, [itemId], {
+        Invocation.method(#getItemDetail, [
+          itemId
+        ], {
           #serverUrl: serverUrl,
           #token: token,
           #userId: userId,
@@ -161,7 +164,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? userId,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getSimilarItems, [itemId], {
+        Invocation.method(#getSimilarItems, [
+          itemId
+        ], {
           #limit: limit,
           #serverUrl: serverUrl,
           #token: token,
@@ -212,7 +217,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? userId,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getPersonDetail, [personId], {
+        Invocation.method(#getPersonDetail, [
+          personId
+        ], {
           #personName: personName,
           #serverUrl: serverUrl,
           #token: token,
@@ -231,7 +238,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? token,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getPersonItems, [personId], {
+        Invocation.method(#getPersonItems, [
+          personId
+        ], {
           #limit: limit,
           #offset: offset,
           #serverUrl: serverUrl,
@@ -360,7 +369,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? token,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getChildren, [parentId], {
+        Invocation.method(#getChildren, [
+          parentId
+        ], {
           #limit: limit,
           #offset: offset,
           #serverUrl: serverUrl,
@@ -396,7 +407,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? token,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getItemsByGenre, [genre], {
+        Invocation.method(#getItemsByGenre, [
+          genre
+        ], {
           #limit: limit,
           #offset: offset,
           #serverUrl: serverUrl,
@@ -441,7 +454,9 @@ class _MockMediaRepository extends Mock implements MediaRepository {
     String? token,
   }) =>
       super.noSuchMethod(
-        Invocation.method(#getItemsByStudio, [studio], {
+        Invocation.method(#getItemsByStudio, [
+          studio
+        ], {
           #limit: limit,
           #offset: offset,
           #serverUrl: serverUrl,
@@ -475,7 +490,8 @@ void main() {
     const testServerUrl = 'http://test.emby.local';
     const testToken = 'test-token-123';
 
-    const testItem = MediaItem(id: 'item-1', title: 'Test Video', type: 'Movie');
+    const testItem =
+        MediaItem(id: 'item-1', title: 'Test Video', type: 'Movie');
     final testResponse = PaginatedResponse<MediaItem>(
       items: [testItem],
       total: 1,
@@ -552,7 +568,9 @@ void main() {
       )).thenAnswer((invocation) async {
         final params = invocation.positionalArguments[0] as MediaQueryParams;
         return PaginatedResponse<MediaItem>(
-          items: [MediaItem(id: 'item-${params.libraryId}', title: '', type: '')],
+          items: [
+            MediaItem(id: 'item-${params.libraryId}', title: '', type: '')
+          ],
           total: 1,
           offset: 0,
           limit: params.limit,
@@ -567,7 +585,8 @@ void main() {
       );
 
       // 第二次：lib-2（不同 libraryId）
-      const params2 = MediaQueryParams(libraryId: 'lib-2', limit: 20, offset: 0);
+      const params2 =
+          MediaQueryParams(libraryId: 'lib-2', limit: 20, offset: 0);
       await cachedRepo.getLibraryItems(
         params2,
         serverUrl: testServerUrl,
@@ -629,29 +648,97 @@ void main() {
       )).thenAnswer((invocation) async {
         final params = invocation.positionalArguments[0] as MediaQueryParams;
         return PaginatedResponse<MediaItem>(
-          items: [MediaItem(id: 'item-${params.libraryId}', title: '', type: '')],
+          items: [
+            MediaItem(id: 'item-${params.libraryId}', title: '', type: '')
+          ],
           total: 1,
           offset: 0,
           limit: params.limit,
         );
       });
 
-      const params1 = MediaQueryParams(libraryId: 'lib-1', limit: 20, offset: 0);
-      const params2 = MediaQueryParams(libraryId: 'lib-2', limit: 20, offset: 0);
+      const params1 =
+          MediaQueryParams(libraryId: 'lib-1', limit: 20, offset: 0);
+      const params2 =
+          MediaQueryParams(libraryId: 'lib-2', limit: 20, offset: 0);
 
       // 填充两个缓存
-      await cachedRepo.getLibraryItems(params1, serverUrl: testServerUrl, token: testToken);
-      await cachedRepo.getLibraryItems(params2, serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(params1,
+          serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(params2,
+          serverUrl: testServerUrl, token: testToken);
 
       // 清除全部
       cachedRepo.clearAll();
 
       // 再次请求都应该重新调用底层
-      await cachedRepo.getLibraryItems(params1, serverUrl: testServerUrl, token: testToken);
-      await cachedRepo.getLibraryItems(params2, serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(params1,
+          serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(params2,
+          serverUrl: testServerUrl, token: testToken);
 
-      verify(mockRepo.getLibraryItems(params1, serverUrl: testServerUrl, token: testToken)).called(2);
-      verify(mockRepo.getLibraryItems(params2, serverUrl: testServerUrl, token: testToken)).called(2);
+      verify(mockRepo.getLibraryItems(params1,
+              serverUrl: testServerUrl, token: testToken))
+          .called(2);
+      verify(mockRepo.getLibraryItems(params2,
+              serverUrl: testServerUrl, token: testToken))
+          .called(2);
+    });
+
+    test('invalidateServer：只清指定台缓存，其他台缓存保留', () async {
+      const otherServerUrl = 'http://b.emby.local';
+      when(mockRepo.getLibraryItems(
+        testParams,
+        serverUrl: testServerUrl,
+        token: testToken,
+      )).thenAnswer((_) async => testResponse);
+      when(mockRepo.getLibraryItems(
+        testParams,
+        serverUrl: otherServerUrl,
+        token: testToken,
+      )).thenAnswer((_) async => testResponse);
+
+      // 填充两台缓存
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: otherServerUrl, token: testToken);
+
+      // 只失效 A 台
+      cachedRepo.invalidateServer(testServerUrl);
+
+      // A 台缓存已清：重新请求调底层；B 台缓存保留：不调底层
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken);
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: otherServerUrl, token: testToken);
+
+      verify(mockRepo.getLibraryItems(testParams,
+              serverUrl: testServerUrl, token: testToken))
+          .called(2);
+      verify(mockRepo.getLibraryItems(testParams,
+              serverUrl: otherServerUrl, token: testToken))
+          .called(1);
+    });
+
+    test('invalidateServer：空地址直接返回不误清缓存', () async {
+      when(mockRepo.getLibraryItems(
+        testParams,
+        serverUrl: testServerUrl,
+        token: testToken,
+      )).thenAnswer((_) async => testResponse);
+
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken);
+
+      cachedRepo.invalidateServer('');
+
+      // 空地址不应清缓存，第二次命中缓存不调底层
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken);
+      verify(mockRepo.getLibraryItems(testParams,
+              serverUrl: testServerUrl, token: testToken))
+          .called(1);
     });
 
     test('不同 token：不共享缓存（账号隔离）', () async {
@@ -809,7 +896,9 @@ void main() {
 
     group('getFavoriteMovies', () {
       const testFavResult = FavoritesPageResult(
-        items: [const MediaItem(id: 'fav-1', title: 'Fav Movie', type: 'Movie')],
+        items: [
+          const MediaItem(id: 'fav-1', title: 'Fav Movie', type: 'Movie')
+        ],
         totalCount: 1,
       );
 
@@ -902,7 +991,9 @@ void main() {
 
     group('getResumeItems', () {
       final testResumeResult = PaginatedResponse<MediaItem>(
-        items: [const MediaItem(id: 'resume-1', title: 'Resume Video', type: 'Movie')],
+        items: [
+          const MediaItem(id: 'resume-1', title: 'Resume Video', type: 'Movie')
+        ],
         total: 1,
         offset: 0,
         limit: 50,
@@ -914,7 +1005,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testResumeResult);
 
         final result = await cachedRepo.getResumeItems(
@@ -931,7 +1022,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1);
       });
 
@@ -941,7 +1032,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testResumeResult);
 
         // 第一次
@@ -966,7 +1057,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1); // 只调用了一次
       });
 
@@ -976,7 +1067,7 @@ void main() {
           token: testToken,
           limit: anyNamed('limit'),
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((invocation) async {
           final limit = invocation.namedArguments[#limit] as int;
           return PaginatedResponse<MediaItem>(
@@ -1008,14 +1099,14 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1);
         verify(mockRepo.getResumeItems(
           serverUrl: testServerUrl,
           token: testToken,
           limit: 100,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1);
       });
 
@@ -1025,7 +1116,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testResumeResult);
 
         // 第一次
@@ -1055,7 +1146,7 @@ void main() {
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(2);
       });
     });
@@ -1071,33 +1162,51 @@ void main() {
           serverUrl: testServerUrl,
           token: testToken,
           userId: 'user-1',
-        )).thenAnswer((_) async => const FavoritesPageResult(items: [], totalCount: 0));
+        )).thenAnswer(
+            (_) async => const FavoritesPageResult(items: [], totalCount: 0));
         when(mockRepo.getResumeItems(
           serverUrl: testServerUrl,
           token: testToken,
           limit: 50,
           offset: 0,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => PaginatedResponse<MediaItem>(
-          items: [], total: 0, offset: 0, limit: 50,
-        ));
+              items: [],
+              total: 0,
+              offset: 0,
+              limit: 50,
+            ));
 
         // 填充各类缓存
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getFavoriteMovies(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getResumeItems(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getFavoriteMovies(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getResumeItems(
+            serverUrl: testServerUrl, token: testToken);
 
         // 清除全部
         cachedRepo.clearAll();
 
         // 再次请求都应该重新调用底层
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getFavoriteMovies(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getResumeItems(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getFavoriteMovies(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getResumeItems(
+            serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getLibraryItems(any, serverUrl: testServerUrl, token: testToken)).called(2);
-        verify(mockRepo.getFavoriteMovies(serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(2);
-        verify(mockRepo.getResumeItems(serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(2);
+        verify(mockRepo.getLibraryItems(any,
+                serverUrl: testServerUrl, token: testToken))
+            .called(2);
+        verify(mockRepo.getFavoriteMovies(
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(2);
+        verify(mockRepo.getResumeItems(
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(2);
       });
     });
 
@@ -1178,11 +1287,17 @@ void main() {
           return MediaItem(id: itemId, title: '', type: '');
         });
 
-        await cachedRepo.getItemDetail('item-a', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getItemDetail('item-b', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getItemDetail('item-a',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getItemDetail('item-b',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
-        verify(mockRepo.getItemDetail('item-a', serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
-        verify(mockRepo.getItemDetail('item-b', serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
+        verify(mockRepo.getItemDetail('item-a',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
+        verify(mockRepo.getItemDetail('item-b',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
       });
 
       test('不同 token：不共享缓存（账号隔离）', () async {
@@ -1196,11 +1311,17 @@ void main() {
           return MediaItem(id: 'detail-1-$token', title: '', type: '');
         });
 
-        await cachedRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: 'token-a', userId: 'user-1');
-        await cachedRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: 'token-b', userId: 'user-1');
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: 'token-a', userId: 'user-1');
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: 'token-b', userId: 'user-1');
 
-        verify(mockRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: 'token-a', userId: 'user-1')).called(1);
-        verify(mockRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: 'token-b', userId: 'user-1')).called(1);
+        verify(mockRepo.getItemDetail('detail-1',
+                serverUrl: testServerUrl, token: 'token-a', userId: 'user-1'))
+            .called(1);
+        verify(mockRepo.getItemDetail('detail-1',
+                serverUrl: testServerUrl, token: 'token-b', userId: 'user-1'))
+            .called(1);
       });
 
       test('invalidateItemDetail：清除指定条目缓存后重新请求', () async {
@@ -1212,15 +1333,20 @@ void main() {
         )).thenAnswer((_) async => testDetailItem);
 
         // 第一次
-        await cachedRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         // 失效单个条目
-        cachedRepo.invalidateItemDetail(itemId: 'detail-1', serverUrl: testServerUrl);
+        cachedRepo.invalidateItemDetail(
+            itemId: 'detail-1', serverUrl: testServerUrl);
 
         // 第二次（应重新调用底层）
-        await cachedRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
-        verify(mockRepo.getItemDetail('detail-1', serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(2);
+        verify(mockRepo.getItemDetail('detail-1',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(2);
       });
     });
 
@@ -1236,7 +1362,7 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testSimilarItems);
 
         final result = await cachedRepo.getSimilarItems(
@@ -1253,7 +1379,7 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1);
       });
 
@@ -1263,7 +1389,7 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testSimilarItems);
 
         // 第一次
@@ -1289,7 +1415,7 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).called(1);
       });
 
@@ -1299,17 +1425,31 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((invocation) async {
           final itemId = invocation.positionalArguments[0] as String;
-          return <MediaItem>[MediaItem(id: 'sim-for-$itemId', title: '', type: '')];
+          return <MediaItem>[
+            MediaItem(id: 'sim-for-$itemId', title: '', type: '')
+          ];
         });
 
-        await cachedRepo.getSimilarItems('item-a', limit: 12, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getSimilarItems('item-b', limit: 12, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-a',
+            limit: 12, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-b',
+            limit: 12, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getSimilarItems('item-a', limit: 12, serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(1);
-        verify(mockRepo.getSimilarItems('item-b', limit: 12, serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(1);
+        verify(mockRepo.getSimilarItems('item-a',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(1);
+        verify(mockRepo.getSimilarItems('item-b',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(1);
       });
 
       test('不同 limit：不命中缓存', () async {
@@ -1318,17 +1458,31 @@ void main() {
           limit: anyNamed('limit'),
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((invocation) async {
           final limit = invocation.namedArguments[#limit] as int;
-          return <MediaItem>[MediaItem(id: 'sim-limit-$limit', title: '', type: '')];
+          return <MediaItem>[
+            MediaItem(id: 'sim-limit-$limit', title: '', type: '')
+          ];
         });
 
-        await cachedRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getSimilarItems('item-1', limit: 24, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 12, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 24, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(1);
-        verify(mockRepo.getSimilarItems('item-1', limit: 24, serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(1);
+        verify(mockRepo.getSimilarItems('item-1',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(1);
+        verify(mockRepo.getSimilarItems('item-1',
+                limit: 24,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(1);
       });
 
       test('不同 token：不共享缓存（账号隔离）', () async {
@@ -1337,17 +1491,29 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: anyNamed('token'),
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((invocation) async {
           final token = invocation.namedArguments[#token] as String;
           return <MediaItem>[MediaItem(id: 'sim-$token', title: '', type: '')];
         });
 
-        await cachedRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: 'token-a');
-        await cachedRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: 'token-b');
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 12, serverUrl: testServerUrl, token: 'token-a');
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 12, serverUrl: testServerUrl, token: 'token-b');
 
-        verify(mockRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: 'token-a', userId: anyNamed('userId'))).called(1);
-        verify(mockRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: 'token-b', userId: anyNamed('userId'))).called(1);
+        verify(mockRepo.getSimilarItems('item-1',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: 'token-a',
+                userId: anyNamed('userId')))
+            .called(1);
+        verify(mockRepo.getSimilarItems('item-1',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: 'token-b',
+                userId: anyNamed('userId')))
+            .called(1);
       });
 
       test('clearAll：清除相似推荐缓存后重新请求', () async {
@@ -1356,19 +1522,26 @@ void main() {
           limit: 12,
           serverUrl: testServerUrl,
           token: testToken,
-        userId: anyNamed('userId'),
+          userId: anyNamed('userId'),
         )).thenAnswer((_) async => testSimilarItems);
 
         // 第一次
-        await cachedRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 12, serverUrl: testServerUrl, token: testToken);
 
         // 清除全部
         cachedRepo.clearAll();
 
         // 第二次（应重新调用底层）
-        await cachedRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSimilarItems('item-1',
+            limit: 12, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getSimilarItems('item-1', limit: 12, serverUrl: testServerUrl, token: testToken, userId: anyNamed('userId'))).called(2);
+        verify(mockRepo.getSimilarItems('item-1',
+                limit: 12,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: anyNamed('userId')))
+            .called(2);
       });
     });
 
@@ -1459,18 +1632,42 @@ void main() {
         )).thenAnswer((invocation) async {
           final startIndex = invocation.namedArguments[#startIndex] as int;
           return PaginatedResponse<Person>(
-            items: <Person>[Person(id: 'p-$startIndex', name: '', type: 'Actor')],
+            items: <Person>[
+              Person(id: 'p-$startIndex', name: '', type: 'Actor')
+            ],
             total: 1,
             offset: startIndex,
             limit: 50,
           );
         });
 
-        await cachedRepo.getPeople(limit: 50, startIndex: 0, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getPeople(limit: 50, startIndex: 50, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 0,
+            serverUrl: testServerUrl,
+            token: testToken);
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 50,
+            serverUrl: testServerUrl,
+            token: testToken);
 
-        verify(mockRepo.getPeople(limit: 50, startIndex: 0, personTypes: null, searchTerm: null, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getPeople(limit: 50, startIndex: 50, personTypes: null, searchTerm: null, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getPeople(
+                limit: 50,
+                startIndex: 0,
+                personTypes: null,
+                searchTerm: null,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
+        verify(mockRepo.getPeople(
+                limit: 50,
+                startIndex: 50,
+                personTypes: null,
+                searchTerm: null,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
       });
 
       test('不同 token：不共享缓存（账号隔离）', () async {
@@ -1491,11 +1688,33 @@ void main() {
           );
         });
 
-        await cachedRepo.getPeople(limit: 50, startIndex: 0, serverUrl: testServerUrl, token: 'token-a');
-        await cachedRepo.getPeople(limit: 50, startIndex: 0, serverUrl: testServerUrl, token: 'token-b');
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 0,
+            serverUrl: testServerUrl,
+            token: 'token-a');
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 0,
+            serverUrl: testServerUrl,
+            token: 'token-b');
 
-        verify(mockRepo.getPeople(limit: 50, startIndex: 0, personTypes: null, searchTerm: null, serverUrl: testServerUrl, token: 'token-a')).called(1);
-        verify(mockRepo.getPeople(limit: 50, startIndex: 0, personTypes: null, searchTerm: null, serverUrl: testServerUrl, token: 'token-b')).called(1);
+        verify(mockRepo.getPeople(
+                limit: 50,
+                startIndex: 0,
+                personTypes: null,
+                searchTerm: null,
+                serverUrl: testServerUrl,
+                token: 'token-a'))
+            .called(1);
+        verify(mockRepo.getPeople(
+                limit: 50,
+                startIndex: 0,
+                personTypes: null,
+                searchTerm: null,
+                serverUrl: testServerUrl,
+                token: 'token-b'))
+            .called(1);
       });
 
       test('clearAll：清除人员列表缓存后重新请求', () async {
@@ -1508,16 +1727,32 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testPeopleResult);
 
-        await cachedRepo.getPeople(limit: 50, startIndex: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 0,
+            serverUrl: testServerUrl,
+            token: testToken);
         cachedRepo.clearAll();
-        await cachedRepo.getPeople(limit: 50, startIndex: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPeople(
+            limit: 50,
+            startIndex: 0,
+            serverUrl: testServerUrl,
+            token: testToken);
 
-        verify(mockRepo.getPeople(limit: 50, startIndex: 0, personTypes: null, searchTerm: null, serverUrl: testServerUrl, token: testToken)).called(2);
+        verify(mockRepo.getPeople(
+                limit: 50,
+                startIndex: 0,
+                personTypes: null,
+                searchTerm: null,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(2);
       });
     });
 
     group('getPersonDetail', () {
-      const testPersonItem = MediaItem(id: 'person-1', title: 'Actor A', type: 'Person');
+      const testPersonItem =
+          MediaItem(id: 'person-1', title: 'Actor A', type: 'Person');
 
       test('首次请求：转发到底层 Repository', () async {
         when(mockRepo.getPersonDetail(
@@ -1551,8 +1786,10 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testPersonItem);
 
-        await cachedRepo.getPersonDetail('person-1', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        final result = await cachedRepo.getPersonDetail('person-1', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getPersonDetail('person-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        final result = await cachedRepo.getPersonDetail('person-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         expect(result?.id, 'person-1');
         verify(mockRepo.getPersonDetail(
@@ -1574,11 +1811,17 @@ void main() {
           return MediaItem(id: personId, title: '', type: 'Person');
         });
 
-        await cachedRepo.getPersonDetail('p-a', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getPersonDetail('p-b', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getPersonDetail('p-a',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getPersonDetail('p-b',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
-        verify(mockRepo.getPersonDetail('p-a', serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
-        verify(mockRepo.getPersonDetail('p-b', serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
+        verify(mockRepo.getPersonDetail('p-a',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
+        verify(mockRepo.getPersonDetail('p-b',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
       });
 
       test('null 结果也能被缓存（避免重复请求不存在的演员）', () async {
@@ -1589,8 +1832,10 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => null);
 
-        await cachedRepo.getPersonDetail('missing', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        final result = await cachedRepo.getPersonDetail('missing', serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getPersonDetail('missing',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        final result = await cachedRepo.getPersonDetail('missing',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         expect(result, isNull);
         // 底层只调用了一次（第二次命中缓存）
@@ -1651,8 +1896,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testPersonItems);
 
-        await cachedRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
 
         expect(result.items.length, 2);
         verify(mockRepo.getPersonItems(
@@ -1674,18 +1921,32 @@ void main() {
         )).thenAnswer((invocation) async {
           final offset = invocation.namedArguments[#offset] as int;
           return PaginatedResponse<MediaItem>(
-            items: <MediaItem>[MediaItem(id: 'm-$offset', title: '', type: 'Movie')],
+            items: <MediaItem>[
+              MediaItem(id: 'm-$offset', title: '', type: 'Movie')
+            ],
             total: 1,
             offset: offset,
             limit: 30,
           );
         });
 
-        await cachedRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getPersonItems('person-1', limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getPersonItems('person-1', limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getPersonItems('person-1',
+                limit: 30,
+                offset: 0,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
+        verify(mockRepo.getPersonItems('person-1',
+                limit: 30,
+                offset: 30,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
       });
 
       test('invalidatePersonItems：清除演员作品缓存后重新请求', () async {
@@ -1697,19 +1958,29 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testPersonItems);
 
-        await cachedRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
 
         cachedRepo.invalidatePersonItems(serverUrl: testServerUrl);
 
-        await cachedRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getPersonItems('person-1',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getPersonItems('person-1', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken)).called(2);
+        verify(mockRepo.getPersonItems('person-1',
+                limit: 30,
+                offset: 0,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(2);
       });
     });
 
     group('getFavoritePeople', () {
       const testFavPeopleResult = FavoritesPageResult(
-        items: [const MediaItem(id: 'fav-person-1', title: 'Fav Actor', type: 'Person')],
+        items: [
+          const MediaItem(
+              id: 'fav-person-1', title: 'Fav Actor', type: 'Person')
+        ],
         totalCount: 1,
       );
 
@@ -1742,8 +2013,10 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavPeopleResult);
 
-        await cachedRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        final result = await cachedRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoritePeople(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        final result = await cachedRepo.getFavoritePeople(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         expect(result.items.length, 1);
         verify(mockRepo.getFavoritePeople(
@@ -1760,7 +2033,8 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavPeopleResult);
 
-        await cachedRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoritePeople(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         // invalidateFavorites 现在统一失效影片+合集+人物三类
         cachedRepo.invalidateFavorites(
@@ -1769,7 +2043,8 @@ void main() {
           userId: 'user-1',
         );
 
-        await cachedRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoritePeople(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         verify(mockRepo.getFavoritePeople(
           serverUrl: testServerUrl,
@@ -1787,17 +2062,34 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavPeopleResult);
 
-        await cachedRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getFavoritePeople(limit: 50, offset: 50, serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoritePeople(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoritePeople(
+            limit: 50,
+            offset: 50,
+            serverUrl: testServerUrl,
+            token: testToken,
+            userId: 'user-1');
 
-        verify(mockRepo.getFavoritePeople(serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
-        verify(mockRepo.getFavoritePeople(limit: 50, offset: 50, serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
+        verify(mockRepo.getFavoritePeople(
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
+        verify(mockRepo.getFavoritePeople(
+                limit: 50,
+                offset: 50,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: 'user-1'))
+            .called(1);
       });
     });
 
     group('getFavoriteBoxSets', () {
       const testFavBoxSetsResult = FavoritesPageResult(
-        items: [const MediaItem(id: 'fav-boxset-1', title: 'Fav BoxSet', type: 'BoxSet')],
+        items: [
+          const MediaItem(
+              id: 'fav-boxset-1', title: 'Fav BoxSet', type: 'BoxSet')
+        ],
         totalCount: 1,
       );
 
@@ -1830,8 +2122,10 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavBoxSetsResult);
 
-        await cachedRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        final result = await cachedRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoriteBoxSets(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        final result = await cachedRepo.getFavoriteBoxSets(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         expect(result.items.length, 1);
         verify(mockRepo.getFavoriteBoxSets(
@@ -1850,11 +2144,25 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavBoxSetsResult);
 
-        await cachedRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
-        await cachedRepo.getFavoriteBoxSets(limit: 50, offset: 50, serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoriteBoxSets(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoriteBoxSets(
+            limit: 50,
+            offset: 50,
+            serverUrl: testServerUrl,
+            token: testToken,
+            userId: 'user-1');
 
-        verify(mockRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
-        verify(mockRepo.getFavoriteBoxSets(limit: 50, offset: 50, serverUrl: testServerUrl, token: testToken, userId: 'user-1')).called(1);
+        verify(mockRepo.getFavoriteBoxSets(
+                serverUrl: testServerUrl, token: testToken, userId: 'user-1'))
+            .called(1);
+        verify(mockRepo.getFavoriteBoxSets(
+                limit: 50,
+                offset: 50,
+                serverUrl: testServerUrl,
+                token: testToken,
+                userId: 'user-1'))
+            .called(1);
       });
 
       test('invalidateFavorites：清除合集收藏缓存后重新请求', () async {
@@ -1864,7 +2172,8 @@ void main() {
           userId: 'user-1',
         )).thenAnswer((_) async => testFavBoxSetsResult);
 
-        await cachedRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoriteBoxSets(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         cachedRepo.invalidateFavorites(
           serverUrl: testServerUrl,
@@ -1872,7 +2181,8 @@ void main() {
           userId: 'user-1',
         );
 
-        await cachedRepo.getFavoriteBoxSets(serverUrl: testServerUrl, token: testToken, userId: 'user-1');
+        await cachedRepo.getFavoriteBoxSets(
+            serverUrl: testServerUrl, token: testToken, userId: 'user-1');
 
         verify(mockRepo.getFavoriteBoxSets(
           serverUrl: testServerUrl,
@@ -1885,7 +2195,9 @@ void main() {
     group('peek 收藏三栏', () {
       group('peekFavoriteMovies', () {
         const testFavResult = FavoritesPageResult(
-          items: [const MediaItem(id: 'fav-1', title: 'Fav Movie', type: 'Movie')],
+          items: [
+            const MediaItem(id: 'fav-1', title: 'Fav Movie', type: 'Movie')
+          ],
           totalCount: 1,
         );
 
@@ -1931,7 +2243,10 @@ void main() {
 
       group('peekFavoriteBoxSets', () {
         const testFavBoxSetsResult = FavoritesPageResult(
-          items: [const MediaItem(id: 'fav-boxset-1', title: 'Fav BoxSet', type: 'BoxSet')],
+          items: [
+            const MediaItem(
+                id: 'fav-boxset-1', title: 'Fav BoxSet', type: 'BoxSet')
+          ],
           totalCount: 1,
         );
 
@@ -1977,7 +2292,10 @@ void main() {
 
       group('peekFavoritePeople', () {
         const testFavPeopleResult = FavoritesPageResult(
-          items: [const MediaItem(id: 'fav-person-1', title: 'Fav Actor', type: 'Person')],
+          items: [
+            const MediaItem(
+                id: 'fav-person-1', title: 'Fav Actor', type: 'Person')
+          ],
           totalCount: 1,
         );
 
@@ -2024,7 +2342,9 @@ void main() {
 
     group('getRecommendations', () {
       final testRecResponse = PaginatedResponse<MediaItem>(
-        items: [const MediaItem(id: 'rec-1', title: 'Recommended', type: 'Movie')],
+        items: [
+          const MediaItem(id: 'rec-1', title: 'Recommended', type: 'Movie')
+        ],
         total: 1,
         offset: 0,
         limit: 20,
@@ -2055,8 +2375,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testRecResponse);
 
-        await cachedRepo.getRecommendations(serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getRecommendations(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getRecommendations(
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getRecommendations(
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.items.length, 1);
         verify(mockRepo.getRecommendations(
@@ -2077,11 +2399,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testRecResponse);
 
-        await cachedRepo.getRecommendations(libraryId: 'lib-1', serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getRecommendations(libraryId: 'lib-2', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getRecommendations(
+            libraryId: 'lib-1', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getRecommendations(
+            libraryId: 'lib-2', serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getRecommendations(libraryId: 'lib-1', serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getRecommendations(libraryId: 'lib-2', serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getRecommendations(
+                libraryId: 'lib-1', serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getRecommendations(
+                libraryId: 'lib-2', serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('不同 minCommunityRating：不命中缓存', () async {
@@ -2096,11 +2424,25 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testRecResponse);
 
-        await cachedRepo.getRecommendations(minCommunityRating: 4.0, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getRecommendations(minCommunityRating: 6.0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getRecommendations(
+            minCommunityRating: 4.0,
+            serverUrl: testServerUrl,
+            token: testToken);
+        await cachedRepo.getRecommendations(
+            minCommunityRating: 6.0,
+            serverUrl: testServerUrl,
+            token: testToken);
 
-        verify(mockRepo.getRecommendations(minCommunityRating: 4.0, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getRecommendations(minCommunityRating: 6.0, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getRecommendations(
+                minCommunityRating: 4.0,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
+        verify(mockRepo.getRecommendations(
+                minCommunityRating: 6.0,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
       });
     });
 
@@ -2134,8 +2476,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testSuggestions);
 
-        await cachedRepo.getSuggestions(serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getSuggestions(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSuggestions(
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getSuggestions(
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.length, 1);
         verify(mockRepo.getSuggestions(
@@ -2156,11 +2500,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testSuggestions);
 
-        await cachedRepo.getSuggestions(limit: 20, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getSuggestions(limit: 50, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSuggestions(
+            limit: 20, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getSuggestions(
+            limit: 50, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getSuggestions(limit: 20, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getSuggestions(limit: 50, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getSuggestions(
+                limit: 20, serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getSuggestions(
+                limit: 50, serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
     });
 
@@ -2194,8 +2544,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testHistory);
 
-        await cachedRepo.getWatchHistory(serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getWatchHistory(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getWatchHistory(
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getWatchHistory(
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.length, 1);
         verify(mockRepo.getWatchHistory(
@@ -2216,11 +2568,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testHistory);
 
-        await cachedRepo.getWatchHistory(limit: 50, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getWatchHistory(limit: 200, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getWatchHistory(
+            limit: 50, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getWatchHistory(
+            limit: 200, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getWatchHistory(limit: 50, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getWatchHistory(limit: 200, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getWatchHistory(
+                limit: 50, serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getWatchHistory(
+                limit: 200, serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('invalidateWatchHistory：清除观看历史缓存后重新请求', () async {
@@ -2229,11 +2587,13 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testHistory);
 
-        await cachedRepo.getWatchHistory(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getWatchHistory(
+            serverUrl: testServerUrl, token: testToken);
 
         cachedRepo.invalidateWatchHistory(serverUrl: testServerUrl);
 
-        await cachedRepo.getWatchHistory(serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getWatchHistory(
+            serverUrl: testServerUrl, token: testToken);
 
         verify(mockRepo.getWatchHistory(
           serverUrl: testServerUrl,
@@ -2276,8 +2636,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testChildren);
 
-        await cachedRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getChildren('parent-1',
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.length, 1);
         verify(mockRepo.getChildren(
@@ -2299,11 +2661,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testChildren);
 
-        await cachedRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getChildren('parent-2', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-2',
+            serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getChildren('parent-2', serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getChildren('parent-1',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getChildren('parent-2',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('不同 limit：不命中缓存', () async {
@@ -2320,11 +2688,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testChildren);
 
-        await cachedRepo.getChildren('parent-1', limit: 100, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getChildren('parent-1', limit: 200, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            limit: 100, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            limit: 200, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getChildren('parent-1', limit: 100, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getChildren('parent-1', limit: 200, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getChildren('parent-1',
+                limit: 100, serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getChildren('parent-1',
+                limit: 200, serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('invalidateChildren：清除子项缓存后重新请求', () async {
@@ -2334,11 +2708,13 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testChildren);
 
-        await cachedRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            serverUrl: testServerUrl, token: testToken);
 
         cachedRepo.invalidateChildren(serverUrl: testServerUrl);
 
-        await cachedRepo.getChildren('parent-1', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getChildren('parent-1',
+            serverUrl: testServerUrl, token: testToken);
 
         verify(mockRepo.getChildren(
           'parent-1',
@@ -2357,11 +2733,14 @@ void main() {
         )).thenAnswer((_) async => testResponse);
 
         // 第一次：未命中
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
         // 第二次：命中
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
         // 第三次：命中
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
 
         final stats = cachedRepo.stats;
         expect(stats.totalRequests, 3);
@@ -2377,8 +2756,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => testResponse);
 
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getLibraryItems(testParams, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getLibraryItems(testParams,
+            serverUrl: testServerUrl, token: testToken);
 
         cachedRepo.resetStats();
 
@@ -2421,7 +2802,8 @@ void main() {
         )).thenAnswer((_) async => genres);
 
         await cachedRepo.getGenres(serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getGenres(serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getGenres(
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.length, 2);
         verify(mockRepo.getGenres(
@@ -2443,8 +2825,10 @@ void main() {
         await cachedRepo.getGenres(serverUrl: testServerUrl, token: 'token-a');
         await cachedRepo.getGenres(serverUrl: testServerUrl, token: 'token-b');
 
-        verify(mockRepo.getGenres(serverUrl: testServerUrl, token: 'token-a')).called(1);
-        verify(mockRepo.getGenres(serverUrl: testServerUrl, token: 'token-b')).called(1);
+        verify(mockRepo.getGenres(serverUrl: testServerUrl, token: 'token-a'))
+            .called(1);
+        verify(mockRepo.getGenres(serverUrl: testServerUrl, token: 'token-b'))
+            .called(1);
       });
 
       test('invalidateGenres 失效缓存', () async {
@@ -2504,8 +2888,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getItemsByGenre('动作',
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.items.length, 2);
         verify(mockRepo.getItemsByGenre(
@@ -2527,11 +2913,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getItemsByGenre('喜剧', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('喜剧',
+            serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getItemsByGenre('喜剧', serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getItemsByGenre('动作',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getItemsByGenre('喜剧',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('分页参数缓存隔离', () async {
@@ -2550,11 +2942,23 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByGenre('动作', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getItemsByGenre('动作', limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getItemsByGenre('动作', limit: 30, offset: 0, serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getItemsByGenre('动作', limit: 30, offset: 30, serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getItemsByGenre('动作',
+                limit: 30,
+                offset: 0,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
+        verify(mockRepo.getItemsByGenre('动作',
+                limit: 30,
+                offset: 30,
+                serverUrl: testServerUrl,
+                token: testToken))
+            .called(1);
       });
 
       test('invalidateGenreItems 失效缓存', () async {
@@ -2564,9 +2968,11 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            serverUrl: testServerUrl, token: testToken);
         cachedRepo.invalidateGenreItems(serverUrl: testServerUrl);
-        await cachedRepo.getItemsByGenre('动作', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByGenre('动作',
+            serverUrl: testServerUrl, token: testToken);
 
         verify(mockRepo.getItemsByGenre(
           '动作',
@@ -2608,7 +3014,8 @@ void main() {
         )).thenAnswer((_) async => studios);
 
         await cachedRepo.getStudios(serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getStudios(serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getStudios(
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.length, 2);
         verify(mockRepo.getStudios(
@@ -2673,8 +3080,10 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken);
-        final result = await cachedRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByStudio('迪士尼',
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getItemsByStudio('迪士尼',
+            serverUrl: testServerUrl, token: testToken);
 
         expect(result.items.length, 1);
         verify(mockRepo.getItemsByStudio(
@@ -2696,11 +3105,17 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken);
-        await cachedRepo.getItemsByStudio('华纳', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByStudio('迪士尼',
+            serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByStudio('华纳',
+            serverUrl: testServerUrl, token: testToken);
 
-        verify(mockRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken)).called(1);
-        verify(mockRepo.getItemsByStudio('华纳', serverUrl: testServerUrl, token: testToken)).called(1);
+        verify(mockRepo.getItemsByStudio('迪士尼',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
+        verify(mockRepo.getItemsByStudio('华纳',
+                serverUrl: testServerUrl, token: testToken))
+            .called(1);
       });
 
       test('invalidateStudioItems 失效缓存', () async {
@@ -2710,9 +3125,11 @@ void main() {
           token: testToken,
         )).thenAnswer((_) async => response);
 
-        await cachedRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByStudio('迪士尼',
+            serverUrl: testServerUrl, token: testToken);
         cachedRepo.invalidateStudioItems(serverUrl: testServerUrl);
-        await cachedRepo.getItemsByStudio('迪士尼', serverUrl: testServerUrl, token: testToken);
+        await cachedRepo.getItemsByStudio('迪士尼',
+            serverUrl: testServerUrl, token: testToken);
 
         verify(mockRepo.getItemsByStudio(
           '迪士尼',
