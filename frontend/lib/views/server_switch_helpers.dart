@@ -194,7 +194,8 @@ String hostOf(String url) {
 /// 删除注册表服务器前，若它对应在线会话则登出对应认证 Provider。
 ///
 /// 优先按端点 + 用户名定位已有在线槽，按槽登出、保留其他并行在线槽；
-/// 定位不到时回退当前激活槽 host 匹配走全局登出；不匹配或未登录时不动会话。
+/// 定位不到时回退当前激活槽 host 匹配，按槽登出当前槽（不全局清桶）；
+/// 不匹配或未登录时不动会话。
 Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
@@ -208,12 +209,15 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
         await videoNotifier.logoutSession(matchedKey);
         return;
       }
-      // 兜底：无槽可定位时，按当前激活槽 host 匹配走全局登出。
+      // 兜底：无槽可定位时，按当前激活槽 host 匹配，按槽登出当前槽；
+      // 不调全局 logout，避免连带清掉其他并行在线视频槽。
+      final current = videoNotifier.activeSessionId;
       final auth = ref.read(authProvider);
-      if (auth.isAuthenticated &&
+      if (current != null &&
+          auth.isAuthenticated &&
           auth.embyServerUrl != null &&
           hostOf(auth.embyServerUrl!) == hostOf(server.url)) {
-        await videoNotifier.logout();
+        await videoNotifier.logoutSession(current);
       }
     case ServerKind.synology:
       final synoNotifier = ref.read(synologyAuthProvider.notifier);
@@ -223,12 +227,16 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
         await synoNotifier.logoutSession(matchedKey);
         return;
       }
+      // 兜底：无槽可定位时，按当前激活槽 host + 账号匹配，按槽登出当前槽；
+      // 不调全局 logout，避免连带清掉其他并行在线群晖槽。
+      final current = synoNotifier.activeSessionId;
       final syno = ref.read(synologyAuthProvider);
-      if (syno.isLoggedIn &&
+      if (current != null &&
+          syno.isLoggedIn &&
           syno.serverUrl != null &&
           hostOf(syno.serverUrl!) == hostOf(server.url) &&
           (syno.account == null || syno.account == server.username)) {
-        await synoNotifier.logout();
+        await synoNotifier.logoutSession(current);
       }
   }
 }
@@ -282,7 +290,7 @@ List<ServerProfile> sortServersByOnline(
 /// - 视频类：按条目 id 定位会话槽登出，不影响其他在线槽；id 槽未命中时
 ///   兜底登出 host 匹配的当前激活槽；
 /// - 群晖：先按条目 id 命中在线槽；未命中再按 host + 账号定位在线槽按槽登出，
-///   定位不到才回退全局登出；均不影响其他并行在线群晖槽。
+///   定位不到才按 host + 账号匹配兜底登出当前激活槽；均不全局清桶、不影响其他并行在线槽。
 Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
@@ -315,12 +323,16 @@ Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) async {
         await synoNotifier.logoutSession(matchedKey);
         return;
       }
+      // 兜底：无槽可定位时，按当前激活槽 host + 账号匹配，按槽登出当前槽；
+      // 不调全局 logout，避免连带清掉其他并行在线群晖槽。
+      final current = synoNotifier.activeSessionId;
       final syno = ref.read(synologyAuthProvider);
-      if (syno.isLoggedIn &&
+      if (current != null &&
+          syno.isLoggedIn &&
           syno.serverUrl != null &&
           hostOf(syno.serverUrl!) == hostOf(server.url) &&
           (syno.account == null || syno.account == server.username)) {
-        await synoNotifier.logout();
+        await synoNotifier.logoutSession(current);
       }
   }
 }

@@ -87,10 +87,16 @@ class _FakeEmbyAuth extends AuthNotifier {
   String? switchedKey;
   int loginCalls = 0;
 
+  /// 当前激活槽键（兜底按槽登出定位用）。
+  String? currentKey;
+
   /// 多槽内存会话（key → 槽），支撑 findOnlineSession / logoutSession。
   final Map<String, _Slot> slots = {};
   int logoutSessionCalls = 0;
   final List<String> loggedOutKeys = [];
+
+  @override
+  String? get activeSessionId => currentKey;
 
   static String _norm(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
 
@@ -157,10 +163,16 @@ class _FakeSynoAuth extends SynologyAuthNotifier {
   int restoreCalls = 0;
   int loginCalls = 0;
 
+  /// 当前激活槽键（兜底按槽登出定位用）。
+  String? currentKey;
+
   /// 多槽内存会话（key → 槽），支撑 findOnlineSession / logoutSession。
   final Map<String, _Slot> slots = {};
   int logoutSessionCalls = 0;
   final List<String> loggedOutKeys = [];
+
+  @override
+  String? get activeSessionId => currentKey;
 
   static String _norm(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
 
@@ -475,6 +487,7 @@ void main() {
     await tester.pumpWidget(buildHost(storage: storage, withEmby: true));
     await tester.pumpAndSettle();
     capturedRef.read(authProvider);
+    embyAuth!.currentKey = 'srv_emby';
     embyAuth!.state = const AuthState(
       isAuthenticated: true,
       embyServerUrl: 'http://emby.test:8096',
@@ -490,7 +503,9 @@ void main() {
 
     await logoutMatchingSession(capturedRef, server);
 
-    expect(embyAuth!.logoutCalls, 1, reason: '删除匹配的已登录服务器必须登出视频会话');
+    expect(embyAuth!.logoutSessionCalls, 1, reason: '兜底按槽登出当前视频槽');
+    expect(embyAuth!.loggedOutKeys, ['srv_emby']);
+    expect(embyAuth!.logoutCalls, 0, reason: '兜底不得调全局 logout');
     expect(capturedRef.read(authProvider).isAuthenticated, isFalse);
   });
 
@@ -536,6 +551,47 @@ void main() {
     );
   });
 
+  testWidgets('删除当前已登录视频走兜底：按槽登出当前槽，不连带其他并行视频槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withEmby: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(authProvider);
+
+    // 另一台并行在线槽（保留）；当前槽未在 slots 中登记（历史/旧镜像），
+    // find 定位不到，走 host 匹配兜底按槽登出。
+    const slotOther = 'srv_emby_b';
+    embyAuth!.slots[slotOther] =
+        const _Slot(slotOther, 'http://emby-b.test:8096', 'bob');
+    embyAuth!.onlineKeys.add(slotOther);
+    embyAuth!.currentKey = 'srv_emby_c';
+    embyAuth!.state = const AuthState(
+      isAuthenticated: true,
+      embyServerUrl: 'http://emby-c.test:8096',
+      token: 'tok-c',
+    );
+
+    final server = _profile(
+      id: 'srv_emby_c',
+      kind: ServerKind.emby,
+      url: 'http://emby-c.test:8096',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(embyAuth!.logoutSessionCalls, 1);
+    expect(embyAuth!.loggedOutKeys, ['srv_emby_c']);
+    expect(embyAuth!.logoutCalls, 0, reason: '兜底不得全局 logout 连带清掉其他并行视频槽');
+    expect(
+      embyAuth!.findOnlineSession(
+          serverUrl: 'http://emby-b.test:8096', username: 'bob'),
+      slotOther,
+      reason: '另一台并行视频槽必须保留',
+    );
+  });
+
   testWidgets('删除当前已登录的群晖服务器：登出群晖会话', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({});
@@ -543,6 +599,7 @@ void main() {
     await tester.pumpWidget(buildHost(storage: storage, withSyno: true));
     await tester.pumpAndSettle();
     capturedRef.read(synologyAuthProvider);
+    synoAuth!.currentKey = 'srv_nas';
     synoAuth!.state = const SynologyAuthState(
       isLoggedIn: true,
       serverUrl: 'http://nas.test:5000',
@@ -559,7 +616,9 @@ void main() {
 
     await logoutMatchingSession(capturedRef, server);
 
-    expect(synoAuth!.logoutCalls, 1, reason: '删除匹配的已登录群晖服务器必须登出群晖会话');
+    expect(synoAuth!.logoutSessionCalls, 1, reason: '兜底按槽登出当前群晖槽');
+    expect(synoAuth!.loggedOutKeys, ['srv_nas']);
+    expect(synoAuth!.logoutCalls, 0, reason: '兜底不得调全局 logout');
     expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isFalse);
   });
 
@@ -605,6 +664,48 @@ void main() {
       synoAuth!.findOnlineSession(
           serverUrl: 'http://nas-b.test:5000', account: 'bob'),
       'srv_nas_b',
+      reason: '另一台并行群晖槽必须保留',
+    );
+  });
+
+  testWidgets('删除当前已登录群晖走兜底：按槽登出当前槽，不连带其他并行群晖槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withSyno: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+
+    // 另一台并行在线槽（保留）；当前槽未在 slots 中登记（历史/旧镜像），
+    // find 定位不到，走 host + 账号匹配兜底按槽登出。
+    const slotOther = 'srv_nas_b';
+    synoAuth!.slots[slotOther] =
+        const _Slot(slotOther, 'http://nas-b.test:5000', 'bob');
+    synoAuth!.onlineKeys.add(slotOther);
+    synoAuth!.currentKey = 'srv_nas_c';
+    synoAuth!.state = const SynologyAuthState(
+      isLoggedIn: true,
+      serverUrl: 'http://nas-c.test:5000',
+      account: 'alice',
+      sid: 'sid-c',
+    );
+
+    final server = _profile(
+      id: 'srv_nas_c',
+      kind: ServerKind.synology,
+      url: 'http://nas-c.test:5000',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(synoAuth!.logoutSessionCalls, 1);
+    expect(synoAuth!.loggedOutKeys, ['srv_nas_c']);
+    expect(synoAuth!.logoutCalls, 0, reason: '兜底不得全局 logout 连带清掉其他并行群晖槽');
+    expect(
+      synoAuth!.findOnlineSession(
+          serverUrl: 'http://nas-b.test:5000', account: 'bob'),
+      slotOther,
       reason: '另一台并行群晖槽必须保留',
     );
   });
