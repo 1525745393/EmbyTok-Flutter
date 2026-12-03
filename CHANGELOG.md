@@ -1,3 +1,10 @@
+## [2.411.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.5...v2.411.6) (2026-12-03)
+
+
+### Bug Fixes
+
+* 登出编排兜底统一按槽登出当前会话，不再全局清桶连带并行槽 ([8f7d19b](https://github.com/1525745393/EmbyTok-Flutter/commit/8f7d19b531cbae681f1a36aa9c27dd5315ca0002))
+
 ## [2.411.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.4...v2.411.5) (2026-12-01)
 
 
