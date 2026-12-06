@@ -1,3 +1,10 @@
+## [2.411.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.8...v2.411.9) (2026-12-06)
+
+
+### Bug Fixes
+
+* 手动切换服务模式前校验目标模式在线态，无在线账号时阻断并提示 ([612ddd8](https://github.com/1525745393/EmbyTok-Flutter/commit/612ddd81810bc58c365339b6f449f68e76d8719c))
+
 ## [2.411.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.7...v2.411.8) (2026-12-06)
 
 
