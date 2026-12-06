@@ -1,3 +1,10 @@
+## [2.411.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.6...v2.411.7) (2026-12-06)
+
+
+### Bug Fixes
+
+* 登录界面统一成功色口径、错误文案取 AppError 可读信息、校正群晖探测判定并复位 OTP 临时态 ([1a2cce2](https://github.com/1525745393/EmbyTok-Flutter/commit/1a2cce28a6fa562a125db9a5dfe2341daa91a2d4))
+
 ## [2.411.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.5...v2.411.6) (2026-12-03)
 
 
