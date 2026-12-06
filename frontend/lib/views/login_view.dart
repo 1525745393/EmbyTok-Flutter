@@ -81,6 +81,57 @@ class _ServerHistoryEntry {
       };
 }
 
+/// 单个服务器类型的展示元信息（标题 / 副标题 / 图标 / 历史条目图标色）。
+///
+/// 登录页类型卡片、折叠行、历史条目图标三处共用同一份映射，避免新增或调整
+/// 一类服务器时文案/图标/颜色在多处 switch 各自维护、出现不同步。
+class _ServerTypeMeta {
+  const _ServerTypeMeta({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+}
+
+/// 服务器类型 → 展示元信息单一来源。
+const Map<ServerType, _ServerTypeMeta> _serverTypeMeta = {
+  ServerType.emby: _ServerTypeMeta(
+    title: 'Emby 视频',
+    subtitle: 'Emby 视频流',
+    icon: Icons.movie_outlined,
+    color: Color(0xFF52B54B),
+  ),
+  ServerType.jellyfin: _ServerTypeMeta(
+    title: 'Jellyfin 视频',
+    subtitle: 'Jellyfin 影视流',
+    icon: Icons.video_library_outlined,
+    color: Color(0xFFAA5CC3),
+  ),
+  ServerType.plex: _ServerTypeMeta(
+    title: 'Plex 影视',
+    subtitle: 'Plex 影视流',
+    icon: Icons.video_library_outlined,
+    color: Color(0xFFE5A00D),
+  ),
+  ServerType.synology: _ServerTypeMeta(
+    title: '群晖音乐',
+    subtitle: 'Audio Station 音乐库',
+    icon: Icons.library_music_outlined,
+    color: accentBlue,
+  ),
+  ServerType.local: _ServerTypeMeta(
+    title: '本地媒体库',
+    subtitle: '直接管理手机视频，无需服务器',
+    icon: Icons.smartphone_outlined,
+    color: Color(0xFF9C27B0),
+  ),
+};
+
 class LoginView extends ConsumerStatefulWidget {
   const LoginView({super.key});
 
@@ -1237,24 +1288,24 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final scaledBody = MediaQuery.textScalerOf(context).scale(14);
     final singleColumn = scaledBody >= 17 || width < 340;
 
-    Widget card(
-            ServerType type, String title, String subtitle, IconData icon) =>
-        _buildServerTypeCard(
-          scheme: scheme,
-          type: type,
-          title: title,
-          subtitle: subtitle,
-          icon: icon,
-          allowWrap: singleColumn,
-        );
+    Widget card(ServerType type) {
+      final meta = _serverTypeMeta[type]!;
+      return _buildServerTypeCard(
+        scheme: scheme,
+        type: type,
+        title: meta.title,
+        subtitle: meta.subtitle,
+        icon: meta.icon,
+        allowWrap: singleColumn,
+      );
+    }
 
     // Emby 与 Jellyfin 并排；F3：副标题去掉 Plex 承诺——登录页无 Plex 新建入口，
     // Plex 服务器经「服务器管理」添加后从历史/注册表使用
     final videoCards = [
-      card(ServerType.emby, 'Emby 视频', 'Emby 视频流', Icons.movie_outlined),
+      card(ServerType.emby),
       // Jellyfin 与 Emby API 同源，登录复用 Emby 协议链路
-      card(ServerType.jellyfin, 'Jellyfin 视频', 'Jellyfin 影视流',
-          Icons.video_library_outlined),
+      card(ServerType.jellyfin),
     ];
 
     return Column(
@@ -1275,12 +1326,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
           ),
         const SizedBox(height: 12),
         // 群晖音乐（整宽卡片，与影视服务器分区）
-        card(ServerType.synology, '群晖音乐', 'Audio Station 音乐库',
-            Icons.library_music_outlined),
+        card(ServerType.synology),
         const SizedBox(height: 12),
         // 本地媒体库模式（P0）
-        card(ServerType.local, '本地媒体库', '直接管理手机视频，无需服务器',
-            Icons.smartphone_outlined),
+        card(ServerType.local),
       ],
     );
   }
@@ -1403,36 +1452,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   /// 类型卡片折叠行：显示当前激活服务器类型，点击展开完整卡片并同步表单类型
   Widget _buildServerTypeCollapsedRow(ColorScheme scheme, ServerType type) {
-    late final String title;
-    late final String subtitle;
-    late final IconData icon;
-    switch (type) {
-      case ServerType.emby:
-        title = 'Emby 视频';
-        subtitle = 'Emby 视频流';
-        icon = Icons.movie_outlined;
-        break;
-      case ServerType.jellyfin:
-        title = 'Jellyfin 视频';
-        subtitle = 'Jellyfin 影视流';
-        icon = Icons.video_library_outlined;
-        break;
-      case ServerType.plex:
-        title = 'Plex 影视';
-        subtitle = 'Plex 影视流';
-        icon = Icons.video_library_outlined;
-        break;
-      case ServerType.synology:
-        title = '群晖音乐';
-        subtitle = 'Audio Station 音乐库';
-        icon = Icons.library_music_outlined;
-        break;
-      case ServerType.local:
-        title = '本地媒体库';
-        subtitle = '直接管理手机视频';
-        icon = Icons.smartphone_outlined;
-        break;
-    }
+    final meta = _serverTypeMeta[type]!;
+    final title = meta.title;
+    final subtitle = meta.subtitle;
+    final icon = meta.icon;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1670,63 +1693,16 @@ class _LoginViewState extends ConsumerState<LoginView> {
   }
 
   Widget _buildServerTypeIcon(ServerType type, ColorScheme scheme) {
-    switch (type) {
-      case ServerType.emby:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: const Color(0xFF52B54B).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.dns, size: 18, color: Color(0xFF52B54B)),
-        );
-      case ServerType.jellyfin:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            // 视频类（Emby 同源协议），紫色区分 Emby 绿
-            color: const Color(0xFFAA5CC3).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.video_library_outlined,
-              size: 18, color: Color(0xFFAA5CC3)),
-        );
-      case ServerType.plex:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE5A00D).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.play_circle_outline,
-              size: 18, color: Color(0xFFE5A00D)),
-        );
-      case ServerType.synology:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: accentBlue.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.library_music_outlined,
-              size: 18, color: accentBlue),
-        );
-      case ServerType.local:
-        return Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: const Color(0xFF9C27B0).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.smartphone_outlined,
-              size: 18, color: Color(0xFF9C27B0)),
-        );
-    }
+    final meta = _serverTypeMeta[type]!;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: meta.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(meta.icon, size: 18, color: meta.color),
+    );
   }
 
   Widget _buildTextField({
