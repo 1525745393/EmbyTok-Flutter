@@ -1,3 +1,10 @@
+## [2.411.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.7...v2.411.8) (2026-12-06)
+
+
+### Bug Fixes
+
+* 群晖 sid 恢复校验失败时清除注册表失效 sid，避免下次切换无效重试 ([2566ada](https://github.com/1525745393/EmbyTok-Flutter/commit/2566ada127bad65c012b6761cf940461c9f1e431))
+
 ## [2.411.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.6...v2.411.7) (2026-12-06)
 
 
