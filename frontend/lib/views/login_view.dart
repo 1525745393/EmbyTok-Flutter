@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/models.dart';
 import '../providers/local_mode_provider.dart';
 import '../providers/providers.dart';
 import '../providers/server_registry_provider.dart';
@@ -733,9 +734,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final isVideoOnline = ref.read(authProvider.notifier).isSessionOnline;
     final isSynoOnline =
         ref.read(synologyAuthProvider.notifier).isSessionOnline;
-    bool onlineOf(ServerProfile s) => isRegistryServerOnline(
-        s, auth, isVideoOnline, synoAuth,
-        isSynoSessionOnline: isSynoOnline);
+    bool onlineOf(ServerProfile s) =>
+        isRegistryServerOnline(s, auth, isVideoOnline, synoAuth,
+            isSynoSessionOnline: isSynoOnline);
     // 在线置顶：在线在前，未登录在后
     final sorted = sortServersByOnline(servers, onlineOf);
     final scheme = Theme.of(context).colorScheme;
@@ -770,7 +771,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                     color: isActive
                         ? _successColor(scheme)
                         : online
-                            ? Colors.green
+                            ? _successColor(scheme)
                             : null,
                   ),
                   title: Text(s.name),
@@ -828,14 +829,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
       );
       if (outcome == ServerSwitchOutcome.missingPassword) {
         messenger.clearSnackBars();
-        messenger.showSnackBar(const SnackBar(
-            content: Text('未保存该服务器的密码，请编辑后重试')));
+        messenger
+            .showSnackBar(const SnackBar(content: Text('未保存该服务器的密码，请编辑后重试')));
         return;
       }
       if (context.mounted) {
         messenger.clearSnackBars();
-        messenger
-            .showSnackBar(SnackBar(content: Text('已切换到「${server.name}」')));
+        messenger.showSnackBar(SnackBar(content: Text('已切换到「${server.name}」')));
       }
     } catch (e) {
       AppLogger.error('切换服务器失败，保持原服务器', data: {
@@ -844,7 +844,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
       });
       if (context.mounted) {
         messenger.clearSnackBars();
-        messenger.showSnackBar(SnackBar(content: Text('切换失败：$e（保持原服务器）')));
+        messenger.showSnackBar(
+            SnackBar(content: Text('切换失败：${_friendlyError(e)}（保持原服务器）')));
       }
     } finally {
       _switchingQuick = false;
@@ -938,7 +939,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
     await _persistHistory();
   }
 
-
   /// 测试服务器连接：按服务器类型走不同探测端点；
   /// 请求序号机制：快速切换服务器类型或反复失焦时，后发先至的过期结果被丢弃
   Future<void> _testConnection() async {
@@ -953,26 +953,29 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
     try {
       final apiClient = ApiClient(baseUrl: url);
-      final ok = switch (_serverType) {
-        ServerType.emby ||
-        ServerType.jellyfin ||
-        ServerType.plex =>
-          (await apiClient.get<dynamic>('/System/Info/Public')).statusCode ==
-              200,
-        // 群晖：查询 Audio Station 服务信息（info.cgi）
-        ServerType.synology => (await apiClient.get<dynamic>(
-              '/webapi/AudioStation/info.cgi',
-              queryParameters: {
-                'api': 'SYNO.AudioStation.Info',
-                'version': 1,
-                'method': 'getinfo',
-              },
-            ))
-                .statusCode ==
-            200,
+      bool ok;
+      switch (_serverType) {
+        case ServerType.emby || ServerType.jellyfin || ServerType.plex:
+          ok = (await apiClient.get<dynamic>('/System/Info/Public'))
+                  .statusCode ==
+              200;
+        // 群晖：查询 Audio Station 服务信息（info.cgi）；HTTP 200 但业务
+        // success=false（未授权/错误端点）不算在线，避免探测图标误报成功。
+        case ServerType.synology:
+          final resp = await apiClient.get<dynamic>(
+            '/webapi/AudioStation/info.cgi',
+            queryParameters: {
+              'api': 'SYNO.AudioStation.Info',
+              'version': 1,
+              'method': 'getinfo',
+            },
+          );
+          final body = resp.data;
+          ok = resp.statusCode == 200 && body is Map && body['success'] == true;
         // 本地模式：无需连接测试
-        ServerType.local => true,
-      };
+        case ServerType.local:
+          ok = true;
+      }
       if (!mounted || seq != _testConnSeq) return; // 过期或已卸载，丢弃
       setState(() {
         _connectionStatus = ok;
@@ -996,6 +999,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
     }
     // 群晖认证异常：直接展示可读信息（含错误码）
     if (e is SynologyAuthException) {
+      return e.message;
+    }
+    // AppError 已携带用户可读中文文案，直接使用，避免叠 `AppError(type):` 前缀
+    if (e is AppError) {
       return e.message;
     }
     final msg = e.toString().toLowerCase();
@@ -1092,6 +1099,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
         );
       }
       if (mounted) {
+        // 登录成功：复位两步验证临时态，避免回留登录页时 OTP 框残留
+        setState(() {
+          _otpRequired = false;
+        });
+        _otpController.clear();
         // 账号类型与模式对称联动：群晖登录成功 → 音乐模式；Emby/Plex 登录成功
         // → 视频模式。避免登录成功后首页模式与激活账号割裂（与退出登录回退
         // video、服务模式选择器切换互为对称）。
@@ -1225,7 +1237,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final scaledBody = MediaQuery.textScalerOf(context).scale(14);
     final singleColumn = scaledBody >= 17 || width < 340;
 
-    Widget card(ServerType type, String title, String subtitle, IconData icon) =>
+    Widget card(
+            ServerType type, String title, String subtitle, IconData icon) =>
         _buildServerTypeCard(
           scheme: scheme,
           type: type,
