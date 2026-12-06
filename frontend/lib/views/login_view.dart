@@ -266,6 +266,25 @@ class _LoginViewState extends ConsumerState<LoginView> {
     }
   }
 
+  /// 注册表写入失败后的会话回滚：移除刚建立的当前激活槽（内存 + 分桶 + 缓存），
+  /// 并清空激活服务器指针；回滚异常仅记日志，不阻断留在登录页的提示。
+  Future<void> _rollbackSessionAfterRegistryFailure() async {
+    try {
+      if (_serverType == ServerType.synology) {
+        final notifier = ref.read(synologyAuthProvider.notifier);
+        final key = notifier.activeSessionId;
+        if (key != null) await notifier.logoutSession(key);
+      } else {
+        final notifier = ref.read(authProvider.notifier);
+        final key = notifier.activeSessionId;
+        if (key != null) await notifier.logoutSession(key);
+      }
+      await ref.read(activeServerIdProvider.notifier).setActive(null);
+    } catch (e) {
+      AppLogger.error('注册表写失败后回滚会话出错', error: e);
+    }
+  }
+
   /// 从 URL 提取 host:port 作为默认显示名
   static String _extractHostPortName(String url) {
     try {
@@ -632,7 +651,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
           ? const Color(0xFF81C784)
           : const Color(0xFF2E7D32);
 
-  /// 连接状态指示器（地址栏右侧：测试中转圈 / 成功对勾 / 失败叉号）
+  /// 连接状态指示器（地址栏右侧：测试中转圈 / 成功对勾 / 失败叉号）。
+  /// 空闲与已测态图标均可点击，手动触发一次连接测试（沿用 _testConnection 序号防过期）。
   Widget? _buildConnectionIndicator(ColorScheme scheme) {
     if (_isTestingConnection) {
       return Padding(
@@ -647,13 +667,24 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ),
       );
     }
+    final IconData icon;
+    final Color color;
     if (_connectionStatus == true) {
-      return Icon(Icons.check_circle, color: _successColor(scheme), size: 22);
+      icon = Icons.check_circle;
+      color = _successColor(scheme);
+    } else if (_connectionStatus == false) {
+      icon = Icons.cancel;
+      color = scheme.error;
+    } else {
+      // 空闲态：提供手动测试连接入口
+      icon = Icons.wifi_find_outlined;
+      color = scheme.onSurfaceVariant;
     }
-    if (_connectionStatus == false) {
-      return Icon(Icons.cancel, color: scheme.error, size: 22);
-    }
-    return null;
+    return IconButton(
+      icon: Icon(icon, color: color, size: 22),
+      tooltip: '测试连接',
+      onPressed: () => _testConnection(),
+    );
   }
 
   // === 以下方法自设置页「服务器与账户」分区迁移（batch126） ===
@@ -979,8 +1010,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
   /// 保存服务器地址到历史列表（去重，最多 5 个），同时记录服务器类型
   Future<void> _saveServerHistory(String url, [ServerType? type]) async {
     try {
-      // 移除同 URL 的旧条目
-      _serverHistory.removeWhere((e) => e.url == url);
+      // 移除同端点旧条目（host+端口一致，忽略协议/尾斜杠差异，口径同注册表 sameEndpoint）
+      _serverHistory.removeWhere((e) => sameEndpoint(e.url, url));
       // 插入到最前面（batch112-F1：保存当前服务器类型，避免群晖条目被记为 emby）
       _serverHistory.insert(
           0,
@@ -1159,10 +1190,18 @@ class _LoginViewState extends ConsumerState<LoginView> {
           await synoNotifier.rekeySession(currentKey, savedProfile.id);
         }
       }
-      if (savedProfile == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('服务器配置保存失败，可在设置 → 服务器管理中手动添加')),
-        );
+      if (savedProfile == null) {
+        // R-3：注册表写失败，回滚刚建立的内存会话并清激活指针，避免「会话在线
+        // 但注册表无条目」的不一致态；留在登录页提示重试，不进入首页。
+        await _rollbackSessionAfterRegistryFailure();
+        if (mounted) {
+          setState(() {
+            _otpRequired = false;
+            _errorMessage = '服务器配置保存失败，请重试或在服务器管理中手动添加';
+          });
+          _otpController.clear();
+        }
+        return;
       }
       if (mounted) {
         // 登录成功：复位两步验证临时态，避免回留登录页时 OTP 框残留

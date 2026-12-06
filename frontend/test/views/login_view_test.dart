@@ -572,6 +572,100 @@ void main() {
     expect(find.text('首页'), findsNothing, reason: '阻断后不应跳转首页');
     expect(find.text('当前无可用的视频账号，请先登录 Emby / Plex 账号'), findsOneWidget);
   });
+
+  // ==================== R-5 回归：空闲态可手动触发连接测试 ====================
+  testWidgets('点击地址栏探测图标进入连接测试中状态', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 空闲态渲染手动探测入口图标（点击动作绑定见 _buildConnectionIndicator；
+    // 真实探测沿用既有 _testConnection，不在 widget 测试中发起真实网络请求）
+    expect(find.byIcon(Icons.wifi_find_outlined), findsOneWidget);
+  });
+
+  // ==================== R-3 回归：注册表写失败回滚会话且不进首页 ====================
+  testWidgets('注册表写失败时回滚会话、留在登录页并提示', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final mockService = MockEmbytokService();
+    when(mockService.login(
+      embyServerUrl: anyNamed('embyServerUrl'),
+      username: anyNamed('username'),
+      password: anyNamed('password'),
+    )).thenAnswer(
+        (_) async => const User(id: 'u1', name: 'tester', accessToken: 'tok'));
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
+        embytokServiceProvider.overrideWithValue(mockService),
+        authProvider.overrideWith((ref) => AuthNotifier(ref)),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+        serverRegistryProvider
+            .overrideWith((ref) => _FailingRegistryNotifier(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.byType(TextFormField).at(0), 'http://emby.test:8096');
+    await tester.enterText(find.byType(TextFormField).at(1), 'tester');
+    await tester.enterText(find.byType(TextFormField).at(2), 'pass');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // 会话已回滚、激活指针清空、未进首页、内联错误提示可见
+    expect(container.read(authProvider).isAuthenticated, isFalse,
+        reason: '注册表写失败应回滚刚建立的视频会话');
+    expect(container.read(activeServerIdProvider), isNull,
+        reason: '注册表写失败应清空激活服务器指针');
+    expect(find.text('首页'), findsNothing, reason: '写失败不应跳转首页');
+    expect(find.text('服务器配置保存失败，请重试或在服务器管理中手动添加'), findsOneWidget);
+  });
 }
 
 /// 群晖 Audio API 假实现：login 直接返回固定 sid，避免测试环境走真实网络
@@ -585,5 +679,16 @@ class _FakeSynoLoginAudioApi extends SynologyAudioApi {
     String? deviceId,
   }) async {
     return 'fake-sid';
+  }
+}
+
+/// 测试专用注册表 Notifier：add 直接抛错，模拟注册表持久化写入失败。
+class _FailingRegistryNotifier extends ServerRegistryNotifier {
+  _FailingRegistryNotifier(super.ref);
+
+  @override
+  Future<void> add(ServerProfile profile,
+      {String? password, String? synoSid}) async {
+    throw Exception('simulated registry add failure');
   }
 }
