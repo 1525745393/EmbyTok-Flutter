@@ -249,6 +249,13 @@ class _FakeSynoAudioApi extends SynologyAudioApi {
       [];
 }
 
+/// 群晖 API fake：getGenres 抛错，模拟 sid 恢复后校验不通过（会话已失效）。
+class _FailingGenresApi extends SynologyAudioApi {
+  @override
+  Future<List<AudioGenre>> getGenres({int offset = 0, int limit = 200}) =>
+      throw Exception('sid 已失效');
+}
+
 /// 音乐库 no-op notifier：loadHomeData 不触网，避免编排重载走到真实 API。
 class _NoopMusicNotifier extends SynologyMusicNotifier {
   _NoopMusicNotifier(super.ref);
@@ -287,6 +294,7 @@ void main() {
     bool withSynoApi = false,
     bool withMusicNoop = false,
     MockEmbytokService? mockService,
+    SynologyAudioApi? synoApi,
   }) {
     return ProviderScope(
       overrides: [
@@ -297,7 +305,8 @@ void main() {
           synologyAuthProvider
               .overrideWith((ref) => synoAuth = _FakeSynoAuth(ref)),
         if (withSynoApi)
-          synologyAudioApiProvider.overrideWith((ref) => _FakeSynoAudioApi()),
+          synologyAudioApiProvider
+              .overrideWith((ref) => synoApi ?? _FakeSynoAudioApi()),
         if (withMusicNoop)
           synologyMusicProvider.overrideWith((ref) => _NoopMusicNotifier(ref)),
         if (mockService != null)
@@ -476,6 +485,41 @@ void main() {
     expect(capturedRef.read(activeServerIdProvider), 'srv_nas');
     // 模式联动到音乐
     expect(capturedRef.read(serviceModeProvider), AppServiceMode.music);
+  });
+
+  testWidgets('群晖 sid 恢复校验失败且无保存密码：清除注册表失效 sid 后抛缺失密码', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({
+      serverSynoSidKey('srv_nas'): 'dead-sid',
+    });
+
+    await tester.pumpWidget(buildHost(
+      storage: storage,
+      withSyno: true,
+      withSynoApi: true,
+      synoApi: _FailingGenresApi(),
+    ));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+
+    await capturedRef.read(serverRegistryProvider.notifier).add(
+          _profile(
+            id: 'srv_nas',
+            kind: ServerKind.synology,
+            url: 'http://nas.test:5000',
+            username: 'nas-user',
+          ),
+        );
+    final nas = capturedRef.read(serverRegistryProvider).single;
+
+    await expectLater(
+      switchRegistryServer(capturedRef, nas, storage),
+      throwsA(isA<MissingSavedPasswordException>()),
+    );
+
+    // 失效 sid 必须从注册表清除，下次切换不再拿失效 sid 做无效恢复校验。
+    expect(await storage.read(key: serverSynoSidKey('srv_nas')), isNull,
+        reason: 'sid 校验失败后注册表保存的失效 sid 应被清除');
   });
 
   // ---- P1-2：删除注册表服务器时清掉匹配的活会话 ----

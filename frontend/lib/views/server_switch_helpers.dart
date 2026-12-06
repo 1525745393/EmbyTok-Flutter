@@ -83,6 +83,9 @@ Future<void> loginSynologyTarget(
       // 失败路径只用 clearInvalidSession()（清状态+持久化，不切服务模式），
       // 不可调 logout()——logout 会清空登录态并 setMode(video)。
       await synoAuth.clearInvalidSession();
+      // 旧 sid 已失效，一并清掉注册表保存的 sid，避免下次切换又拿失效 sid
+      // 走一次无效恢复校验；后续凭保存密码重登成功后会回写新 sid。
+      await registry.update(server, clearSynoSid: true);
     }
   }
 
