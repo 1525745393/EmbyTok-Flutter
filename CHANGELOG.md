@@ -1,3 +1,10 @@
+## [2.411.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.9...v2.411.10) (2026-12-06)
+
+
+### Bug Fixes
+
+* 注册表写失败回滚会话阻断进首页，补手动连接测试入口，历史按端点归一化去重 ([dbe6837](https://github.com/1525745393/EmbyTok-Flutter/commit/dbe68375afd849b37c6c5b3d86a517578f6353f1))
+
 ## [2.411.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.8...v2.411.9) (2026-12-06)
 
 
