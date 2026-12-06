@@ -697,6 +697,21 @@ class _LoginViewState extends ConsumerState<LoginView> {
             onSelectionChanged: (selection) async {
               final next = selection.first;
               if (next == mode) return;
+              // R-2：切换前校验目标模式是否已有在线账号；无在线账号时阻断切换
+              // 并提示，留在原模式，避免进入另一模式的空态。
+              final targetOnline = next == AppServiceMode.music
+                  ? ref.read(synologyAuthProvider).isLoggedIn
+                  : ref.read(authProvider).isAuthenticated;
+              if (!targetOnline) {
+                final messenger = ScaffoldMessenger.of(context);
+                messenger.clearSnackBars();
+                messenger.showSnackBar(SnackBar(
+                  content: Text(next == AppServiceMode.music
+                      ? '当前无可用的音乐账号，请先登录群晖 Audio Station 账号'
+                      : '当前无可用的视频账号，请先登录 Emby / Plex 账号'),
+                ));
+                return;
+              }
               await ref.read(serviceModeProvider.notifier).setMode(next);
               if (!context.mounted) return;
               // 切换模式后回到首页，立即展示对应界面

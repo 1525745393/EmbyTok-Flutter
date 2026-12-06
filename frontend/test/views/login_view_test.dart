@@ -103,8 +103,7 @@ void main() {
 
     expect(find.text('Emby 视频'), findsOneWidget);
     expect(find.text('群晖音乐'), findsOneWidget);
-    expect(tester.takeException(), isNull,
-        reason: '小屏下服务器类型卡片不应布局溢出');
+    expect(tester.takeException(), isNull, reason: '小屏下服务器类型卡片不应布局溢出');
   });
 
   testWidgets('HTTP 不安全警告：公网 HTTP 显示，内网/HTTPS 不显示', (tester) async {
@@ -165,8 +164,7 @@ void main() {
     await tester.enterText(serverField, 'http://192.168.1.6:5000/');
     await tester.pump();
     expect(find.text('http://192.168.1.6:5000/'), findsOneWidget);
-    expect(tester.takeException(), isNull,
-        reason: '带尾部斜杠的 URL 输入不应导致崩溃');
+    expect(tester.takeException(), isNull, reason: '带尾部斜杠的 URL 输入不应导致崩溃');
   });
 
   testWidgets('U25 键盘弹出：表单输入框可滚动到键盘上方不被遮挡', (tester) async {
@@ -244,8 +242,7 @@ void main() {
     expect(container.read(serviceModeProvider), AppServiceMode.music,
         reason: '群晖登录成功应联动切换音乐服务模式（与退出回退 video 对称）');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('首页'), findsOneWidget,
-        reason: '登录成功应重定向回首页');
+    expect(find.text('首页'), findsOneWidget, reason: '登录成功应重定向回首页');
   });
 
   testWidgets('音乐模式下 Emby 登录成功联动切回视频服务模式', (tester) async {
@@ -255,8 +252,8 @@ void main() {
       embyServerUrl: anyNamed('embyServerUrl'),
       username: anyNamed('username'),
       password: anyNamed('password'),
-    )).thenAnswer((_) async =>
-        const User(id: 'u1', name: 'tester', accessToken: 'tok'));
+    )).thenAnswer(
+        (_) async => const User(id: 'u1', name: 'tester', accessToken: 'tok'));
     final container = ProviderContainer(
       overrides: [
         secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
@@ -303,20 +300,18 @@ void main() {
     expect(container.read(serviceModeProvider), AppServiceMode.video,
         reason: 'Emby 登录成功应联动切回视频服务模式（与群晖→music 对称）');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('首页'), findsOneWidget,
-        reason: '登录成功应重定向回首页');
+    expect(find.text('首页'), findsOneWidget, reason: '登录成功应重定向回首页');
   });
 
-  testWidgets('Jellyfin 登录成功联动视频模式并写入注册表 kind=jellyfin',
-      (tester) async {
+  testWidgets('Jellyfin 登录成功联动视频模式并写入注册表 kind=jellyfin', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final mockService = MockEmbytokService();
     when(mockService.login(
       embyServerUrl: anyNamed('embyServerUrl'),
       username: anyNamed('username'),
       password: anyNamed('password'),
-    )).thenAnswer((_) async =>
-        const User(id: 'u1', name: 'tester', accessToken: 'tok'));
+    )).thenAnswer(
+        (_) async => const User(id: 'u1', name: 'tester', accessToken: 'tok'));
     final container = ProviderContainer(
       overrides: [
         secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
@@ -369,8 +364,7 @@ void main() {
     expect(saved.single.kind, ServerKind.jellyfin);
     expect(saved.single.url, 'http://jellyfin.test:8096');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('首页'), findsOneWidget,
-        reason: '登录成功应重定向回首页');
+    expect(find.text('首页'), findsOneWidget, reason: '登录成功应重定向回首页');
   });
 
   testWidgets('快速切换群晖服务器联动音乐服务模式', (tester) async {
@@ -481,22 +475,104 @@ void main() {
 
     // 折叠态：显示「当前：Jellyfin 视频」单行，完整卡片网格隐藏
     expect(find.text('当前：Jellyfin 视频'), findsOneWidget);
-    expect(find.text('Jellyfin 视频'), findsNothing,
-        reason: '折叠态下不显示完整类型卡片网格');
+    expect(find.text('Jellyfin 视频'), findsNothing, reason: '折叠态下不显示完整类型卡片网格');
 
     // 点击折叠行 → 展开完整卡片
     await tester.tap(find.text('当前：Jellyfin 视频'));
     await tester.pumpAndSettle();
     expect(find.text('当前：Jellyfin 视频'), findsNothing);
-    expect(find.text('Jellyfin 视频'), findsOneWidget,
-        reason: '展开后显示完整类型卡片');
+    expect(find.text('Jellyfin 视频'), findsOneWidget, reason: '展开后显示完整类型卡片');
     expect(find.text('Emby 视频'), findsOneWidget);
     expect(find.text('群晖音乐'), findsOneWidget);
     expect(find.text('本地媒体库'), findsOneWidget);
   });
 
-}
+  // ==================== R-2 回归：切换服务模式前校验目标模式在线态 ====================
+  testWidgets('未登录时切到音乐服务被阻断，留在视频模式并提示', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+      ],
+    );
+    addTearDown(container.dispose);
 
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 无任何在线账号，点击切到音乐服务（选择器在滚动列表下方，先滚动到可见）
+    await tester.ensureVisible(find.text('音乐服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('音乐服务'));
+    await tester.pump();
+
+    // 阻断：模式未变、未跳转首页、弹出无音乐账号提示
+    expect(container.read(serviceModeProvider), AppServiceMode.video,
+        reason: '无群晖在线账号时不应切到音乐模式');
+    expect(find.text('首页'), findsNothing, reason: '阻断后不应跳转首页');
+    expect(find.text('当前无可用的音乐账号，请先登录群晖 Audio Station 账号'), findsOneWidget);
+  });
+
+  testWidgets('未登录时切到视频服务被阻断，留在音乐模式并提示', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(serviceModeProvider.notifier)
+        .setMode(AppServiceMode.music);
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('视频服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('视频服务'));
+    await tester.pump();
+
+    expect(container.read(serviceModeProvider), AppServiceMode.music,
+        reason: '无视频在线账号时不应切到视频模式');
+    expect(find.text('首页'), findsNothing, reason: '阻断后不应跳转首页');
+    expect(find.text('当前无可用的视频账号，请先登录 Emby / Plex 账号'), findsOneWidget);
+  });
+}
 
 /// 群晖 Audio API 假实现：login 直接返回固定 sid，避免测试环境走真实网络
 class _FakeSynoLoginAudioApi extends SynologyAudioApi {
