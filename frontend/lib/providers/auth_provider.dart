@@ -154,80 +154,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       AppLogger.debug('从本地存储恢复登录状态');
       final prefs = await SharedPreferences.getInstance();
 
-      // 1. 优先从分桶恢复多会话；桶为空再回退旧单槽（含明文 config 迁移）。
+      // 分桶为唯一持久化恢复来源；桶为空即视为未登录。
       await _restoreFromBuckets(prefs);
       if (_sessions.isNotEmpty) {
         AppLogger.info('分桶会话恢复成功', data: {'count': _sessions.length});
-        return;
-      }
-
-      // 从安全存储读取 token
-      String? token;
-      try {
-        token = await _secureStorage.read(key: kStorageKeyAccessToken);
-      } catch (_) {
-        // 缓存失效失败不影响登出主流程，静默处理
-      }
-
-      // 旧数据迁移：如果安全存储中没有，从旧配置中读取并迁移
-      if (token == null || token.isEmpty) {
-        final configStr = prefs.getString(kStorageKeyConfig);
-        if (configStr != null && configStr.isNotEmpty) {
-          try {
-            final Map<String, dynamic> config =
-                json.decode(configStr) as Map<String, dynamic>;
-            final oldToken = config['access_token'] as String?;
-            if (oldToken != null && oldToken.isNotEmpty) {
-              // 迁移到安全存储
-              await _secureStorage.write(
-                  key: kStorageKeyAccessToken, value: oldToken);
-              // 删除旧的明文存储
-              await prefs.remove(kStorageKeyConfig);
-              token = oldToken;
-              AppLogger.info('完成 token 从明文存储迁移到安全存储');
-            }
-          } catch (e) {
-            AppLogger.warn('token 明文迁移失败，忽略旧数据', data: {'error': e.toString()});
-          }
-        }
-      }
-
-      final embyServerUrl = prefs.getString(kStorageKeyEmbyServerUrl);
-      final userJson = prefs.getString(kStorageKeyUser);
-
-      User? user;
-      // 保存已解析的 userMap，避免对损坏的 userJson 二次 json.decode 时抛异常
-      Map<String, dynamic>? userMap;
-      if (userJson != null) {
-        try {
-          userMap = json.decode(userJson) as Map<String, dynamic>;
-          user = User(
-            id: userMap['user_id'] as String? ?? '',
-            name: userMap['user_name'] as String? ?? '',
-            accessToken: token ?? '',
-          );
-        } catch (e) {
-          AppLogger.warn('用户信息解析失败，使用空用户对象', data: {'error': e.toString()});
-        }
-      }
-
-      if (token != null && token.isNotEmpty && embyServerUrl != null) {
-        // 旧单槽迁移落桶：优先按注册表端点 + 用户名匹配条目 id，匹配不到用 url 键。
-        final key = _matchRegistryId(prefs, embyServerUrl, user?.name) ??
-            _sessionKey(embyServerUrl);
-        final session = _VideoSession(
-          id: key,
-          embyServerUrl: embyServerUrl,
-          backendUrl: userMap?['backend_url'] as String?,
-          user: user,
-          token: token,
-        );
-        _sessions[session.id] = session;
-        _currentId = session.id;
-        await _persistSessionBucket(session);
-        state = _derive();
-        AppLogger.info('登录状态恢复成功',
-            data: {'userId': user?.id, 'hasToken': true});
       }
     } catch (e) {
       AppLogger.error('恢复登录状态失败', error: e);
@@ -282,8 +212,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// 兜底选槽：在可匹配注册表条目的在线槽里，取注册表 lastUsed
   /// 最近使用的槽键；注册表缺失 / 无有效时间戳 / 全部匹配不上时返回 null，
-  /// 由调用方回退首槽。匹配口径与 [_matchRegistryId] 一致：id 相等，或
-  /// 端点归一化相等且用户名一致。
+  /// 由调用方回退首槽。匹配口径：id 相等，或端点归一化相等且用户名一致。
   String? _pickMostRecentVideoSession(SharedPreferences prefs) {
     List<Map<String, dynamic>> profiles;
     try {
@@ -317,28 +246,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       }
     }
     return bestKey;
-  }
-
-  /// 旧单槽迁移时，按 host+端口 + 用户名匹配注册表条目，返回条目 id；未匹配返回 null。
-  String? _matchRegistryId(
-      SharedPreferences prefs, String url, String? username) {
-    if (username == null || username.isEmpty) return null;
-    try {
-      final raw = prefs.getString(kStorageKeyServerRegistry);
-      if (raw == null || raw.isEmpty) return null;
-      final list =
-          (json.decode(raw) as List<dynamic>).whereType<Map<String, dynamic>>();
-      for (final m in list) {
-        final regUrl = m['url'] as String? ?? '';
-        final regUser = m['username'] as String? ?? '';
-        if (regUser == username && sameEndpoint(regUrl, url)) {
-          return m['id'] as String?;
-        }
-      }
-    } catch (_) {
-      // 注册表损坏时回退 url 键
-    }
-    return null;
   }
 
   /// 会话元信息 JSON（沿用旧 user 槽口径：user_id/user_name/backend_url）。
@@ -431,21 +338,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         password: password,
       );
 
-      // 持久化：敏感信息存储到安全存储，非敏感信息存储到 SharedPreferences。
-      // 分桶按槽 key 落桶（多会话恢复用）；旧单槽 key 作为当前台兼容镜像双写，
-      // 待阶段 2 验收后再移除旧单槽写入。
-      await _secureStorage.write(
-          key: kStorageKeyAccessToken, value: user.accessToken);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(kStorageKeyEmbyServerUrl, embyServerUrl);
-      await prefs.setString(
-          kStorageKeyUser,
-          json.encode({
-            'backend_url': backendUrl,
-            'user_id': user.id,
-            'user_name': user.name,
-          }));
-
+      // 持久化：分桶按槽 key 落桶（多会话恢复用），分桶为唯一持久化来源。
       final session = _VideoSession(
         id: _resolveKey(serverId: serverId, url: embyServerUrl),
         embyServerUrl: embyServerUrl,
@@ -477,7 +370,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     _loggingOut = true;
     try {
       AppLogger.info('用户登出');
-      await _clearLegacySlotStorage();
       await _deleteAllSessionBuckets();
       await _invalidateMemoryCaches();
       // logout 为全局清空（按 id 单台登出走 logoutSession）。
@@ -488,25 +380,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = _derive();
     } finally {
       _loggingOut = false;
-    }
-  }
-
-  /// 清除旧单槽兼容镜像持久化（secure token + prefs url/user/config）。
-  ///
-  /// 分桶为主存储，旧单槽仅作为当前台兼容镜像；全局登出 / 登出当前台时一并清理。
-  Future<void> _clearLegacySlotStorage() async {
-    try {
-      await _secureStorage.delete(key: kStorageKeyAccessToken);
-    } catch (_) {
-      // 存储操作失败不影响主流程，静默处理
-    }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(kStorageKeyEmbyServerUrl);
-      await prefs.remove(kStorageKeyUser);
-      await prefs.remove(kStorageKeyConfig);
-    } catch (_) {
-      // 存储操作失败不影响主流程，静默处理
     }
   }
 
@@ -522,7 +395,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// 401 会话失效：仅移除当前激活槽，其他在线槽保留。
   ///
   /// ApiClient 单例回调不带会话标识，故按 [_currentId] 定位失效条目；
-  /// 失效台分桶与旧单槽兼容镜像一并清理，其他在线槽分桶保留。
+  /// 失效台分桶一并清理，其他在线槽分桶保留。
   Future<void> _expireCurrentSession() async {
     final expiredId = _currentId;
     if (expiredId != null) {
@@ -534,7 +407,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _isLoading = false;
       _error = null;
     }
-    await _clearLegacySlotStorage();
     await _invalidateMemoryCaches();
     state = _derive();
   }
@@ -594,7 +466,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// 按槽登出：仅移除目标会话，不影响其他在线会话。
   ///
-  /// 删除目标分桶；目标为当前激活槽时一并清旧单槽兼容镜像，避免残留指向已登出台。
+  /// 删除目标分桶；目标为当前激活槽时清空当前槽指向，避免残留指向已登出台。
   Future<void> logoutSession(String key) async {
     final removed = _sessions[key];
     _sessions.remove(key);
@@ -612,7 +484,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _currentId = null;
       _isLoading = false;
       _error = null;
-      await _clearLegacySlotStorage();
       state = _derive();
     }
   }

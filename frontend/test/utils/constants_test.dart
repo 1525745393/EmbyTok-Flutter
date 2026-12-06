@@ -7,11 +7,6 @@ import 'package:embytok_flutter/utils/constants.dart';
 
 void main() {
   group('constants - 存储 Key', () {
-    test('kStorageKeyConfig 存在且非空', () {
-      expect(kStorageKeyConfig, isA<String>());
-      expect(kStorageKeyConfig.isNotEmpty, true);
-    });
-
     test('kStorageKeyHistory 存在且非空', () {
       expect(kStorageKeyHistory, isA<String>());
       expect(kStorageKeyHistory.isNotEmpty, true);
@@ -49,7 +44,6 @@ void main() {
 
     test('存储 Key 统一使用 embytok_ 前缀', () {
       final keys = [
-        kStorageKeyConfig,
         kStorageKeyHistory,
         kStorageKeySearchHistory,
         kStorageKeySubtitle,
@@ -66,15 +60,13 @@ void main() {
 
     test('存储 Key 不包含空格', () {
       final keys = [
-        kStorageKeyConfig,
         kStorageKeyHistory,
         kStorageKeySearchHistory,
         kStorageKeySubtitle,
         kStorageKeyPlaybackRate,
       ];
       for (final key in keys) {
-        expect(key.contains(' '), false,
-            reason: '存储 Key $key 不应包含空格');
+        expect(key.contains(' '), false, reason: '存储 Key $key 不应包含空格');
       }
     });
   });

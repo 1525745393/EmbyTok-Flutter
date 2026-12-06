@@ -181,7 +181,7 @@ void main() {
       expect(container.read(synologyAuthProvider).account, 'music');
     });
 
-    test('restoreSession 落槽并仍写旧单槽过渡持久化', () async {
+    test('restoreSession 落槽并按槽持久化', () async {
       final container = buildContainer();
       addTearDown(container.dispose);
       final auth = container.read(synologyAuthProvider.notifier);
@@ -194,10 +194,9 @@ void main() {
 
       expect(auth.onlineSessionIds().length, 1);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('synology_server_url'), 'http://10.0.0.6:5000');
-      expect(prefs.getString('synology_account'), 'guest');
-      expect(
-          await mockStorage.read(key: 'synology_sid_secure'), 'sid-restored');
+      final key = _slotKey('http://10.0.0.6:5000', 'guest');
+      expect(prefs.containsKey(_prefKey(key)), isTrue);
+      expect(await mockStorage.read(key: _sidKey(key)), 'sid-restored');
     });
 
     test('登录失败不覆盖已有在线槽', () async {
@@ -324,7 +323,7 @@ void main() {
   });
 
   group('群晖分桶持久化（A2）', () {
-    test('login 写入分桶：prefs 元信息桶 + secure sid 桶，旧单槽镜像双写', () async {
+    test('login 写入分桶：prefs 元信息桶 + secure sid 桶', () async {
       final container = buildContainer();
       addTearDown(container.dispose);
       final auth = container.read(synologyAuthProvider.notifier);
@@ -343,8 +342,6 @@ void main() {
       expect(map['server_url'], 'http://192.168.1.6:5000');
       expect(map['account'], 'admin');
       expect(await mockStorage.read(key: _sidKey(key)), 'sid-admin');
-      // 旧单槽过渡镜像仍在
-      expect(prefs.getString('synology_server_url'), 'http://192.168.1.6:5000');
     });
 
     test('预置两分桶：启动恢复为两个在线槽', () async {

@@ -2,7 +2,6 @@
 
 const int kDefaultPageLimit = 20;
 const String kAppName = 'EmbyTok';
-const String kStorageKeyConfig = 'embytok_config';
 const String kStorageKeyHistory = 'embytok_history';
 const String kStorageKeySearchHistory = 'embytok_search_history';
 const String kStorageKeySubtitle = 'embytok_subtitle';
@@ -145,13 +144,8 @@ const String kStorageKeyRecommendScrollOffset =
 const String kStorageKeyServerHistory = 'embytok_server_history';
 const String kStorageKeySavedCredentials = 'embytok_saved_credentials';
 
-// 安全存储键（用于 flutter_secure_storage）
-const String kStorageKeyAccessToken = 'embytok_access_token';
-const String kStorageKeyEmbyServerUrl = 'embytok_emby_server_url';
-const String kStorageKeyUser = 'embytok_user';
-
 // 多会话分桶持久化（阶段 1 批次 2）：会话元信息按槽 key 存 prefs，token 按槽 key 存 secure。
-// 槽 key 优先注册表条目 id，回退归一化服务器地址；旧单槽 key 仍作为当前台兼容镜像保留。
+// 槽 key 优先注册表条目 id，回退归一化服务器地址；分桶为唯一持久化来源。
 const String kStorageKeySessionPrefix = 'embytok_session_';
 const String kStorageKeyAccessTokenPrefix = 'embytok_access_token_';
 

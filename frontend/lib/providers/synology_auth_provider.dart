@@ -74,14 +74,6 @@ class _SynoSession {
   final String sid;
 }
 
-/// 会话持久化键
-const _kSynoServerUrl = 'synology_server_url';
-const _kSynoAccount = 'synology_account';
-const _kSynoSid = 'synology_sid';
-
-/// sid 安全存储键（新；旧明文 key 用于迁移）
-const _kSynoSidSecure = 'synology_sid_secure';
-
 /// 分桶持久化前缀：prefs 元信息桶 + secure sid 桶（多会话隔离）。
 const _kSessionPrefix = 'syno_session_';
 
@@ -137,45 +129,13 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
           ? serverId.trim()
           : '${_sessionKey(url)}::$account';
 
-  /// 从本地存储恢复群晖会话（分桶优先；旧单槽回退，sid 优先安全存储、旧明文自动迁移）
+  /// 从本地存储恢复群晖会话（分桶为唯一持久化来源）
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      // 1. 优先分桶恢复多会话；桶为空再回退旧单槽（含明文迁移）。
       await _restoreFromBuckets(prefs);
       if (_sessions.isNotEmpty) {
         AppLogger.info('群晖分桶会话恢复成功', data: {'count': _sessions.length});
-        return;
-      }
-
-      final serverUrl = prefs.getString(_kSynoServerUrl);
-      final account = prefs.getString(_kSynoAccount);
-      // 安全存储优先；无则读旧明文并迁移
-      var sid = await _readSecureSid();
-      if ((sid == null || sid.isEmpty) && prefs.getString(_kSynoSid) != null) {
-        sid = prefs.getString(_kSynoSid);
-        if (sid != null && sid.isNotEmpty) {
-          await _secureStorage.write(key: _kSynoSidSecure, value: sid);
-          await prefs.remove(_kSynoSid);
-          AppLogger.info('群晖 sid 已从明文迁移到安全存储');
-        }
-      }
-      if (serverUrl != null &&
-          serverUrl.isNotEmpty &&
-          sid != null &&
-          sid.isNotEmpty) {
-        _api.restoreSession(serverUrl: serverUrl, sid: sid, account: account);
-        final session = _SynoSession(
-          id: _resolveKey(url: serverUrl, account: account ?? ''),
-          serverUrl: serverUrl,
-          account: account ?? '',
-          sid: sid,
-        );
-        _sessions[session.id] = session;
-        _currentId = session.id;
-        await _persistSessionBucket(session);
-        state = _derive();
-        AppLogger.info('群晖 Audio Station 会话恢复成功');
       }
     } catch (e) {
       AppLogger.error('恢复群晖会话失败', error: e);
@@ -271,14 +231,6 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 重新从本地存储恢复会话（测试用）
   Future<void> reloadSid() => _restore();
 
-  Future<String?> _readSecureSid() async {
-    try {
-      return await _secureStorage.read(key: _kSynoSidSecure);
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// 会话元信息 JSON（server_url + account）。
   Map<String, dynamic> _sessionToJson(_SynoSession s) => {
         'server_url': s.serverUrl,
@@ -353,10 +305,6 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   }) async {
     try {
       _api.restoreSession(serverUrl: serverUrl, sid: sid, account: account);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kSynoServerUrl, serverUrl);
-      await prefs.setString(_kSynoAccount, account);
-      await _secureStorage.write(key: _kSynoSidSecure, value: sid);
       final session = _SynoSession(
         id: _resolveKey(serverId: serverId, url: serverUrl, account: account),
         serverUrl: serverUrl,
@@ -395,14 +343,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         password: password,
         otpCode: otpCode,
       );
-      // 持久化会话（sid 存安全存储；明文旧键清理）。
-      // 分槽落内存；旧单槽 key 作为当前台兼容镜像双写，待分桶持久化验收后移除。
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kSynoServerUrl, _api.serverUrl ?? serverUrl);
-      await prefs.setString(_kSynoAccount, account);
-      await _secureStorage.write(key: _kSynoSidSecure, value: sid);
-      await prefs.remove(_kSynoSid);
-
+      // 持久化会话：分槽落内存并按槽落桶，分桶为唯一持久化来源。
       final session = _SynoSession(
         id: _resolveKey(
             serverId: serverId,
@@ -442,25 +383,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     _currentId = null;
     _isLoading = false;
     _error = null;
-    await _clearLegacySessionStorage();
     state = _derive();
-  }
-
-  /// 清除旧单槽兼容镜像持久化（prefs url/account/明文 sid + secure sid）。
-  Future<void> _clearLegacySessionStorage() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kSynoServerUrl);
-      await prefs.remove(_kSynoAccount);
-      await prefs.remove(_kSynoSid);
-    } catch (_) {
-      // 存储操作失败不影响主流程，静默处理
-    }
-    try {
-      await _secureStorage.delete(key: _kSynoSidSecure);
-    } catch (_) {
-      // 存储操作失败不影响主流程，静默处理
-    }
   }
 
   /// 退出登录（全局清空所有槽）
@@ -470,7 +393,6 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     } catch (_) {
       // 存储操作失败不影响主流程，静默处理
     }
-    await _clearLegacySessionStorage();
     await _deleteAllSessionBuckets();
     // 全局登出：清空内存所有会话（按单台登出走 logoutSession）。
     _sessions.clear();
@@ -548,14 +470,13 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
 
   /// 按槽登出：仅移除目标会话，不影响其他在线会话。
   ///
-  /// 目标为当前激活槽时一并解除 API 绑定与旧单槽持久化；非当前槽仅移除内存。
+  /// 目标为当前激活槽时一并解除 API 绑定；非当前槽仅移除内存与分桶。
   Future<void> logoutSession(String key) async {
     final removed = _sessions.remove(key);
     if (removed == null) return;
     await _deleteSessionBucket(key);
     if (_currentId == key) {
       _api.clearSession();
-      await _clearLegacySessionStorage();
       _currentId = null;
       _isLoading = false;
       _error = null;

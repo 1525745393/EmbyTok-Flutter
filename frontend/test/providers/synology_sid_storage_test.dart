@@ -1,10 +1,11 @@
 // 群晖认证 sid 安全存储迁移测试
 //
 // 覆盖：
-// - 登录成功后 sid 写入安全存储（不再写明文 SharedPreferences）
-// - 旧明文 sid 自动迁移到安全存储并清理明文
-// - restoreSession 公开接口：切换服务器免密恢复 + 持久化
-// - logout 清理安全存储 sid
+// - 登录成功后 sid 按槽写入安全存储，prefs 按槽落桶
+// - restoreSession 公开接口：切换服务器免密恢复 + 按槽持久化
+// - logout 清理分桶 sid 与会话
+
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,10 @@ class _FakeSynologyApi implements SynologyAudioApi {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+String _slotKey(String url, String account) => '$url::$account';
+String _prefKey(String key) => 'syno_session_$key';
+String _sidKey(String key) => 'syno_sid_secure_$key';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -88,7 +93,7 @@ void main() {
   }
 
   group('SynologyAuthNotifier sid 存储', () {
-    test('登录成功后 sid 写入安全存储，SharedPreferences 无明文 sid', () async {
+    test('登录成功后 sid 按槽写入安全存储，prefs 按槽落桶', () async {
       final container = buildContainer();
       addTearDown(container.dispose);
       await container.read(synologyAuthProvider.notifier).login(
@@ -98,37 +103,12 @@ void main() {
           );
 
       final prefs = await SharedPreferences.getInstance();
-      // 新：安全存储
-      expect(await mockStorage.read(key: 'synology_sid_secure'), 'fake-sid');
-      // 旧明文键已清理
-      expect(prefs.getString('synology_sid'), isNull);
-      // 服务器信息仍在 prefs（非敏感）
-      expect(prefs.getString('synology_server_url'),
-          'http://192.168.1.6:5000');
-      expect(prefs.getString('synology_account'), 'admin');
+      final key = _slotKey('http://192.168.1.6:5000', 'admin');
+      expect(await mockStorage.read(key: _sidKey(key)), 'fake-sid');
+      expect(prefs.containsKey(_prefKey(key)), isTrue);
     });
 
-    test('旧明文 sid 自动迁移到安全存储并清理明文', () async {
-      SharedPreferences.setMockInitialValues({
-        'synology_server_url': 'http://192.168.1.6:5000',
-        'synology_account': 'admin',
-        'synology_sid': 'legacy-sid',
-      });
-
-      final container = buildContainer();
-      addTearDown(container.dispose);
-      // 构造内 _restore 为异步；显式 reload 保证就绪
-      await container.read(synologyAuthProvider.notifier).reloadSid();
-
-      expect(container.read(synologyAuthProvider).isLoggedIn, isTrue);
-      expect(container.read(synologyAuthProvider).sid, 'legacy-sid');
-      expect(fakeApi.restoredSid, 'legacy-sid');
-      expect(await mockStorage.read(key: 'synology_sid_secure'), 'legacy-sid');
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('synology_sid'), isNull);
-    });
-
-    test('restoreSession：免密恢复 + 持久化安全存储', () async {
+    test('restoreSession：免密恢复 + 按槽持久化', () async {
       final container = buildContainer();
       addTearDown(container.dispose);
       await container.read(synologyAuthProvider.notifier).restoreSession(
@@ -142,16 +122,19 @@ void main() {
       expect(state.serverUrl, 'http://10.0.0.6:5000');
       expect(state.sid, 'sid-restored');
       expect(fakeApi.restoredSid, 'sid-restored');
-      expect(await mockStorage.read(key: 'synology_sid_secure'),
-          'sid-restored');
+      final restoreKey = _slotKey('http://10.0.0.6:5000', 'music');
+      expect(await mockStorage.read(key: _sidKey(restoreKey)), 'sid-restored');
     });
 
-    test('logout 清理安全存储 sid', () async {
+    test('logout 清理分桶 sid 与会话', () async {
+      final key = _slotKey('http://192.168.1.6:5000', 'admin');
       SharedPreferences.setMockInitialValues({
-        'synology_server_url': 'http://192.168.1.6:5000',
-        'synology_account': 'admin',
+        _prefKey(key): json.encode({
+          'server_url': 'http://192.168.1.6:5000',
+          'account': 'admin',
+        }),
       });
-      mockStorage.setValue('synology_sid_secure', 'sid-1');
+      mockStorage.setValue(_sidKey(key), 'sid-1');
 
       final container = buildContainer();
       addTearDown(container.dispose);
@@ -159,16 +142,17 @@ void main() {
 
       expect(container.read(synologyAuthProvider).isLoggedIn, isFalse);
       expect(fakeApi.logoutCount, 1);
-      expect(await mockStorage.read(key: 'synology_sid_secure'), isNull);
+      expect(await mockStorage.read(key: _sidKey(key)), isNull);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('synology_server_url'), isNull);
+      expect(prefs.containsKey(_prefKey(key)), isFalse);
     });
 
     test('logout 后服务模式从音乐回退视频（退出音乐模式后登录其他模式不异常）', () async {
       final container = buildContainer();
       addTearDown(container.dispose);
       // 模拟音乐服务模式（首页按群晖音乐库渲染）
-      await container.read(serviceModeProvider.notifier)
+      await container
+          .read(serviceModeProvider.notifier)
           .setMode(AppServiceMode.music);
       expect(container.read(serviceModeProvider), AppServiceMode.music);
 
