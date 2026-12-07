@@ -29,6 +29,8 @@ Future<void> logoutAllAccounts(WidgetRef ref) async {
   }
   await ref.read(synologyAuthProvider.notifier).logout();
   await ref.read(authProvider.notifier).logout();
+  // 清空音乐库内存列表，避免上一账号歌曲/专辑等残留被其他页面读到
+  ref.read(synologyMusicProvider.notifier).reset();
   await _clearLegacyCredentialSlots(ref);
 }
 

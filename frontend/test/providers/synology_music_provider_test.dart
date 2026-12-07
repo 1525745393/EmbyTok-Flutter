@@ -28,6 +28,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     required this.songPages,
     required this.playlistPages,
     this.throwError,
+    this.failOnOffset = false,
   });
 
   /// 每个元素代表一页（limit=200 语义）
@@ -36,6 +37,9 @@ class _FakeSynologyApi implements SynologyAudioApi {
 
   /// 非空时相关查询直接抛出该异常（模拟网络/会话失败）
   final Object? throwError;
+
+  /// offset>0 的分页请求抛错（模拟触底加载更多失败）
+  final bool failOnOffset;
 
   final List<int> songOffsets = [];
   final List<int> playlistOffsets = [];
@@ -71,6 +75,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     int limit = 200,
   }) async {
     if (throwError != null) throw throwError!;
+    if (failOnOffset && offset > 0) throw Exception('分页请求失败');
     songOffsets.add(offset);
     final idx = offset ~/ limit;
     return idx < songPages.length ? songPages[idx] : const [];
@@ -332,6 +337,97 @@ void main() {
 
       expect(songs, isEmpty);
       expect(fakeApi.songOffsets, isEmpty);
+    });
+  });
+
+  group('在途并发守卫（M-5）', () {
+    test('同一分类在途并发：复用同一请求，不重复拉取', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(150, (i) => _song(i))],
+        playlistPages: const [],
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final notifier = container.read(synologyMusicProvider.notifier);
+      final f1 = notifier.loadTab(SynologyMusicTab.songs);
+      final f2 = notifier.loadTab(SynologyMusicTab.songs);
+      await Future.wait([f1, f2]);
+
+      expect(fakeApi.songOffsets, [0], reason: '并发两次只应发一次请求');
+      expect(container.read(synologyMusicProvider).songs, hasLength(150));
+    });
+
+    test('force 刷新不复用在途请求，强制重新拉取', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(150, (i) => _song(i))],
+        playlistPages: const [],
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final notifier = container.read(synologyMusicProvider.notifier);
+      await notifier.loadTab(SynologyMusicTab.songs);
+      await notifier.loadTab(SynologyMusicTab.songs, force: true);
+
+      expect(fakeApi.songOffsets, [0, 0], reason: 'force 应发起第二次请求');
+    });
+  });
+
+  group('reset 清空内存状态（M-4）', () {
+    test('reset 后列表/搜索态清空，已加载标记复位可重新请求', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(150, (i) => _song(i))],
+        playlistPages: const [],
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final notifier = container.read(synologyMusicProvider.notifier);
+      await notifier.loadTab(SynologyMusicTab.songs);
+      expect(container.read(synologyMusicProvider).songs, hasLength(150));
+
+      notifier.reset();
+      final state = container.read(synologyMusicProvider);
+      expect(state.songs, isEmpty);
+      expect(state.albums, isEmpty);
+      expect(state.artists, isEmpty);
+      expect(state.playlists, isEmpty);
+      expect(state.isSearching, isFalse);
+      expect(state.searchResult, isNull);
+
+      // _loaded 已复位，再次加载应重新发请求
+      await notifier.loadTab(SynologyMusicTab.songs);
+      expect(fakeApi.songOffsets, [0, 0]);
+      expect(container.read(synologyMusicProvider).songs, hasLength(150));
+    });
+  });
+
+  group('分页失败状态一致性（M-7）', () {
+    test('触底加载更多失败：保留旧列表，写入 error，结束加载态', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(200, (i) => _song(i))],
+        playlistPages: const [],
+        failOnOffset: true,
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final notifier = container.read(synologyMusicProvider.notifier);
+      await notifier.loadTab(SynologyMusicTab.songs);
+      expect(container.read(synologyMusicProvider).songs, hasLength(200));
+      expect(container.read(synologyMusicProvider).hasMoreSongs, isTrue);
+
+      await notifier.loadMoreSongs();
+
+      final state = container.read(synologyMusicProvider);
+      expect(state.songs, hasLength(200), reason: '失败时旧列表不被清空');
+      expect(state.isLoadingMoreSongs, isFalse);
+      expect(state.error, isNotNull, reason: '失败应写入 error 便于诊断');
     });
   });
 }

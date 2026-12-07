@@ -5,6 +5,13 @@ part of '../synology_music_view.dart';
 // ==================== _MusicListBuilders ====================
 
 extension _MusicListBuilders on _SynologyMusicViewState {
+  /// 取歌手名首字母用于 A-Z 索引；非 A-Z 或空名归为 '#'。
+  String _artistLetterKey(AudioArtist artist) {
+    final name = artist.name.trim();
+    final first = name.isEmpty ? '#' : name[0].toUpperCase();
+    return RegExp(r'[A-Z]').hasMatch(first) ? first : '#';
+  }
+
   Widget _buildLoadingIndicator(ColorScheme scheme) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: kSpacingMd),
@@ -296,14 +303,12 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       },
     );
 
-    // 右侧 A-Z 字母索引
-    final letters = <String>{};
-    for (final a in artists) {
-      final ch =
-          a.name.trim().isNotEmpty ? a.name.trim()[0].toUpperCase() : '#';
-      letters.add(RegExp(r'[A-Z]').hasMatch(ch) ? ch : '#');
+    // 右侧 A-Z 字母索引：预建字母 → 首个歌手索引映射，点击 O(1) 查表
+    final letterFirstIndex = <String, int>{};
+    for (var i = 0; i < artists.length; i++) {
+      letterFirstIndex.putIfAbsent(_artistLetterKey(artists[i]), () => i);
     }
-    final sortedLetters = letters.toList()..sort();
+    final sortedLetters = letterFirstIndex.keys.toList()..sort();
     if (sortedLetters.length < 2) return grid;
     return Stack(
       children: [
@@ -318,14 +323,7 @@ extension _MusicListBuilders on _SynologyMusicViewState {
               children: sortedLetters.map((ch) {
                 return GestureDetector(
                   onTap: () {
-                    final idx = artists.indexWhere((a) {
-                      final first = a.name.trim().isNotEmpty
-                          ? a.name.trim()[0].toUpperCase()
-                          : '#';
-                      final key =
-                          RegExp(r'[A-Z]').hasMatch(first) ? first : '#';
-                      return key == ch;
-                    });
+                    final idx = letterFirstIndex[ch] ?? -1;
                     if (idx < 0 || !_artistScrollController.hasClients) return;
                     // batch124-F2 行高按网格真实尺寸计算（单元格宽 / 纵横比 +
                     // 主轴间距），取代固定 96 估算，避免索引导航系统性偏移

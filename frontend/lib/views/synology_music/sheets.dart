@@ -292,7 +292,7 @@ extension _MusicSheetsMixin on _SynologyMusicViewState {
       // 停止播放并退出
       await ref.read(synologyPlaybackProvider.notifier).stop();
       await ref.read(synologyAuthProvider.notifier).logout();
-      ref.read(synologyMusicProvider.notifier).clearSearch();
+      ref.read(synologyMusicProvider.notifier).reset();
     }
   }
 }

@@ -116,21 +116,22 @@ void main() {
       ),
     ));
 
-    // 账号 A：首次进入 → 全局初始化执行（4 个 loadTab + loadHomeData）
+    // 账号 A：首次进入 → 全局初始化执行（albums/playlists 两个 loadTab + loadHomeData，
+    // 歌曲/歌手全量懒加载；initialTab=albums 已并入预拉集合去重）
     await tester.pumpAndSettle();
-    expect(music.loadTabCalls, 4);
+    expect(music.loadTabCalls, 2);
     expect(music.loadHomeCalls, 1);
 
     // 同账号重建视图（如从其他页面返回）：不重复加载（Provider 数据仍有效）
     hostKey.currentState!.recreate();
     await tester.pumpAndSettle();
-    expect(music.loadTabCalls, 4, reason: '同账号不应重复初始化');
+    expect(music.loadTabCalls, 2, reason: '同账号不应重复初始化');
 
     // 切换为账号 B 后重建视图：账号指纹变化 → 重新初始化加载新账号数据
     auth.switchAccount('account-b');
     hostKey.currentState!.recreate();
     await tester.pumpAndSettle();
-    expect(music.loadTabCalls, 8, reason: '换账号后应重新初始化，避免残留上一账号数据');
+    expect(music.loadTabCalls, 4, reason: '换账号后应重新初始化，避免残留上一账号数据');
     expect(music.loadHomeCalls, 2);
   });
 }

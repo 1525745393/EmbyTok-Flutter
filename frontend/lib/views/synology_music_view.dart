@@ -100,11 +100,15 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
       if (_globalInitKey == initKey) return;
       _globalInitKey = initKey;
       final notifier = ref.read(synologyMusicProvider.notifier);
-      // 并发加载，首页尽快展示内容
-      notifier.loadTab(SynologyMusicTab.songs);
-      notifier.loadTab(SynologyMusicTab.albums);
-      notifier.loadTab(SynologyMusicTab.artists);
-      notifier.loadTab(SynologyMusicTab.playlists);
+      // 首屏仅预拉首页聚合依赖的专辑（精选）、歌单（我的歌单）与首页专用数据；
+      // 歌曲/歌手全量列表不在首页展示，懒加载到对应 Tab，减少首屏并发请求。
+      final initTabs = {SynologyMusicTab.albums, SynologyMusicTab.playlists};
+      if (widget.initialTab != SynologyMusicTab.home) {
+        initTabs.add(widget.initialTab);
+      }
+      for (final tab in initTabs) {
+        notifier.loadTab(tab);
+      }
       notifier.loadHomeData();
       // 恢复上次播放状态（PRD：退出 App 后续听，不自动播放）
       ref.read(synologyPlaybackProvider.notifier).restorePlayback();
@@ -129,10 +133,9 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
     final tab = SynologyMusicTab.values[_tabController.index];
     final notifier = ref.read(synologyMusicProvider.notifier);
     if (tab == SynologyMusicTab.home) {
-      // 首页需要所有分类数据 + 首页专用数据，并发预加载
-      notifier.loadTab(SynologyMusicTab.songs);
+      // 首页聚合依赖专辑/歌单与首页专用数据；歌曲/歌手全量不在首页展示，
+      // 切回首页不重复预拉，由对应 Tab 切换时按需加载。
       notifier.loadTab(SynologyMusicTab.albums);
-      notifier.loadTab(SynologyMusicTab.artists);
       notifier.loadTab(SynologyMusicTab.playlists);
       notifier.loadHomeData();
     } else {

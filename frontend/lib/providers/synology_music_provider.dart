@@ -135,16 +135,37 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   final Ref _ref;
   final Map<SynologyMusicTab, bool> _loaded = {};
 
+  /// 各分类在途请求：重复进入复用同一 future，避免并发触发重复网络请求。
+  /// force 刷新不复用在途请求。
+  final Map<SynologyMusicTab, Future<void>> _tabInFlight = {};
+
+  /// 首页在途请求；force 刷新不复用。
+  Future<void>? _homeInFlight;
+
   SynologyAudioApi get _api =>
       _ref.read(synologyAuthProvider.notifier).api;
 
   bool get _isLoggedIn => _ref.read(synologyAuthProvider).isLoggedIn;
 
-  /// 按需加载指定分类数据（已加载则跳过；下拉刷新时 force=true）
+  /// 按需加载指定分类数据（已加载则跳过；下拉刷新时 force=true）。
+  /// 在途请求复用同一 future，避免快速切 Tab / 重复触发并发拉取同一分类。
   Future<void> loadTab(SynologyMusicTab tab, {bool force = false}) async {
     if (!_isLoggedIn) return;
-    if (!force && _loaded[tab] == true) return;
+    if (!force) {
+      final pending = _tabInFlight[tab];
+      if (pending != null) return pending;
+      if (_loaded[tab] == true) return;
+    }
+    final future = _loadTabOnce(tab);
+    _tabInFlight[tab] = future;
+    try {
+      await future;
+    } finally {
+      _tabInFlight.remove(tab);
+    }
+  }
 
+  Future<void> _loadTabOnce(SynologyMusicTab tab) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       switch (tab) {
@@ -261,8 +282,21 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
 
   Future<void> loadHomeData({bool force = false}) async {
     if (!_isLoggedIn) return;
-    if (!force && state.isHomeLoaded) return;
+    if (!force) {
+      final pending = _homeInFlight;
+      if (pending != null) return pending;
+      if (state.isHomeLoaded) return;
+    }
+    final future = _loadHomeDataOnce();
+    _homeInFlight = future;
+    try {
+      await future;
+    } finally {
+      _homeInFlight = null;
+    }
+  }
 
+  Future<void> _loadHomeDataOnce() async {
     try {
       final error = await _loadHomeOnce();
       if (error == null) return;
@@ -312,7 +346,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       );
     } catch (e, st) {
       AppLogger.error('加载更多歌曲失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreSongs: false);
+      state = state.copyWith(isLoadingMoreSongs: false, error: e.toString());
     }
   }
 
@@ -339,7 +373,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       );
     } catch (e, st) {
       AppLogger.error('加载更多专辑失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreAlbums: false);
+      state = state.copyWith(isLoadingMoreAlbums: false, error: e.toString());
     }
   }
 
@@ -366,7 +400,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       );
     } catch (e, st) {
       AppLogger.error('加载更多歌手失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreArtists: false);
+      state = state.copyWith(isLoadingMoreArtists: false, error: e.toString());
     }
   }
 
@@ -469,6 +503,18 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     if (state.error != null) {
       state = state.copyWith(error: null);
     }
+  }
+
+  /// 清空全部内存状态（全局登出 / 切换账号前调用）。
+  ///
+  /// 避免上一账号的歌曲/专辑/歌手/歌单/精选等列表残留被其他页面读到；
+  /// 同时丢弃在途请求缓存与已加载标记，下次登录后按需重新加载。
+  void reset() {
+    _loaded.clear();
+    _tabInFlight.clear();
+    _homeInFlight = null;
+    _searchSeq++;
+    state = const SynologyMusicState();
   }
 }
 

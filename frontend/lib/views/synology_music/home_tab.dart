@@ -5,35 +5,41 @@ part of '../synology_music_view.dart';
 // ==================== _MusicHomeTabBuilders ====================
 
 extension _MusicHomeTabBuilders on _SynologyMusicViewState {
+  /// 精选专辑抽样：与最近添加去重后随机取前 N 首（纯计算，无缓存副作用）。
+  List<AudioAlbum> _featuredAlbums(SynologyMusicState state) {
+    if (state.albums.isEmpty) return const [];
+    final recentKeys = state.recentAlbums
+        .map((e) => '${e.name}||${e.displayArtist ?? e.albumArtist}')
+        .toSet();
+    final candidates = state.albums
+        .where((a) => !recentKeys.contains(
+            '${a.name}||${a.displayArtist ?? a.albumArtist}'))
+        .toList()
+      ..shuffle();
+    return candidates.take(_kFeaturedAlbumsCount).toList();
+  }
+
   Widget _buildHomeTab(SynologyMusicState state, ColorScheme scheme) {
     // 最近播放记录（客户端本地存储，PRD 首屏核心模块）
     final recentPlaybacks = ref.watch(recentPlaybacksProvider);
 
     // 精选专辑：从全量专辑中随机抽样，与最近添加去重（name+artist 组合，避免同名不同艺术家被错误去重）
-    // 首次计算后缓存，避免每次 build 重新 shuffle 导致内容频繁跳变
-    // 注意：仅当 state.albums 非空时才缓存，避免异步数据未加载时缓存空列表导致模块永远不显示
-    // 优化：当专辑数量变化时（如分页加载更多），清除缓存重新抽样
+    // 首次计算后缓存，避免每次 build 重新 shuffle 导致内容频繁跳变；
+    // 仅当 state.albums 非空时才缓存，避免异步数据未加载时缓存空列表导致模块永远不显示；
+    // 专辑数量变化时（如分页加载更多）清除缓存重新抽样。
     if (_cachedFeaturedAlbums != null &&
         _cachedAlbumsLength != state.albums.length) {
       _cachedFeaturedAlbums = null;
       _cachedAlbumsLength = null;
     }
-    final featured = _cachedFeaturedAlbums ??
-        (state.albums.isNotEmpty
-            ? _cachedFeaturedAlbums = () {
-                _cachedAlbumsLength = state.albums.length;
-                final recentKeys = state.recentAlbums
-                    .map(
-                        (e) => '${e.name}||${e.displayArtist ?? e.albumArtist}')
-                    .toSet();
-                final candidates = state.albums
-                    .where((a) => !recentKeys.contains(
-                        '${a.name}||${a.displayArtist ?? a.albumArtist}'))
-                    .toList()
-                  ..shuffle();
-                return candidates.take(_kFeaturedAlbumsCount).toList();
-              }()
-            : const <AudioAlbum>[]);
+    var featured = _cachedFeaturedAlbums;
+    if (featured == null) {
+      featured = _featuredAlbums(state);
+      if (state.albums.isNotEmpty) {
+        _cachedFeaturedAlbums = featured;
+        _cachedAlbumsLength = state.albums.length;
+      }
+    }
 
     // 下拉刷新由外层 RefreshIndicator（synology_music_view.dart）统一处理，
     // 其 onRefresh 已对首页走 loadHomeData(force:true) + 清精选缓存；
