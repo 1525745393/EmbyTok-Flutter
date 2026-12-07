@@ -375,6 +375,9 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   /// getSongs 按专辑名过滤并默认单页 200；大专辑（>200 首，如古典全集/合辑）
   /// 若只取单页会静默截断，且「播放全部」只播已加载部分（与已修
   /// artistSongsProvider 同族），因此按 offset 循环拉全量。
+  ///
+  /// 加载失败时异常上抛，由调用方（弹层/导出）弹失败提示；不再吞成空列表，
+  /// 否则网络失败会被误呈现为「专辑内暂无歌曲」。
   Future<List<AudioSong>> loadAlbumSongs(AudioAlbum album) async {
     if (!_isLoggedIn) return const [];
     try {
@@ -391,19 +394,42 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       return all;
     } catch (e, st) {
       AppLogger.error('加载专辑歌曲失败', data: {'album': album.name}, error: e, stackTrace: st);
-      return const [];
+      rethrow;
     }
   }
 
   /// 加载歌单内的歌曲
+  ///
+  /// 加载失败时异常上抛，由调用方（弹层/导出）弹失败提示；不再吞成空列表，
+  /// 否则网络失败会被误呈现为「歌单内暂无歌曲」。
   Future<List<AudioSong>> loadPlaylistSongs(String playlistId) async {
     if (!_isLoggedIn) return const [];
     try {
       return await _api.getPlaylistSongs(playlistId);
     } catch (e, st) {
       AppLogger.error('加载歌单歌曲失败', error: e, stackTrace: st);
-      return const [];
+      rethrow;
     }
+  }
+
+  /// 加载某流派下的全部歌曲（流派洗牌播放用）
+  ///
+  /// getSongs 按流派过滤默认单页；大流派（>单页上限）若只取单页会静默截断，
+  /// 因此按 offset 循环拉全量，与专辑歌曲/歌单歌曲口径一致。
+  /// 加载失败时异常上抛，由调用方弹失败提示。
+  Future<List<AudioSong>> loadGenreSongs(String genreName) async {
+    if (!_isLoggedIn) return const [];
+    final all = <AudioSong>[];
+    var offset = 0;
+    while (true) {
+      final page = await _api.getSongs(
+          genre: genreName, offset: offset, limit: _pageSize);
+      if (page.isEmpty) break;
+      all.addAll(page);
+      if (page.length < _pageSize) break;
+      offset += _pageSize;
+    }
+    return all;
   }
 
   /// 搜索请求序号：快速连续搜索时丢弃过期响应，避免乱序覆盖

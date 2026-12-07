@@ -24,11 +24,18 @@ import '../mocks/mock_secure_storage.dart';
 
 /// 最小 fake：仅实现认证与分页查询成员，其余走 noSuchMethod 兜底
 class _FakeSynologyApi implements SynologyAudioApi {
-  _FakeSynologyApi({required this.songPages, required this.playlistPages});
+  _FakeSynologyApi({
+    required this.songPages,
+    required this.playlistPages,
+    this.throwError,
+  });
 
   /// 每个元素代表一页（limit=200 语义）
   final List<List<AudioSong>> songPages;
   final List<List<AudioPlaylist>> playlistPages;
+
+  /// 非空时相关查询直接抛出该异常（模拟网络/会话失败）
+  final Object? throwError;
 
   final List<int> songOffsets = [];
   final List<int> playlistOffsets = [];
@@ -63,9 +70,16 @@ class _FakeSynologyApi implements SynologyAudioApi {
     int offset = 0,
     int limit = 200,
   }) async {
+    if (throwError != null) throw throwError!;
     songOffsets.add(offset);
     final idx = offset ~/ limit;
     return idx < songPages.length ? songPages[idx] : const [];
+  }
+
+  @override
+  Future<List<AudioSong>> getPlaylistSongs(String playlistId) async {
+    if (throwError != null) throw throwError!;
+    return const [];
   }
 
   @override
@@ -245,6 +259,79 @@ void main() {
       expect(state.songs, hasLength(200));
       expect(state.hasMoreSongs, isTrue, reason: '满页应允许触底加载更多');
       expect(fakeApi.songOffsets, [0], reason: '首屏只应请求一次');
+    });
+  });
+
+  group('加载失败异常上抛（M-2）', () {
+    test('专辑歌曲加载失败：异常上抛，不吞成空列表', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: const [],
+        playlistPages: const [],
+        throwError: Exception('网络错误'),
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      expect(
+        () => container
+            .read(synologyMusicProvider.notifier)
+            .loadAlbumSongs(_album(1)),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('歌单歌曲加载失败：异常上抛，不吞成空列表', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: const [],
+        playlistPages: const [],
+        throwError: Exception('网络错误'),
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      expect(
+        () => container
+            .read(synologyMusicProvider.notifier)
+            .loadPlaylistSongs('playlist_personal_normal/1'),
+        throwsA(isA<Exception>()),
+      );
+    });
+  });
+
+  group('loadGenreSongs 流派拉全量（M-3）', () {
+    test('流派歌曲超过单页：按 offset 循环拉全量，不截断', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [
+          List.generate(200, (i) => _song(i)),
+          List.generate(120, (i) => _song(200 + i)),
+        ],
+        playlistPages: const [],
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final songs = await container
+          .read(synologyMusicProvider.notifier)
+          .loadGenreSongs('流行');
+
+      expect(songs, hasLength(320), reason: '200+120 全部拉取');
+      expect(fakeApi.songOffsets, [0, 200], reason: 'offset 应按页递增');
+    });
+
+    test('未登录：直接返回空列表，不发请求', () async {
+      fakeApi = _FakeSynologyApi(songPages: const [], playlistPages: const []);
+      final container = buildContainer();
+      addTearDown(container.dispose);
+
+      final songs = await container
+          .read(synologyMusicProvider.notifier)
+          .loadGenreSongs('流行');
+
+      expect(songs, isEmpty);
+      expect(fakeApi.songOffsets, isEmpty);
     });
   });
 }

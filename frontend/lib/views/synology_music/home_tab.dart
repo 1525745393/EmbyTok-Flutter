@@ -447,7 +447,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
   }
 
   void _showRecentPlaybackMenu(RecentPlayback record, ColorScheme scheme) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
@@ -479,7 +479,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
 
   void _showSongOptions(
       BuildContext context, ColorScheme scheme, AudioSong song) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
@@ -508,6 +508,12 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
                   ref
                       .read(synologyPlaybackProvider.notifier)
                       .playQueue(songs, index);
+                } else {
+                  // 歌曲不在已加载分类页（如搜索结果）：以当前单曲入队，
+                  // 避免未命中时静默不播（与最近播放/锁定兜底策略一致）。
+                  ref
+                      .read(synologyPlaybackProvider.notifier)
+                      .playSong(song);
                 }
               },
             ),
@@ -628,8 +634,9 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
       SnackBar(content: Text('正在加载「$name」流派...')),
     );
     try {
-      final api = ref.read(synologyAuthProvider.notifier).api;
-      final songs = await api.getSongs(genre: genre.name, limit: 500);
+      final songs = await ref
+          .read(synologyMusicProvider.notifier)
+          .loadGenreSongs(genre.name);
       if (songs.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
