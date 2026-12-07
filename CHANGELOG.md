@@ -1,3 +1,10 @@
+## [2.411.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.10...v2.411.11) (2026-12-07)
+
+
+### Bug Fixes
+
+* 群晖 OTP deviceId 随槽归属，修复多 2FA 账号互切后 did 被覆盖或缺失 ([a4075b2](https://github.com/1525745393/EmbyTok-Flutter/commit/a4075b25b4c626d63006ebfcf17efd26ed414e64))
+
 ## [2.411.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.9...v2.411.10) (2026-12-06)
 
 
