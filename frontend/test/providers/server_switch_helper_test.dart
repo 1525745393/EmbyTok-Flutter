@@ -216,6 +216,7 @@ class _FakeSynoAuth extends SynologyAuthNotifier {
     required String account,
     required String sid,
     String? serverId,
+    String? deviceId,
   }) async {
     restoreCalls++;
   }
@@ -242,7 +243,10 @@ class _FakeSynoAuth extends SynologyAuthNotifier {
 class _FakeSynoAudioApi extends SynologyAudioApi {
   @override
   void restoreSession(
-      {required String serverUrl, required String sid, String? account}) {}
+      {required String serverUrl,
+      required String sid,
+      String? account,
+      String? deviceId}) {}
 
   @override
   Future<List<AudioGenre>> getGenres({int offset = 0, int limit = 200}) async =>

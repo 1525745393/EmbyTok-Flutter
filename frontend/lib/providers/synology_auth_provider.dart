@@ -67,11 +67,16 @@ class _SynoSession {
     required this.serverUrl,
     required this.account,
     required this.sid,
+    this.deviceId,
   });
   final String id;
   final String serverUrl;
   final String account;
   final String sid;
+
+  /// OTP 设备 ID（登录响应 did）；随槽归属，切槽 / 恢复时回填 API，
+  /// 避免多台 2FA 账号互切后单例字段被覆盖或缺失。可空（旧桶 / 免密恢复无 did）。
+  final String? deviceId;
 }
 
 /// 分桶持久化前缀：prefs 元信息桶 + secure sid 桶（多会话隔离）。
@@ -153,6 +158,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         final map = json.decode(raw) as Map<String, dynamic>;
         final url = map['server_url'] as String?;
         final account = map['account'] as String? ?? '';
+        final deviceId = map['device_id'] as String?;
         if (url == null || url.isEmpty) continue;
         final key = prefKey.substring(_kSessionPrefix.length);
         String? sid;
@@ -167,6 +173,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
           serverUrl: url,
           account: account,
           sid: sid,
+          deviceId: deviceId,
         );
       } catch (_) {
         // 损坏 JSON 桶跳过
@@ -186,7 +193,10 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     _currentId ??= _pickMostRecentSynoSession(prefs) ?? _sessions.keys.first;
     final active = _sessions[_currentId]!;
     _api.restoreSession(
-        serverUrl: active.serverUrl, sid: active.sid, account: active.account);
+        serverUrl: active.serverUrl,
+        sid: active.sid,
+        account: active.account,
+        deviceId: active.deviceId);
     state = _derive();
   }
 
@@ -231,10 +241,11 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 重新从本地存储恢复会话（测试用）
   Future<void> reloadSid() => _restore();
 
-  /// 会话元信息 JSON（server_url + account）。
+  /// 会话元信息 JSON（server_url + account + 可选 device_id）。
   Map<String, dynamic> _sessionToJson(_SynoSession s) => {
         'server_url': s.serverUrl,
         'account': s.account,
+        if (s.deviceId != null) 'device_id': s.deviceId,
       };
 
   /// 写会话分桶：prefs 元信息 + secure sid。存储失败静默，不影响内存态。
@@ -302,14 +313,17 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     required String account,
     required String sid,
     String? serverId, // 注册表条目 id；提供时会话按 id 入槽
+    String? deviceId, // OTP 设备 ID；随槽归属，恢复 / 切槽回填 API
   }) async {
     try {
-      _api.restoreSession(serverUrl: serverUrl, sid: sid, account: account);
+      _api.restoreSession(
+          serverUrl: serverUrl, sid: sid, account: account, deviceId: deviceId);
       final session = _SynoSession(
         id: _resolveKey(serverId: serverId, url: serverUrl, account: account),
         serverUrl: serverUrl,
         account: account,
         sid: sid,
+        deviceId: deviceId,
       );
       _sessions[session.id] = session;
       _currentId = session.id;
@@ -352,6 +366,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         serverUrl: _api.serverUrl ?? serverUrl,
         account: account,
         sid: sid,
+        deviceId: _api.deviceId,
       );
       _sessions[session.id] = session;
       _currentId = session.id;
@@ -464,7 +479,11 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     final s = _sessions[key];
     if (s == null) return;
     _currentId = key;
-    _api.restoreSession(serverUrl: s.serverUrl, sid: s.sid, account: s.account);
+    _api.restoreSession(
+        serverUrl: s.serverUrl,
+        sid: s.sid,
+        account: s.account,
+        deviceId: s.deviceId);
     state = _derive();
   }
 
@@ -495,6 +514,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
       serverUrl: s.serverUrl,
       account: s.account,
       sid: s.sid,
+      deviceId: s.deviceId,
     );
     _sessions[newId] = rekeyed;
     if (_currentId == oldKey) _currentId = newId;

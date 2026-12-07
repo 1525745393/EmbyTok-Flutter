@@ -52,6 +52,7 @@ class _RecordingSynologyAuth extends SynologyAuthNotifier {
     required String account,
     required String sid,
     String? serverId,
+    String? deviceId,
   }) async {
     restoreCalls++;
     state = SynologyAuthState(
@@ -93,11 +94,26 @@ class _FakeSecureStorage implements FlutterSecureStorage {
   final Map<String, String> _values;
 
   @override
-  Future<String?> read({required String key, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async =>
+  Future<String?> read(
+          {required String key,
+          dynamic iOptions,
+          dynamic aOptions,
+          dynamic lOptions,
+          dynamic webOptions,
+          dynamic mOptions,
+          dynamic wOptions}) async =>
       _values[key];
 
   @override
-  Future<void> write({required String key, String? value, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async {
+  Future<void> write(
+      {required String key,
+      String? value,
+      dynamic iOptions,
+      dynamic aOptions,
+      dynamic lOptions,
+      dynamic webOptions,
+      dynamic mOptions,
+      dynamic wOptions}) async {
     if (value == null) {
       _values.remove(key);
     } else {
@@ -106,7 +122,14 @@ class _FakeSecureStorage implements FlutterSecureStorage {
   }
 
   @override
-  Future<void> delete({required String key, dynamic iOptions, dynamic aOptions, dynamic lOptions, dynamic webOptions, dynamic mOptions, dynamic wOptions}) async {
+  Future<void> delete(
+      {required String key,
+      dynamic iOptions,
+      dynamic aOptions,
+      dynamic lOptions,
+      dynamic webOptions,
+      dynamic mOptions,
+      dynamic wOptions}) async {
     _values.remove(key);
   }
 
@@ -159,7 +182,8 @@ void main() {
     });
     late WidgetRef capturedRef;
 
-    await tester.pumpWidget(buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
+    await tester.pumpWidget(
+        buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
     await tester.pumpAndSettle();
     // 触发 override 创建 notifier，拿到可配置的假实现
     capturedRef.read(synologyAuthProvider);
@@ -183,7 +207,8 @@ void main() {
     });
     late WidgetRef capturedRef;
 
-    await tester.pumpWidget(buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
+    await tester.pumpWidget(
+        buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
     await tester.pumpAndSettle();
     // 触发 override 创建 notifier，拿到可配置的假实现
     capturedRef.read(synologyAuthProvider);
@@ -203,7 +228,8 @@ void main() {
     });
     late WidgetRef capturedRef;
 
-    await tester.pumpWidget(buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
+    await tester.pumpWidget(
+        buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
     await tester.pumpAndSettle();
     // 触发 override 创建 notifier，拿到可配置的假实现
     capturedRef.read(synologyAuthProvider);
@@ -228,7 +254,8 @@ void main() {
     });
     late WidgetRef capturedRef;
 
-    await tester.pumpWidget(buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
+    await tester.pumpWidget(
+        buildHost(storage: storage, onRef: (ref) => capturedRef = ref));
     await tester.pumpAndSettle();
     // 触发 override 创建 notifier，拿到可配置的假实现
     capturedRef.read(synologyAuthProvider);

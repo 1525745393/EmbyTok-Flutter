@@ -27,7 +27,7 @@ String _slotKey(String url, String account) => '${_normUrl(url)}::$account';
 String _prefKey(String key) => 'syno_session_$key';
 String _sidKey(String key) => 'syno_sid_secure_$key';
 
-/// fake API：login 按账号返回不同 sid；记录最近一次 restoreSession 回填。
+/// fake API：login 按账号返回不同 sid 与 did；记录最近一次 restoreSession 回填。
 class _FakeSynoApi implements SynologyAudioApi {
   String? serverUrl;
   String? sid;
@@ -35,11 +35,16 @@ class _FakeSynoApi implements SynologyAudioApi {
   String? lastRestoredSid;
   String? lastRestoredUrl;
   String? lastRestoredAccount;
+  String? _deviceId;
+  String? lastRestoredDeviceId;
   int logoutCount = 0;
   bool failNextLogin = false;
 
   @override
   bool get isLoggedIn => sid != null && sid!.isNotEmpty;
+
+  @override
+  String? get deviceId => _deviceId;
 
   @override
   Future<String> login({
@@ -56,6 +61,7 @@ class _FakeSynoApi implements SynologyAudioApi {
     this.serverUrl = serverUrl;
     this.account = account;
     sid = 'sid-$account';
+    _deviceId = 'did-$account';
     return sid!;
   }
 
@@ -64,13 +70,16 @@ class _FakeSynoApi implements SynologyAudioApi {
     required String serverUrl,
     required String sid,
     String? account,
+    String? deviceId,
   }) {
     lastRestoredUrl = serverUrl;
     lastRestoredSid = sid;
     lastRestoredAccount = account;
+    lastRestoredDeviceId = deviceId;
     this.serverUrl = serverUrl;
     this.sid = sid;
     this.account = account;
+    _deviceId = deviceId;
   }
 
   @override
@@ -259,6 +268,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('syno_session_$oldKey'), isFalse);
       expect(prefs.containsKey('syno_session_srv-x'), isTrue);
+      final rekeyedMap = json.decode(prefs.getString('syno_session_srv-x')!)
+          as Map<String, dynamic>;
+      expect(rekeyedMap['device_id'], 'did-admin',
+          reason: 'rekey 迁移应随槽携带 deviceId');
     });
 
     test('renewSession 续期沿用当前槽键，不退化出 url 副本槽', () async {
@@ -319,6 +332,65 @@ void main() {
         isNull,
         reason: '地址不符不应命中',
       );
+    });
+
+    test('deviceId 随槽归属：两槽 did 互不串，switchTo 回填目标槽 did', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+      await auth.login(
+        serverUrl: 'http://10.0.0.8:5000',
+        account: 'music',
+        password: 'pw',
+      );
+
+      // 当前激活槽为 music，API 单例 deviceId 跟随当前槽。
+      expect(fakeApi.deviceId, 'did-music');
+
+      final adminKey = auth
+          .onlineSessionIds()
+          .firstWhere((k) => k.contains('admin') || k.contains('192.168.1.6'));
+      auth.switchTo(adminKey);
+      expect(fakeApi.lastRestoredDeviceId, 'did-admin');
+      expect(fakeApi.deviceId, 'did-admin');
+
+      final musicKey = auth
+          .onlineSessionIds()
+          .firstWhere((k) => k.contains('music') || k.contains('10.0.0.8'));
+      auth.switchTo(musicKey);
+      expect(fakeApi.lastRestoredDeviceId, 'did-music');
+      expect(fakeApi.deviceId, 'did-music');
+    });
+
+    test('登出一槽不影响另一槽 deviceId 归属', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+      await auth.login(
+        serverUrl: 'http://10.0.0.8:5000',
+        account: 'music',
+        password: 'pw',
+      );
+      final adminKey = auth
+          .onlineSessionIds()
+          .firstWhere((k) => k.contains('admin') || k.contains('192.168.1.6'));
+
+      await auth.logoutSession(adminKey);
+
+      // 剩余 music 槽仍是当前激活槽，deviceId 保持 did-music 不被连带清空。
+      expect(fakeApi.deviceId, 'did-music');
     });
   });
 
@@ -435,6 +507,31 @@ void main() {
       expect(await mockStorage.read(key: _sidKey(k1)), isNull);
       expect(prefs.containsKey(_prefKey(k2)), isTrue);
       expect(await mockStorage.read(key: _sidKey(k2)), 'sid-music');
+    });
+
+    test('device_id 随桶持久化：写入桶 JSON，恢复后回填 API 槽 did', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      final key = _slotKey('http://192.168.1.6:5000', 'admin');
+      final map =
+          json.decode(prefs.getString(_prefKey(key))!) as Map<String, dynamic>;
+      expect(map['device_id'], 'did-admin');
+
+      // 新容器从分桶恢复：当前槽 API 回填持久化的 device_id。
+      final container2 = buildContainer();
+      addTearDown(container2.dispose);
+      await container2.read(synologyAuthProvider.notifier).reloadSid();
+      expect(fakeApi.lastRestoredDeviceId, 'did-admin');
+      expect(fakeApi.deviceId, 'did-admin');
     });
   });
 }

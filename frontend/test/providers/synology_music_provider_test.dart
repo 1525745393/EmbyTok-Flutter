@@ -48,6 +48,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     required String serverUrl,
     required String sid,
     String? account,
+    String? deviceId,
   }) {
     this.serverUrl = serverUrl;
     this.sid = sid;
@@ -153,10 +154,8 @@ void main() {
           .loadAlbumSongs(_album(1));
 
       expect(songs, hasLength(437), reason: '200+200+37 全部拉取');
-      expect(fakeApi.songOffsets, [0, 200, 400],
-          reason: 'offset 应按页递增');
-      expect(fakeApi.songOffsets, hasLength(3),
-          reason: '尾页不满 200 即停止，不发多余请求');
+      expect(fakeApi.songOffsets, [0, 200, 400], reason: 'offset 应按页递增');
+      expect(fakeApi.songOffsets, hasLength(3), reason: '尾页不满 200 即停止，不发多余请求');
     });
 
     test('未登录：直接返回空列表，不发请求', () async {
@@ -193,10 +192,8 @@ void main() {
 
       final state = container.read(synologyMusicProvider);
       expect(state.playlists, hasLength(430), reason: '200+200+30 全部拉取');
-      expect(fakeApi.playlistOffsets, [0, 200, 400],
-          reason: 'offset 应按页递增');
-      expect(fakeApi.playlistOffsets, hasLength(3),
-          reason: '尾页不满 200 即停止');
+      expect(fakeApi.playlistOffsets, [0, 200, 400], reason: 'offset 应按页递增');
+      expect(fakeApi.playlistOffsets, hasLength(3), reason: '尾页不满 200 即停止');
     });
 
     test('歌单 ≤ 单页：只发一次请求', () async {
@@ -217,8 +214,7 @@ void main() {
     });
 
     test('未登录：直接返回空列表，不发请求', () async {
-      fakeApi =
-          _FakeSynologyApi(songPages: const [], playlistPages: const []);
+      fakeApi = _FakeSynologyApi(songPages: const [], playlistPages: const []);
       final container = buildContainer();
       addTearDown(container.dispose);
 

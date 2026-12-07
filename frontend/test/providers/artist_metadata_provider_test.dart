@@ -49,6 +49,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     required String serverUrl,
     required String sid,
     String? account,
+    String? deviceId,
   }) {
     this.serverUrl = serverUrl;
     this.sid = sid;
@@ -156,8 +157,7 @@ void main() {
       final songs = await container.read(artistSongsProvider('周杰伦').future);
 
       expect(songs, hasLength(437), reason: '200+200+37 全部拉取');
-      expect(fakeApi.songOffsets, [0, 200, 400],
-          reason: 'offset 应按页递增');
+      expect(fakeApi.songOffsets, [0, 200, 400], reason: 'offset 应按页递增');
       // 尾页不满 200 即停止，不发多余请求
       expect(fakeApi.songOffsets, hasLength(3));
     });
@@ -195,8 +195,7 @@ void main() {
 
       expect(albums, hasLength(1), reason: '第 520 张（第 3 页末尾）不应缺失');
       expect(albums.single.name, '专辑 519');
-      expect(fakeApi.albumOffsets, [0, 200, 400],
-          reason: 'offset 应按页递增到全量');
+      expect(fakeApi.albumOffsets, [0, 200, 400], reason: 'offset 应按页递增到全量');
     });
 
     test('未登录：直接返回空列表，不发请求', () async {

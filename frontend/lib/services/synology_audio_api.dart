@@ -85,7 +85,10 @@ class SynologyAudioApi {
       _dio.httpClientAdapter = IOHttpClientAdapter(
         validateCertificate: (cert, host, port) {
           final h = host.toLowerCase();
-          if (h == 'localhost' || h.startsWith('192.168.') || h.startsWith('10.') || h.startsWith('172.')) {
+          if (h == 'localhost' ||
+              h.startsWith('192.168.') ||
+              h.startsWith('10.') ||
+              h.startsWith('172.')) {
             return true;
           }
           return false;
@@ -114,20 +117,29 @@ class SynologyAudioApi {
   String? get serverUrl => _serverUrl;
   String? get sid => _sid;
   String? get account => _account;
+
+  /// 最近一次登录下发的设备 ID（OTP 两步验证重试携带）；由会话槽归属管理。
+  String? get deviceId => _deviceId;
+
   bool get isLoggedIn => _sid != null && _sid!.isNotEmpty;
 
   /// 已登录时可离线构造（从持久化恢复会话）
   void restoreSession(
-      {required String serverUrl, required String sid, String? account}) {
+      {required String serverUrl,
+      required String sid,
+      String? account,
+      String? deviceId}) {
     _serverUrl = _normalizeServerUrl(serverUrl);
     _sid = sid;
     _account = account;
+    _deviceId = deviceId;
   }
 
   void clearSession() {
     _serverUrl = null;
     _sid = null;
     _account = null;
+    _deviceId = null;
   }
 
   // ============================
@@ -467,8 +479,7 @@ class SynologyAudioApi {
             type: AudioFolderItemType.folder,
             id: m['id'] as String?,
             name: (m['name'] as String?) ?? (m['title'] as String?) ?? '',
-            path:
-                (m['path'] as String?) ?? (m['folder_path'] as String?) ?? '',
+            path: (m['path'] as String?) ?? (m['folder_path'] as String?) ?? '',
           ));
           added++;
         }

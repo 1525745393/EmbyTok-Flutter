@@ -48,6 +48,7 @@ class _FakeSynoApi implements SynologyAudioApi {
     required String serverUrl,
     required String sid,
     String? account,
+    String? deviceId,
   }) {
     lastRestoredUrl = serverUrl;
     lastRestoredAccount = account;
