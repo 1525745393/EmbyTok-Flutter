@@ -1,3 +1,10 @@
+## [2.411.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.11...v2.411.12) (2026-12-07)
+
+
+### Bug Fixes
+
+* 修复音乐库长按播放静默/加载失败误判空/流派洗牌截断 ([bf2b74f](https://github.com/1525745393/EmbyTok-Flutter/commit/bf2b74f9a279800cbba37ab6bd73f083377841b3))
+
 ## [2.411.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.10...v2.411.11) (2026-12-07)
 
 
