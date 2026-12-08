@@ -1,3 +1,10 @@
+## [2.411.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.12...v2.411.13) (2026-12-08)
+
+
+### Bug Fixes
+
+* 群晖音乐库非空列表分页失败提供底部重试槽位与失败提示 ([b9196cc](https://github.com/1525745393/EmbyTok-Flutter/commit/b9196cc0a4d608e40ada8022f07eb518900069cc))
+
 ## [2.411.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.11...v2.411.12) (2026-12-07)
 
 
