@@ -379,7 +379,15 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
     await _controller?.dispose();
     _controller = null;
     await _ref.read(audioSessionHandlerProvider).releaseFocus();
+    // 复位跨播放会话的内部状态：停止后若残留 currentSongEnd 停止标记，
+    // 下一次播放自然播完时会被误判「定时到点」而暂停；失败计数也不应
+    // 沿用到下一次会话抬高熔断阈值起点。
+    _stopAfterThisSong = false;
+    _consecutiveFailures = 0;
     state = const SynologyPlaybackState();
+    // 同步清除持久化的睡眠定时器，避免冷启动 restore 恢复一个本应已
+    // 随停止而取消的未过期定时器。
+    await _persistSleepTimer();
     // 移除通知栏媒体控制
     try {
       _ref.read(audioHandlerProvider).clearMusicSession();
@@ -461,10 +469,6 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
       // 恢复失败不影响播放
     }
   }
-
-  // ============================
-  // 内部实现
-  // ============================
 
   // ============================
   // 内部实现
