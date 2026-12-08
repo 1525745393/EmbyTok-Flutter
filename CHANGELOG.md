@@ -1,3 +1,10 @@
+## [2.411.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.14...v2.411.15) (2026-12-08)
+
+
+### Bug Fixes
+
+* 歌手收藏持久化失败回滚、歌词编辑器controller释放及播放模式即时持久化 ([62c12af](https://github.com/1525745393/EmbyTok-Flutter/commit/62c12af49f80940f5a086c46b66c43d804aec7d6))
+
 ## [2.411.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.13...v2.411.14) (2026-12-08)
 
 
