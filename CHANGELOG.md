@@ -1,3 +1,10 @@
+## [2.411.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.17...v2.411.18) (2026-12-08)
+
+
+### Bug Fixes
+
+* 流派歌曲加载失败补 warn 日志，与专辑/歌单失败路径对齐 ([45e54f7](https://github.com/1525745393/EmbyTok-Flutter/commit/45e54f71261d1331247e136b63ea1d563c79b635))
+
 ## [2.411.17](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.16...v2.411.17) (2026-12-08)
 
 
