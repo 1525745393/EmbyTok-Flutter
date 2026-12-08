@@ -81,6 +81,9 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
   List<AudioAlbum>? _cachedFeaturedAlbums;
   int? _cachedAlbumsLength; // 记录缓存时的专辑数量，用于检测数据变化
 
+  /// 上一帧是否存在分页失败，用于 SnackBar 上升沿去重（同一轮失败只弹一次）
+  bool _lastLoadMoreFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -482,6 +485,8 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
       return _buildError(state.error!, scheme);
     }
 
+    _notifyLoadMoreFailed(state);
+
     switch (SynologyMusicTab.values[_tabController.index]) {
       case SynologyMusicTab.home:
         return _buildHomeTab(state, scheme);
@@ -494,6 +499,23 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
       case SynologyMusicTab.playlists:
         return _buildPlaylistList(state.playlists, scheme);
     }
+  }
+
+  /// 分页失败边沿检测：由正常态变为失败态时弹一次 SnackBar；
+  /// 重试成功复位后再次失败可再次提示。与底部重试槽位配套。
+  void _notifyLoadMoreFailed(SynologyMusicState state) {
+    final failed = state.loadMoreFailedSongs ||
+        state.loadMoreFailedAlbums ||
+        state.loadMoreFailedArtists;
+    if (failed && !_lastLoadMoreFailed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('加载更多失败，可点击底部重试')),
+        );
+      });
+    }
+    _lastLoadMoreFailed = failed;
   }
 
   bool _isEmptyForTab(SynologyMusicState state) {

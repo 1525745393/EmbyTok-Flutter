@@ -43,6 +43,9 @@ class SynologyMusicState {
     this.isLoadingMoreAlbums = false,
     this.hasMoreArtists = false,
     this.isLoadingMoreArtists = false,
+    this.loadMoreFailedSongs = false,
+    this.loadMoreFailedAlbums = false,
+    this.loadMoreFailedArtists = false,
     this.isSearching = false,
     this.searchKeyword = '',
     this.searchResult,
@@ -74,6 +77,12 @@ class SynologyMusicState {
   final bool hasMoreArtists;
   final bool isLoadingMoreArtists;
 
+  /// 各分类分页失败标记：触底加载更多失败后置位，底部槽位据此渲染重试入口；
+  /// 重试成功或重新加载对应分类时复位。与首屏整页错误（`error`）区分。
+  final bool loadMoreFailedSongs;
+  final bool loadMoreFailedAlbums;
+  final bool loadMoreFailedArtists;
+
   /// 搜索状态
   final bool isSearching;
   final String searchKeyword;
@@ -97,6 +106,9 @@ class SynologyMusicState {
     bool? isLoadingMoreAlbums,
     bool? hasMoreArtists,
     bool? isLoadingMoreArtists,
+    bool? loadMoreFailedSongs,
+    bool? loadMoreFailedAlbums,
+    bool? loadMoreFailedArtists,
     bool? isSearching,
     String? searchKeyword,
     AudioSearchResult? searchResult,
@@ -119,6 +131,10 @@ class SynologyMusicState {
       isLoadingMoreAlbums: isLoadingMoreAlbums ?? this.isLoadingMoreAlbums,
       hasMoreArtists: hasMoreArtists ?? this.hasMoreArtists,
       isLoadingMoreArtists: isLoadingMoreArtists ?? this.isLoadingMoreArtists,
+      loadMoreFailedSongs: loadMoreFailedSongs ?? this.loadMoreFailedSongs,
+      loadMoreFailedAlbums: loadMoreFailedAlbums ?? this.loadMoreFailedAlbums,
+      loadMoreFailedArtists:
+          loadMoreFailedArtists ?? this.loadMoreFailedArtists,
       isSearching: isSearching ?? this.isSearching,
       searchKeyword: searchKeyword ?? this.searchKeyword,
       searchResult: searchResult ?? this.searchResult,
@@ -180,6 +196,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
             songs: songs,
             hasMoreSongs: songs.length >= _pageSize,
             isLoadingMoreSongs: false,
+            loadMoreFailedSongs: false,
           );
         case SynologyMusicTab.albums:
           final albums = await _api.getAlbums(offset: 0, limit: _pageSize);
@@ -188,6 +205,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
             albums: albums,
             hasMoreAlbums: albums.length >= _pageSize,
             isLoadingMoreAlbums: false,
+            loadMoreFailedAlbums: false,
           );
         case SynologyMusicTab.artists:
           final artists = await _api.getArtists(offset: 0, limit: _pageSize);
@@ -196,6 +214,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
             artists: artists,
             hasMoreArtists: artists.length >= _pageSize,
             isLoadingMoreArtists: false,
+            loadMoreFailedArtists: false,
           );
         case SynologyMusicTab.playlists:
           // 歌单数量通常远小于歌曲，且无分页加载更多状态；
@@ -329,24 +348,32 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     if (state.isLoading || state.isLoadingMoreSongs || !state.hasMoreSongs) {
       return;
     }
-    state = state.copyWith(isLoadingMoreSongs: true, error: null);
+    state = state.copyWith(
+        isLoadingMoreSongs: true, error: null, loadMoreFailedSongs: false);
     try {
       final more = await _api.getSongs(
         offset: state.songs.length,
         limit: _pageSize,
       );
       if (more.isEmpty) {
-        state = state.copyWith(isLoadingMoreSongs: false, hasMoreSongs: false);
+        state = state.copyWith(
+            isLoadingMoreSongs: false,
+            hasMoreSongs: false,
+            loadMoreFailedSongs: false);
         return;
       }
       state = state.copyWith(
         isLoadingMoreSongs: false,
         songs: [...state.songs, ...more],
         hasMoreSongs: more.length >= _pageSize,
+        loadMoreFailedSongs: false,
       );
     } catch (e, st) {
       AppLogger.error('加载更多歌曲失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreSongs: false, error: e.toString());
+      state = state.copyWith(
+          isLoadingMoreSongs: false,
+          error: e.toString(),
+          loadMoreFailedSongs: true);
     }
   }
 
@@ -356,24 +383,34 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     if (state.isLoading || state.isLoadingMoreAlbums || !state.hasMoreAlbums) {
       return;
     }
-    state = state.copyWith(isLoadingMoreAlbums: true, error: null);
+    state = state.copyWith(
+        isLoadingMoreAlbums: true,
+        error: null,
+        loadMoreFailedAlbums: false);
     try {
       final more = await _api.getAlbums(
         offset: state.albums.length,
         limit: _pageSize,
       );
       if (more.isEmpty) {
-        state = state.copyWith(isLoadingMoreAlbums: false, hasMoreAlbums: false);
+        state = state.copyWith(
+            isLoadingMoreAlbums: false,
+            hasMoreAlbums: false,
+            loadMoreFailedAlbums: false);
         return;
       }
       state = state.copyWith(
         isLoadingMoreAlbums: false,
         albums: [...state.albums, ...more],
         hasMoreAlbums: more.length >= _pageSize,
+        loadMoreFailedAlbums: false,
       );
     } catch (e, st) {
       AppLogger.error('加载更多专辑失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreAlbums: false, error: e.toString());
+      state = state.copyWith(
+          isLoadingMoreAlbums: false,
+          error: e.toString(),
+          loadMoreFailedAlbums: true);
     }
   }
 
@@ -383,24 +420,34 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     if (state.isLoading || state.isLoadingMoreArtists || !state.hasMoreArtists) {
       return;
     }
-    state = state.copyWith(isLoadingMoreArtists: true, error: null);
+    state = state.copyWith(
+        isLoadingMoreArtists: true,
+        error: null,
+        loadMoreFailedArtists: false);
     try {
       final more = await _api.getArtists(
         offset: state.artists.length,
         limit: _pageSize,
       );
       if (more.isEmpty) {
-        state = state.copyWith(isLoadingMoreArtists: false, hasMoreArtists: false);
+        state = state.copyWith(
+            isLoadingMoreArtists: false,
+            hasMoreArtists: false,
+            loadMoreFailedArtists: false);
         return;
       }
       state = state.copyWith(
         isLoadingMoreArtists: false,
         artists: [...state.artists, ...more],
         hasMoreArtists: more.length >= _pageSize,
+        loadMoreFailedArtists: false,
       );
     } catch (e, st) {
       AppLogger.error('加载更多歌手失败', error: e, stackTrace: st);
-      state = state.copyWith(isLoadingMoreArtists: false, error: e.toString());
+      state = state.copyWith(
+          isLoadingMoreArtists: false,
+          error: e.toString(),
+          loadMoreFailedArtists: true);
     }
   }
 

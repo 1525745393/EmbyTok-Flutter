@@ -428,6 +428,30 @@ void main() {
       expect(state.songs, hasLength(200), reason: '失败时旧列表不被清空');
       expect(state.isLoadingMoreSongs, isFalse);
       expect(state.error, isNotNull, reason: '失败应写入 error 便于诊断');
+      expect(state.loadMoreFailedSongs, isTrue,
+          reason: '失败应置位歌曲分页失败标记，供底部重试槽位渲染');
+    });
+
+    test('重拉成功后分页失败标记复位，不再展示重试槽位', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(200, (i) => _song(i))],
+        playlistPages: const [],
+        failOnOffset: true,
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      final notifier = container.read(synologyMusicProvider.notifier);
+      await notifier.loadTab(SynologyMusicTab.songs);
+      await notifier.loadMoreSongs();
+      expect(container.read(synologyMusicProvider).loadMoreFailedSongs, isTrue);
+
+      // 整列表 force 重拉（offset=0 不受 failOnOffset 影响）成功后复位
+      await notifier.loadTab(SynologyMusicTab.songs, force: true);
+      final state = container.read(synologyMusicProvider);
+      expect(state.loadMoreFailedSongs, isFalse);
+      expect(state.songs, hasLength(200));
     });
   });
 }

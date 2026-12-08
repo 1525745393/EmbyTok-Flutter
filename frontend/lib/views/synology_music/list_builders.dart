@@ -28,6 +28,37 @@ extension _MusicListBuilders on _SynologyMusicViewState {
     );
   }
 
+  /// 触底加载更多失败时的底部槽位：保留旧列表，内联提示并提供点击重试入口。
+  /// 与首屏整页错误卡区分——仅用于已有数据、分页拉取下一页失败的场景。
+  Widget _buildLoadMoreError(ColorScheme scheme, VoidCallback onRetry) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: kSpacingMd),
+      child: Center(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onRetry,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: kSpacingMd, vertical: kSpacingSm),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline, size: 18, color: scheme.error),
+                const SizedBox(width: kSpacingSm),
+                Text(
+                  '加载失败，点击重试',
+                  style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: _kFontSizeSmall),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildError(String error, ColorScheme scheme) {
     return Center(
       child: Column(
@@ -70,10 +101,19 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       padding: const EdgeInsets.symmetric(vertical: kSpacingXs),
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      itemCount: songs.length + (paginated && musicState.hasMoreSongs ? 1 : 0),
+      itemCount: songs.length +
+          (paginated &&
+                  (musicState.hasMoreSongs || musicState.loadMoreFailedSongs)
+              ? 1
+              : 0),
       itemBuilder: (context, index) {
         // 触底加载更多（搜索结果列表不分页，paginated=false 不渲染加载槽）
         if (index >= songs.length) {
+          if (musicState.loadMoreFailedSongs) {
+            return _buildLoadMoreError(scheme, () {
+              ref.read(synologyMusicProvider.notifier).loadMoreSongs();
+            });
+          }
           if (paginated && !musicState.isLoadingMoreSongs) {
             // 延迟到下一帧触发，避免 build 中副作用
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -170,7 +210,8 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       return _buildEmpty('暂无专辑', scheme);
     }
     final musicState = ref.watch(synologyMusicProvider);
-    final showLoadingCell = paginated && musicState.hasMoreAlbums;
+    final showLoadingCell = paginated &&
+        (musicState.hasMoreAlbums || musicState.loadMoreFailedAlbums);
     // batch124-F1 搜索结果嵌入外层 ListView 时必须 shrinkWrap + 禁滚动
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(kSpacingMd, kSpacingXs, kSpacingMd, kSpacingMd),
@@ -186,6 +227,11 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       itemBuilder: (context, index) {
         // 触底加载更多
         if (index >= albums.length) {
+          if (musicState.loadMoreFailedAlbums) {
+            return _buildLoadMoreError(scheme, () {
+              ref.read(synologyMusicProvider.notifier).loadMoreAlbums();
+            });
+          }
           if (!musicState.isLoadingMoreAlbums && paginated) {
             // 延迟到下一帧触发，避免 build 中副作用
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -254,7 +300,8 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       return _buildEmpty('暂无歌手', scheme);
     }
     final musicState = ref.watch(synologyMusicProvider);
-    final showLoadingCell = paginated && musicState.hasMoreArtists;
+    final showLoadingCell = paginated &&
+        (musicState.hasMoreArtists || musicState.loadMoreFailedArtists);
     final grid = GridView.builder(
       controller: _artistScrollController,
       padding: const EdgeInsets.fromLTRB(kSpacingMd, kSpacingSm, kSpacingXxl, kSpacingMd),
@@ -268,6 +315,11 @@ extension _MusicListBuilders on _SynologyMusicViewState {
       itemBuilder: (context, index) {
         // 触底加载更多
         if (index >= artists.length) {
+          if (musicState.loadMoreFailedArtists) {
+            return _buildLoadMoreError(scheme, () {
+              ref.read(synologyMusicProvider.notifier).loadMoreArtists();
+            });
+          }
           if (!musicState.isLoadingMoreArtists && paginated) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {

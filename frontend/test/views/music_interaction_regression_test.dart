@@ -84,6 +84,32 @@ class _FakeRecentNotifier extends RecentPlaybacksNotifier {
   }
 }
 
+/// 假音乐库：预置一首歌曲 + 歌曲分页失败标记，供验证底部重试槽位渲染与点击重试。
+class _FailMusicNotifier extends SynologyMusicNotifier {
+  _FailMusicNotifier(super.ref) : super() {
+    state = SynologyMusicState(
+      songs: [
+        AudioSong(id: 'music_fail_1', title: '失败页歌曲'),
+      ],
+      hasMoreSongs: true,
+      loadMoreFailedSongs: true,
+    );
+  }
+
+  int loadMoreCalls = 0;
+
+  @override
+  Future<void> loadMoreSongs() async {
+    loadMoreCalls++;
+  }
+
+  @override
+  Future<void> loadTab(SynologyMusicTab tab, {bool force = false}) async {}
+
+  @override
+  Future<void> loadHomeData({bool force = false}) async {}
+}
+
 /// 在 override 工厂里用 ref 构造 recording notifier，同时持有引用用于断言。
 class _Harness {
   _RecordingPlaybackNotifier? playback;
@@ -142,5 +168,30 @@ void main() {
 
     // 不应出现「该歌曲已不在当前列表中」的错误提示
     expect(find.text('该歌曲已不在当前列表中'), findsNothing);
+  });
+
+  testWidgets('分页失败：底部渲染重试槽位，点击触发 loadMoreSongs', (tester) async {
+    _FailMusicNotifier? music;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        synologyAuthProvider.overrideWith((ref) => _FakeAuthNotifier(ref)),
+        synologyMusicProvider
+            .overrideWith((ref) => music = _FailMusicNotifier(ref)),
+        synologyPlaybackProvider
+            .overrideWith((ref) => _RecordingPlaybackNotifier(ref)),
+        recentPlaybacksProvider.overrideWith((ref) => _FakeRecentNotifier()),
+      ],
+      child: const MaterialApp(
+          home: SynologyMusicView(initialTab: SynologyMusicTab.songs)),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // 非空列表分页失败：底部展示可点击重试槽位，而非一直转圈
+    expect(find.text('加载失败，点击重试'), findsOneWidget);
+
+    await tester.tap(find.text('加载失败，点击重试'));
+    await tester.pump();
+    expect(music!.loadMoreCalls, 1, reason: '点击重试应触发一次 loadMoreSongs');
   });
 }
