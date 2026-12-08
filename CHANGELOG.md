@@ -1,3 +1,11 @@
+## [2.411.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.13...v2.411.14) (2026-12-08)
+
+
+### Bug Fixes
+
+* 最近播放过滤空标识，下载队列注释对齐并发实现 ([575b7e6](https://github.com/1525745393/EmbyTok-Flutter/commit/575b7e60a9e9346e1b17f882f9a4f85542386294))
+* 播放停止彻底复位内部状态并清除持久化睡眠定时器 ([d19e65b](https://github.com/1525745393/EmbyTok-Flutter/commit/d19e65ba79e4a39957de4cd33fccb00e4b17fd0e))
+
 ## [2.411.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.12...v2.411.13) (2026-12-08)
 
 
