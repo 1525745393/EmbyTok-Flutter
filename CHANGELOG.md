@@ -1,3 +1,10 @@
+## [2.411.16](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.15...v2.411.16) (2026-12-08)
+
+
+### Bug Fixes
+
+* 播放事件过滤空 songId，歌手头像加载失败回退占位 ([1a88d03](https://github.com/1525745393/EmbyTok-Flutter/commit/1a88d0385cf29ac0ebf03473bf115096e2bba42d))
+
 ## [2.411.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.14...v2.411.15) (2026-12-08)
 
 
