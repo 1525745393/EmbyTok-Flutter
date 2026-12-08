@@ -654,6 +654,8 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
       final shuffled = [...songs]..shuffle();
       ref.read(synologyPlaybackProvider.notifier).playQueue(shuffled, 0);
     } catch (e) {
+      AppLogger.warn('流派歌曲加载失败',
+          data: {'genre': name, 'error': e.toString()});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('加载「$name」失败：$e')),
