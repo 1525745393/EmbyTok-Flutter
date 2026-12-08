@@ -206,6 +206,55 @@ class _ArtistAvatarState extends ConsumerState<ArtistAvatar> {
   }
 }
 
+/// 基于已给 URL 的圆形头像组件
+///
+/// 与 [ArtistAvatar]（走信息聚合缓存）不同，本组件直接消费模型 / 搜索结果
+/// 里已解析好的头像 URL；无 URL 或图片加载失败时回退 [placeholder] 占位，
+/// 避免图片失败后头像区域空白。
+class UrlCircleAvatar extends StatelessWidget {
+  const UrlCircleAvatar({
+    super.key,
+    required this.url,
+    required this.radius,
+    required this.placeholder,
+    this.backgroundColor,
+  });
+
+  /// 头像图片 URL（可空）
+  final String? url;
+
+  /// 头像半径
+  final double radius;
+
+  /// 无图 / 加载失败时的占位内容
+  final Widget placeholder;
+
+  /// 占位背景色；缺省取主题 surfaceContainerHighest
+  final Color? backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = backgroundColor ??
+        Theme.of(context).colorScheme.surfaceContainerHighest;
+    final imageUrl = url?.trim();
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return CircleAvatar(
+          radius: radius, backgroundColor: bg, child: placeholder);
+    }
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.cover,
+        cacheManager: AppImageCacheManager.thumbnail,
+        width: radius * 2,
+        height: radius * 2,
+        errorWidget: (_, __, ___) => CircleAvatar(
+            radius: radius, backgroundColor: bg, child: placeholder),
+      ),
+    );
+  }
+}
+
 // ============================
 // 数据出处标签
 // ============================

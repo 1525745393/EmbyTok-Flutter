@@ -48,19 +48,15 @@ extension _ArtistBuilders2 on _ArtistDetailPageState {
                     child: Column(
                       children: [
                         // 歌手头像（圆形）
-                        CircleAvatar(
+                        UrlCircleAvatar(
+                          url: artist.imageUrl,
                           radius: 32,
-                          backgroundImage: artist.imageUrl != null
-                              ? CachedNetworkImageProvider(artist.imageUrl!)
-                              : null,
                           backgroundColor: scheme.surfaceContainerHighest,
-                          child: artist.imageUrl != null
-                              ? null
-                              : Icon(
-                                  Icons.person,
-                                  size: 32,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                          placeholder: Icon(
+                            Icons.person,
+                            size: 32,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         // 歌手名称

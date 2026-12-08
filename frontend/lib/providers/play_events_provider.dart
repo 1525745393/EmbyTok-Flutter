@@ -107,6 +107,8 @@ class PlayEventsNotifier extends StateNotifier<List<PlayEvent>> {
 
   /// 记录一次播放
   Future<void> add(PlayEvent event) async {
+    // 空标识不入列：避免无标识事件污染统计聚合，与最近播放口径一致
+    if (event.songId.isEmpty) return;
     state = [event, ...state].take(_kMaxRecords).toList();
     await _persist();
   }

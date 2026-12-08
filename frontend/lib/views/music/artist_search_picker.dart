@@ -5,7 +5,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../models/artist_metadata.dart';
 import '../../services/deezer_service.dart';
@@ -14,6 +13,7 @@ import '../../utils/colors.dart';
 import '../../widgets/loading_state_card.dart';
 import '../../utils/logger.dart';
 import '../../utils/constants.dart';
+import 'music_cover_widgets.dart';
 
 /// 歌手搜索结果项
 class ArtistSearchResult {
@@ -290,15 +290,11 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
   ) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: kSpacingSm),
-      leading: CircleAvatar(
+      leading: UrlCircleAvatar(
+        url: result.imageUrl,
         radius: 28,
-        backgroundImage: result.imageUrl != null
-            ? CachedNetworkImageProvider(result.imageUrl!)
-            : null,
         backgroundColor: scheme.surfaceContainerHighest,
-        child: result.imageUrl != null
-            ? null
-            : Icon(Icons.person, size: 28, color: scheme.onSurfaceVariant),
+        placeholder: Icon(Icons.person, size: 28, color: scheme.onSurfaceVariant),
       ),
       title: Text(
         result.name,

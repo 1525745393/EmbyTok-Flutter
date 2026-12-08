@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/audio_models.dart';
 import '../../utils/image_cache_manager.dart';
+import 'music_cover_widgets.dart';
 
 // ===== 横向列表常量 =====
 
@@ -169,25 +170,20 @@ class ArtistHorizontalList extends StatelessWidget {
               width: kArtistCardWidth,
               child: Column(
                 children: [
-                  CircleAvatar(
+                  UrlCircleAvatar(
+                    url: coverUrl,
                     radius: kArtistAvatarRadius,
                     backgroundColor: scheme.surfaceContainerHighest,
-                    backgroundImage: coverUrl != null
-                        ? CachedNetworkImageProvider(coverUrl,
-                            cacheManager: AppImageCacheManager.thumbnail)
-                        : null,
-                    child: coverUrl == null
-                        ? Text(
-                            artist.name.isNotEmpty
-                                ? artist.name[0].toUpperCase()
-                                : '?',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          )
-                        : null,
+                    placeholder: Text(
+                      artist.name.isNotEmpty
+                          ? artist.name[0].toUpperCase()
+                          : '?',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(

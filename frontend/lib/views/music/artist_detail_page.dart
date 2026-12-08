@@ -27,6 +27,7 @@ import 'artist_metadata_editor.dart';
 import 'artist_search_picker.dart';
 import '../../widgets/loading_state_card.dart';
 import 'mini_player_bar.dart';
+import 'music_cover_widgets.dart';
 import '../../utils/constants.dart';
 part 'artist_parts/artist_builders_extra.dart';
 
@@ -436,17 +437,13 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
             if (!showAvatar) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(right: kSpacingLg),
-              child: CircleAvatar(
+              child: UrlCircleAvatar(
+                url: metadata.imageUrl,
                 radius: _kAvatarRadiusCollapsed,
-                backgroundImage: metadata.hasImage
-                    ? CachedNetworkImageProvider(metadata.imageUrl!)
-                    : null,
                 backgroundColor: scheme.surfaceContainerHighest,
-                child: metadata.hasImage
-                    ? null
-                    : Icon(Icons.person,
-                        size: _kAvatarIconSizeCollapsed,
-                        color: scheme.onSurfaceVariant),
+                placeholder: Icon(Icons.person,
+                    size: _kAvatarIconSizeCollapsed,
+                    color: scheme.onSurfaceVariant),
               ),
             );
           },
@@ -461,19 +458,15 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
       children: [
         const SizedBox(height: _kHeaderTopSpacing),
         // 歌手头像（圆形）
-        CircleAvatar(
+        UrlCircleAvatar(
+          url: metadata.imageUrl,
           radius: _kAvatarRadiusPortrait,
-          backgroundImage: metadata.hasImage
-              ? CachedNetworkImageProvider(metadata.imageUrl!)
-              : null,
           backgroundColor: scheme.surfaceContainerHighest,
-          child: metadata.hasImage
-              ? null
-              : Icon(
-                  Icons.person,
-                  size: _kAvatarIconSize,
-                  color: scheme.onSurfaceVariant,
-                ),
+          placeholder: Icon(
+            Icons.person,
+            size: _kAvatarIconSize,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: _kAvatarNameSpacing),
         // 歌手名称
@@ -504,19 +497,15 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // 歌手头像（圆形）
-          CircleAvatar(
+          UrlCircleAvatar(
+            url: metadata.imageUrl,
             radius: _kAvatarRadiusLandscape,
-            backgroundImage: metadata.hasImage
-                ? CachedNetworkImageProvider(metadata.imageUrl!)
-                : null,
             backgroundColor: scheme.surfaceContainerHighest,
-            child: metadata.hasImage
-                ? null
-                : Icon(
-                    Icons.person,
-                    size: _kAvatarRadiusLandscape,
-                    color: scheme.onSurfaceVariant,
-                  ),
+            placeholder: Icon(
+              Icons.person,
+              size: _kAvatarRadiusLandscape,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(width: 24),
           // 歌手信息
