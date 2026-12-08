@@ -113,8 +113,10 @@ class RecentPlaybacksNotifier extends StateNotifier<List<RecentPlayback>> {
   }
   }
 
-  /// 添加或更新一条播放记录（已存在则更新时间，移到最前）
+  /// 添加或更新一条播放记录（已存在则更新时间，移到最前；空标识不入记录）
   Future<void> add(RecentPlayback record) async {
+    // 空标识不入记录：避免多条无标识记录互相合并、污染最近播放列表
+    if (record.mediaId.isEmpty) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final updated = RecentPlayback(
       mediaId: record.mediaId,

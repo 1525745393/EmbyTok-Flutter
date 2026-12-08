@@ -4,7 +4,7 @@
 // 支持下载队列、进度回调、暂停/取消、已下载管理与离线播放。
 //
 // V1.0 核心版：
-// - 顺序下载队列（一次一个任务）
+// - 并发下载队列（默认最多 2 个任务并行，可在设置调整）
 // - 进度实时回调
 // - 取消任务并清理部分文件
 // - 已下载歌曲元数据持久化到 SharedPreferences
@@ -238,7 +238,7 @@ class SynologyDownloadService {
   // 下载
   // ============================
 
-  /// 将歌曲加入下载队列并自动开始顺序下载
+  /// 将歌曲加入下载队列并自动开始下载（按并发槽位调度）
   Future<void> enqueue({
     required AudioSong song,
     required void Function(List<DownloadTask> tasks) onProgress,
@@ -279,7 +279,7 @@ class SynologyDownloadService {
   /// 返回 true 表示当前在 WiFi/有网络可下载，false 表示应暂停。
   bool Function()? canDownloadOnNetwork;
 
-  /// 顺序跑队列：同时最多跑 [maxConcurrency] 个任务
+  /// 调度下载队列：同时最多跑 [maxConcurrency] 个任务
   Future<void> _runQueue(
       void Function(List<DownloadTask> tasks) onProgress) async {
     if (_queueRunning) return;
