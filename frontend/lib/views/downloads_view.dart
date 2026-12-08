@@ -222,7 +222,7 @@ class _DownloadingTab extends ConsumerWidget {
       return const EmptyStateCard(
         icon: Icons.download_outlined,
         title: '暂无下载任务',
-        subtitle: '下载中的影片会显示在这里',
+        subtitle: '下载中的歌曲会显示在这里',
       );
     }
 

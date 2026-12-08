@@ -470,7 +470,7 @@ class SynologyDownloadService {
     await _runQueue(onProgress);
   }
 
-  /// 删除已下载歌曲（文件 + 索引）
+  /// 删除已下载歌曲（文件 + 索引 + 残留任务记录）
   Future<void> deleteDownloaded(String songId) async {
     final downloaded = await loadDownloaded();
     final song = downloaded.remove(songId);
@@ -483,6 +483,14 @@ class SynologyDownloadService {
       }
     }
     await _saveDownloaded(downloaded);
+    // 同步清除任务列表里同曲目的记录：否则完成态残留会让后续 enqueue
+    // 去重误判为「已完成」而跳过，本地实际已无文件却无法重新入队。
+    final tasks = await loadTasks();
+    final hadTask = tasks.any((t) => t.songId == songId);
+    tasks.removeWhere((t) => t.songId == songId);
+    if (hadTask) {
+      await _saveTasks(tasks);
+    }
   }
 
   /// 已下载占用总字节
