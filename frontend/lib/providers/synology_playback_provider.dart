@@ -361,6 +361,8 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
       SynologyPlaybackMode.shuffle => SynologyPlaybackMode.listLoop,
     };
     state = state.copyWith(mode: nextMode);
+    // 持久化模式，避免切模式后立即退出再启动回到旧模式
+    _persistPlayback();
     AppLogger.info('切换播放模式', data: {'mode': nextMode.label});
   }
 

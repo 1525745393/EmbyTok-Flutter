@@ -22,6 +22,7 @@ import '../../models/audio_models.dart';
 import '../../providers/artist_metadata_provider.dart';
 import '../../providers/synology_playback_provider.dart';
 import '../../utils/html_parser.dart';
+import '../../utils/logger.dart';
 import 'artist_metadata_editor.dart';
 import 'artist_search_picker.dart';
 import '../../widgets/loading_state_card.dart';
@@ -614,17 +615,26 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
           const SizedBox(width: 12),
           // 收藏（次要按钮）
           OutlinedButton.icon(
-            onPressed: () {
-              final newState = !_isFavorite;
-              setState(() => _isFavorite = newState);
-              _saveFavoriteStatus(newState);
+            onPressed: () async {
+            final newState = !_isFavorite;
+            setState(() => _isFavorite = newState);
+            final saved = await _saveFavoriteStatus(newState);
+            if (!context.mounted) return;
+            if (!saved) {
+              // 持久化失败：回滚乐观翻转，避免 UI 与本地状态不一致
+              setState(() => _isFavorite = !newState);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(newState ? '已收藏歌手' : '已取消收藏'),
-                  duration: const Duration(seconds: 1),
-                ),
+                const SnackBar(content: Text('收藏状态保存失败，请重试')),
               );
-            },
+              return;
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(newState ? '已收藏歌手' : '已取消收藏'),
+                duration: const Duration(seconds: 1),
+              ),
+            );
+          },
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
               color: _isFavorite ? Colors.red : null,
@@ -780,7 +790,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     }
   }
 
-  Future<void> _saveFavoriteStatus(bool isFavorite) async {
+  /// 保存收藏状态到本地；返回是否落盘成功（失败由调用方回滚 UI）
+  Future<bool> _saveFavoriteStatus(bool isFavorite) async {
     final prefs = await SharedPreferences.getInstance();
     final favorites = prefs.getStringList('favorite_artists') ?? [];
     if (isFavorite) {
@@ -790,10 +801,15 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     } else {
       favorites.remove(_artistName);
     }
-    await prefs.setStringList('favorite_artists', favorites);
-
-    // 仅本地收藏：群晖 Audio Station 只提供 getPins() 只读接口，
-    // 无收藏写 API，不尝试同步 NAS（避免误导性空同步）。
+    try {
+      await prefs.setStringList('favorite_artists', favorites);
+      // 仅本地收藏：群晖 Audio Station 只提供 getPins() 只读接口，
+      // 无收藏写 API，不尝试同步 NAS（避免误导性空同步）。
+      return true;
+    } catch (e, st) {
+      AppLogger.error('保存歌手收藏到本地失败', error: e, stackTrace: st);
+      return false;
+    }
   }
 
   bool _isTabletLandscape(BuildContext context) {

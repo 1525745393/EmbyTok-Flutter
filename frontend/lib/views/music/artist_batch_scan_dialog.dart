@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/artist_metadata_provider.dart';
 import '../../services/artist_metadata_service.dart';
 import '../../utils/constants.dart';
+import '../../utils/logger.dart';
 
 /// 批量扫描进度对话框
 ///
@@ -107,7 +108,8 @@ class _ArtistBatchScanDialogState extends ConsumerState<ArtistBatchScanDialog> {
           _skipped = result.skipped;
         });
       }
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.error('批量扫描歌手元数据失败', error: e, stackTrace: st);
       if (mounted) {
         setState(() {
           _isCompleted = true;

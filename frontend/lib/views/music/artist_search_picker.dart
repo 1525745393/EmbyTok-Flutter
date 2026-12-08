@@ -153,11 +153,13 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
 
   /// 搜索 Last.fm
   Future<List<ArtistSearchResult>> _searchLastFm(String query) async {
+    final service = widget.lastFmService;
+    if (service == null) return [];
     try {
       // Last.fm 的 artist.search API 可以返回多个结果
       // 但当前 LastFmService 只实现了 fetchArtistInfo（返回第一个）
       // 这里暂时只返回一个结果，后续可以扩展。
-      final info = await widget.lastFmService!.fetchArtistInfo(query);
+      final info = await service.fetchArtistInfo(query);
       if (info == null) return [];
       return [
         ArtistSearchResult(
@@ -168,6 +170,7 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
         ),
       ];
     } catch (e) {
+      AppLogger.warn('Last.fm 歌手搜索失败', data: {'err': e.toString()});
       return [];
     }
   }

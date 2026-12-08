@@ -5,6 +5,8 @@
 //   本应已随停止而取消的定时器；
 // - 清空内存态定时器标记；restore 不再复活。
 
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,5 +45,30 @@ void main() {
     // 模拟冷启动恢复：键已清，不应复活定时器
     await notifier.restoreSleepTimerIfNeeded();
     expect(container.read(synologyPlaybackProvider).sleepTimerActive, isFalse);
+  });
+
+  test('cycleMode() 切换后立即落盘新模式，冷启动不回退旧模式', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(synologyPlaybackProvider.notifier);
+
+    expect(container.read(synologyPlaybackProvider).mode.name, 'listLoop');
+
+    notifier.cycleMode();
+    await Future.delayed(const Duration(milliseconds: 20));
+    expect(container.read(synologyPlaybackProvider).mode.name, 'singleLoop');
+
+    var prefs = await SharedPreferences.getInstance();
+    var raw = prefs.getString('playback_state_v1');
+    expect(raw, isNotNull);
+    expect(jsonDecode(raw!)['mode'], 'singleLoop');
+
+    notifier.cycleMode();
+    await Future.delayed(const Duration(milliseconds: 20));
+    expect(container.read(synologyPlaybackProvider).mode.name, 'shuffle');
+
+    prefs = await SharedPreferences.getInstance();
+    raw = prefs.getString('playback_state_v1');
+    expect(jsonDecode(raw!)['mode'], 'shuffle');
   });
 }

@@ -468,6 +468,7 @@ class _FullPlayerSheetState extends ConsumerState<_FullPlayerSheet> {
           .saveEditedLyrics(ctrl.text);
       if (mounted) setState(() {});
     }
+    ctrl.dispose();
   }
 
   // ============================

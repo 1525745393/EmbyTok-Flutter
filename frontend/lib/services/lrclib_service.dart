@@ -22,6 +22,9 @@ class LrclibService {
   /// 内存缓存：artist|title|album → 歌词（含 null，避免重复请求未收录）
   final Map<String, String?> _cache = {};
 
+  /// 缓存条目上限：超过后按插入顺序淘汰最早条目，避免长时间使用后无界增长
+  static const int _maxCacheEntries = 200;
+
   /// 查询歌词。命中返回 LRC 文本；未命中或失败返回 null。
   Future<String?> fetchLyrics({
     required String artist,
@@ -54,6 +57,9 @@ class LrclibService {
           final plain = data['plainLyrics'] as String?;
           if (plain != null && plain.trim().isNotEmpty) result = plain;
         }
+      }
+      if (_cache.length >= _maxCacheEntries) {
+        _cache.remove(_cache.keys.first);
       }
       _cache[key] = result;
       return result;
