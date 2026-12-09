@@ -1,3 +1,10 @@
+## [2.411.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.18...v2.411.19) (2026-12-09)
+
+
+### Bug Fixes
+
+* 最近播放持久化失败补错误日志，与播放事件持久化对齐 ([0c11c63](https://github.com/1525745393/EmbyTok-Flutter/commit/0c11c63fd5b1b4b768f940fb246b782187b6bdd2))
+
 ## [2.411.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.17...v2.411.18) (2026-12-08)
 
 
