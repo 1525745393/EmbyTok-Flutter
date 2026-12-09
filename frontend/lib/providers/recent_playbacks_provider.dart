@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/logger.dart';
 import 'syno_accounts_provider.dart';
 
 const String _kStorageKey = 'recent_playbacks_v1';
@@ -108,9 +109,10 @@ class RecentPlaybacksNotifier extends StateNotifier<List<RecentPlayback>> {
       final prefs = await SharedPreferences.getInstance();
       final key = await accountScopedKey(_kStorageKey);
       await prefs.setString(key, jsonEncode(state));
-    } catch (_) {
-    // 存储操作失败不影响主流程，静默处理
-  }
+    } catch (e, st) {
+      // 存储操作失败不影响主流程；记日志便于排障，与播放事件持久化对齐
+      AppLogger.error('最近播放持久化失败', error: e, stackTrace: st);
+    }
   }
 
   /// 添加或更新一条播放记录（已存在则更新时间，移到最前；空标识不入记录）
