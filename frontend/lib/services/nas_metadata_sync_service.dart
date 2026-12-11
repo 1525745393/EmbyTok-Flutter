@@ -194,15 +194,37 @@ class NasMetadataSyncService {
       if (files == null) return [];
 
       return files
-          .where((f) =>
-              f is Map && f['name']?.toString().endsWith('.json') == true)
-          .map((f) {
-        final name = f['name'] as String;
-        return Uri.decodeComponent(name.replaceAll('.json', ''));
-      }).toList();
+          .whereType<Map>()
+          .map((f) => f['name']?.toString() ?? '')
+          // 只裁掉末尾的 `.json` 扩展名：歌手名本身含 `.json` 时
+          // （如 "AC.json" 上传后为 "AC.json.json"）用 replaceAll 会连
+          // 名内片段一起删掉，解码结果与上传前的名字不一致。
+          .where((name) => name.endsWith(_jsonSuffix))
+          .map((name) => name.substring(0, name.length - _jsonSuffix.length))
+          .map(_decodeFileName)
+          .toList();
     } catch (e) {
       AppLogger.warn('NAS 元数据列表获取失败', data: {'error': e.toString()});
       return [];
+    }
+  }
+
+  /// 元数据文件名后缀
+  static const String _jsonSuffix = '.json';
+
+  /// 解码文件名中的百分号转义
+  ///
+  /// 上传时用 `Uri.encodeComponent` 编码歌手名，下载列表需还原。但
+  /// `Uri.decodeComponent` 对未转义的非 ASCII 字符（中文歌手名就是这种
+  /// 情况——encodeComponent 只转义特殊字符，中文会原样保留）会抛
+  /// "Illegal percent encoding in URI"，一旦抛在 map 里整张列表就变空，
+  /// 故仅在确实含 `%` 时尝试解码，失败则原样返回。
+  static String _decodeFileName(String name) {
+    if (!name.contains('%')) return name;
+    try {
+      return Uri.decodeComponent(name);
+    } catch (_) {
+      return name;
     }
   }
 
@@ -230,13 +252,13 @@ class NasMetadataSyncService {
         }
       }
 
-      // 创建目录（递归创建父目录）
+      // 创建目录（仅一级：父目录须已存在，不存在时由下方日志暴露）
       final parentPath =
           _metadataRootPath.substring(0, _metadataRootPath.lastIndexOf('/'));
       final dirName =
           _metadataRootPath.substring(_metadataRootPath.lastIndexOf('/') + 1);
 
-      await _dio.get<dynamic>(
+      final createResponse = await _dio.get<dynamic>(
         url,
         queryParameters: {
           'api': 'SYNO.FileStation.CreateFolder',
@@ -248,7 +270,18 @@ class NasMetadataSyncService {
         },
       );
 
-      AppLogger.debug('NAS 元数据目录创建成功', data: {'path': _metadataRootPath});
+      // 必须校验响应：创建失败（如 /appdata/EmbTok 父目录不存在）时
+      // 后续上传必然失败，此前无条件打印“创建成功”会把排障线索掩盖掉。
+      final createData = createResponse.data;
+      if (createData is Map && createData['success'] == true) {
+        AppLogger.debug('NAS 元数据目录创建成功', data: {'path': _metadataRootPath});
+      } else {
+        AppLogger.warn('NAS 元数据目录创建失败', data: {
+          'path': _metadataRootPath,
+          'parent': parentPath,
+          'response': createData,
+        });
+      }
     } catch (e) {
       AppLogger.warn('NAS 元数据目录创建失败',
           data: {'path': _metadataRootPath, 'error': e.toString()});
@@ -302,6 +335,11 @@ class NasMetadataSyncService {
         }
       }
 
+      // 与 uploadMetadata 对齐：失败留日志，否则收藏同步失败无从排查
+      AppLogger.warn('NAS 歌手收藏上传失败', data: {
+        'count': favorites.length,
+        'response': response.data,
+      });
       return false;
     } catch (e) {
       AppLogger.warn('NAS 歌手收藏上传失败', data: {'error': e.toString()});
@@ -377,7 +415,7 @@ class NasMetadataSyncService {
       }
 
       // 创建目录
-      await _dio.get<dynamic>(
+      final createResponse = await _dio.get<dynamic>(
         url,
         queryParameters: {
           'api': 'SYNO.FileStation.CreateFolder',
@@ -389,7 +427,17 @@ class NasMetadataSyncService {
         },
       );
 
-      AppLogger.debug('NAS 收藏目录创建成功', data: {'path': favoritesPath});
+      // 同 _ensureDirectoryExists：创建失败必须如实告警，否则后续上传
+      // 只看到一句“失败”而无从判断目录问题。
+      final createData = createResponse.data;
+      if (createData is Map && createData['success'] == true) {
+        AppLogger.debug('NAS 收藏目录创建成功', data: {'path': favoritesPath});
+      } else {
+        AppLogger.warn('NAS 收藏目录创建失败', data: {
+          'path': favoritesPath,
+          'response': createData,
+        });
+      }
     } catch (e) {
       AppLogger.warn('NAS 收藏目录创建失败',
           data: {'path': '/appdata/EmbTok/favorites', 'error': e.toString()});
