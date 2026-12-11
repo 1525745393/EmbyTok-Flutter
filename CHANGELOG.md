@@ -1,3 +1,11 @@
+## [2.411.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.19...v2.411.20) (2026-12-11)
+
+
+### Bug Fixes
+
+* 文件夹浏览加载加序号守卫防旧响应覆盖，歌单重排键去下标保持稳定 ([4ed54df](https://github.com/1525745393/EmbyTok-Flutter/commit/4ed54df67e03777119920cec384b42ba2b2fed72))
+* 通知栏按钮按媒体会话归属分发，修复音乐暂停后视频暂停键失效 ([ea53a49](https://github.com/1525745393/EmbyTok-Flutter/commit/ea53a49c3e59046c4bc906a5cb7c4498b489272e))
+
 ## [2.411.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.18...v2.411.19) (2026-12-09)
 
 
