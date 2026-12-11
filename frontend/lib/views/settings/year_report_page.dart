@@ -14,9 +14,11 @@ class YearReportPage extends ConsumerWidget {
     final events = ref.watch(playEventsProvider);
     final now = DateTime.now();
     final yearStart = DateTime(now.year, 1, 1);
+    // 用 !isBefore 而非 isAfter：恰好落在 1 月 1 日 00:00:00.000 的记录
+    // 属于本年度，isAfter 会把这一边界记录漏掉。
     final yearEvents = events
-        .where((e) => DateTime.fromMillisecondsSinceEpoch(e.playedAtMs)
-            .isAfter(yearStart))
+        .where((e) => !DateTime.fromMillisecondsSinceEpoch(e.playedAtMs)
+            .isBefore(yearStart))
         .toList();
 
     final totalSecs =
