@@ -28,9 +28,20 @@ class EmbytokAudioHandler extends BaseAudioHandler with SeekHandler {
   EmbytokAudioHandler(this._ref);
   final Ref _ref;
 
-  /// 当前是否为群晖音乐播放场景（有音乐曲目在队列中）
-  bool get _isSynologyMusic =>
-      _ref.read(synologyPlaybackProvider).currentSong != null;
+  /// 音乐会话在 MediaSession 中的媒体项标识（与视频的 'current' 区分）
+  static const String kMusicMediaItemId = 'synology-music';
+
+  /// 通知栏/锁屏按钮是否应路由到音乐播放器。
+  ///
+  /// 以 MediaSession 当前媒体项归属为准（即最近一次开始播放的场景，
+  /// 与通知栏实际显示的内容一致），而不是「音乐队列里还留着 currentSong」：
+  /// 用户暂停音乐后去播放视频时，后者仍为 true，会把通知栏按钮错路由到
+  /// 已暂停的音乐，导致视频的暂停键看起来失效。
+  static bool routesToMusic(String? mediaItemId) =>
+      mediaItemId == kMusicMediaItemId;
+
+  /// 当前是否为群晖音乐播放场景（MediaSession 归音乐所有）
+  bool get _isSynologyMusic => routesToMusic(mediaItem.value?.id);
 
   /// 群晖音乐播放器 notifier（场景分发用）
   SynologyPlaybackNotifier get _synologyPlayback =>
@@ -217,7 +228,7 @@ class EmbytokAudioHandler extends BaseAudioHandler with SeekHandler {
     Duration? duration,
   }) {
     mediaItem.add(MediaItem(
-      id: 'synology-music',
+      id: kMusicMediaItemId,
       title: title,
       artist: artist,
       artUri: artUri != null ? Uri.tryParse(artUri) : null,
@@ -257,9 +268,12 @@ class EmbytokAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   /// 音乐停止/清除时移除通知栏媒体控制
+  ///
+  /// 仍写入音乐归属的媒体项（空 controls + idle），使停止后按钮分发
+  /// 继续落在音乐侧而不是回落到视频侧。
   void clearMusicSession() {
     mediaItem.add(const MediaItem(
-      id: 'synology-music',
+      id: kMusicMediaItemId,
       title: '群晖音乐',
       artist: '已停止播放',
       duration: Duration.zero,
