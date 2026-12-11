@@ -1,3 +1,10 @@
+## [2.411.21](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.20...v2.411.21) (2026-12-11)
+
+
+### Bug Fixes
+
+* 年度报告年份起点边界改用 !isBefore，避免漏计 1 月 1 日零点整记录 ([7e2b130](https://github.com/1525745393/EmbyTok-Flutter/commit/7e2b130a4f0c4a04c7f053dab08b135bc76760f1))
+
 ## [2.411.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.19...v2.411.20) (2026-12-11)
 
 
