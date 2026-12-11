@@ -1,3 +1,10 @@
+## [2.411.22](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.21...v2.411.22) (2026-12-11)
+
+
+### Bug Fixes
+
+* NAS 元数据文件名解析兼容中文歌手名与名内 .json，目录创建校验响应 ([f782fae](https://github.com/1525745393/EmbyTok-Flutter/commit/f782faec40fc6ea4bb9975f9eaf21bf482df961d))
+
 ## [2.411.21](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.20...v2.411.21) (2026-12-11)
 
 
