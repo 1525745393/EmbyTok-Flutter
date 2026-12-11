@@ -77,7 +77,10 @@ class PlaylistDetailView extends ConsumerWidget {
               children: [
                 for (int i = 0; i < pl.songs.length; i++)
                   Column(
-                    key: ValueKey('${pl.id}_${pl.songs[i].id}_$i'),
+                    // 键只用「歌单 + 歌曲」稳定组合，不含下标：
+                    // 带下标会让重排后每个条目都变成新 key，拖拽落位动画
+                    // 与条目状态无法跟随移动。歌单内按 songId 去重，键必唯一。
+                    key: ValueKey('${pl.id}_${pl.songs[i].id}'),
                     children: [
                       ListTile(
                         title: Text(pl.songs[i].title,

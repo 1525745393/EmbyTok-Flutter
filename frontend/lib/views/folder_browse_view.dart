@@ -30,6 +30,10 @@ class _FolderBrowseViewState extends ConsumerState<FolderBrowseView> {
   bool _isLoading = true;
   String? _error;
 
+  /// 加载序号：快速连点进入子目录/返回上级时，只采纳最后一次请求的结果，
+  /// 避免先发后到的旧响应覆盖当前目录内容（面包屑与列表不一致）。
+  int _loadSeq = 0;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +55,7 @@ class _FolderBrowseViewState extends ConsumerState<FolderBrowseView> {
       _folderStack.isEmpty ? '根目录' : _folderStack.last.name;
 
   Future<void> _loadFolder() async {
+    final seq = ++_loadSeq;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -58,13 +63,13 @@ class _FolderBrowseViewState extends ConsumerState<FolderBrowseView> {
     try {
       final api = ref.read(synologyAuthProvider.notifier).api;
       final items = await api.getFolders(folderId: _currentFolderId);
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _items = items;
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
