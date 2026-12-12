@@ -175,7 +175,12 @@ class ArtistMetadata {
   bool get hasImage => imageUrl != null && imageUrl!.isNotEmpty;
 
   /// 是否有简介
-  bool get hasBio => bioSummary != null && bioSummary!.isNotEmpty;
+  ///
+  /// 摘要与全文任一存在即算有：用户可能在编辑器里只填了全文，
+  /// 若只认摘要，详情页会连简介区块都不显示。
+  bool get hasBio =>
+      (bioSummary != null && bioSummary!.isNotEmpty) ||
+      (bioContent != null && bioContent!.isNotEmpty);
 
   /// 是否有风格标签
   bool get hasTags => tags.isNotEmpty;
@@ -286,6 +291,17 @@ class ArtistMetadata {
   /// 手动修正（用户在编辑器保存的头像/简介）不受 TTL 约束，只有用户主动
   /// 「重置」才会丢弃，否则 30 天后会被自动源静默覆盖（用户可见的数据丢失）。
   bool get isCacheReusable => isManualOverride || !isExpired();
+
+  /// 详情页展示用的正文：优先全文，缺失时回退摘要
+  ///
+  /// 各数据源的 `bioContent` 不一定是 HTML（Last.fm / Deezer / Wikipedia 都是
+  /// 纯文本），因此渲染侧不能只认 HTML 才用全文，否则 Wikipedia 的长简介
+  /// 只剩 200 字摘要，「展开全文」点了没有变化。
+  String get displayBio {
+    final content = bioContent?.trim();
+    if (content != null && content.isNotEmpty) return content;
+    return bioSummary?.trim() ?? '';
+  }
 
   /// 判断是否为"无数据"标记
   bool get isEmpty =>

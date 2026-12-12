@@ -121,9 +121,20 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     _loadFavoriteStatus();
   }
 
-  /// 加载收藏状态
-
-  /// 保存收藏状态
+  @override
+  void didUpdateWidget(covariant ArtistDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 同一 State 被复用（路由替换 / 外部换了歌手）时同步歌手名与收藏态，
+    // 否则页面会继续显示上一个歌手的数据。
+    final newName = widget.artist?.name ?? widget.artistName ?? '';
+    if (newName != _artistName) {
+      setState(() {
+        _artistName = newName;
+        _bioExpanded = false;
+      });
+      _loadFavoriteStatus();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -170,74 +181,33 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
   ///
   /// 平板横屏模式下，屏幕宽度大于 600 且宽度大于高度。
   /// 此时使用两栏布局，充分利用宽屏空间。
+  bool _isTabletLandscape(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    return size.width > _kTabletLandscapeWidthThreshold &&
+        size.width > size.height;
+  }
 
-  /// 构建页面主体内容
-
-  /// 构建平板横屏模式内容（V1.2）
+  /// 下拉刷新：失效三个数据源并等待其重新加载完成
   ///
-  /// 两栏布局：左侧专辑列表，右侧歌曲列表。
-  /// 头部、简介、相似歌手在顶部全宽显示。
-
-  /// 构建可折叠头部（SliverAppBar）
-  ///
-  /// [expandedHeight] 展开高度，默认 280，平板横屏模式下使用 220。
-
-  /// 构建竖屏模式头部（V1.2）
-  ///
-  /// 头像在上，歌手名称和标签在下，垂直排列。
-
-  /// 构建横屏模式头部（V1.2）
-  ///
-  /// 头像在左，歌手名称和标签在右，水平排列。
-  /// 充分利用宽屏空间，减少垂直高度。
-
-  /// 构建风格标签和听众数（V1.2）
-  ///
-  /// [align] 对齐方式，默认居中。
-
-  /// 构建操作按钮行
-
-  /// 构建歌手简介模块
-
-  /// 显示同名歌手选择界面（V1.2）
-  ///
-  /// 当用户点击"切换歌手"按钮时，弹出搜索结果列表，
-  /// 让用户选择正确的歌手。选择后跳转到对应歌手详情页。
-
-  /// 显示歌手元数据编辑界面（V1.2）
-  ///
-  /// 当用户点击"编辑"按钮时，弹出编辑界面，
-  /// 允许用户手动修改歌手头像和简介。
-
-  /// 构建相似歌手部分（V1.1）
-  ///
-  /// 横向滚动列表，显示相似歌手头像和名称，点击跳转到对应歌手详情页。
-
-  /// 构建专辑列表部分
-
-  /// 构建专辑卡片
-
-  /// 构建专辑占位图
-
-  /// 构建歌曲列表部分
-
-  /// 构建歌曲列表项
-
-  /// 歌曲长按操作菜单
-
-  /// 构建错误状态
-
-  /// 播放全部歌曲
-
-  /// 播放单首歌曲
-
-  /// 显示所有专辑列表对话框
-
-  /// 显示专辑详情对话框
-
-  /// 构建专辑歌曲列表
-
-  /// 格式化时长
+  /// 必须 await，否则 `RefreshIndicator` 拿到立即完成的 Future 会瞬间收起
+  /// 指示器，用户以为刷新没生效。单个数据源失败由各区块自行渲染错误态，
+  /// 这里不向上抛，避免刷新手势报错。
+  Future<void> _refreshAll() async {
+    ref.invalidate(artistMetadataProvider(_artistName));
+    ref.invalidate(artistSongsProvider(_artistName));
+    ref.invalidate(artistAlbumsProvider(_artistName));
+    await Future.wait([
+      ref
+          .read(artistMetadataProvider(_artistName).future)
+          .catchError((Object _) => ArtistMetadata.empty(_artistName)),
+      ref
+          .read(artistSongsProvider(_artistName).future)
+          .catchError((Object _) => <AudioSong>[]),
+      ref
+          .read(artistAlbumsProvider(_artistName).future)
+          .catchError((Object _) => <AudioAlbum>[]),
+    ]);
+  }
 
   // === 合并自 artist_builders.dart ===
   Widget _buildContent(
@@ -259,11 +229,7 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     }
 
     return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(artistMetadataProvider(_artistName));
-        ref.invalidate(artistSongsProvider(_artistName));
-        ref.invalidate(artistAlbumsProvider(_artistName));
-      },
+      onRefresh: _refreshAll,
       child: CustomScrollView(
         slivers: [
           // 可折叠头部区域
@@ -312,11 +278,7 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     AsyncValue<List<AudioAlbum>> albumsAsync,
   ) {
     return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(artistMetadataProvider(_artistName));
-        ref.invalidate(artistSongsProvider(_artistName));
-        ref.invalidate(artistAlbumsProvider(_artistName));
-      },
+      onRefresh: _refreshAll,
       child: CustomScrollView(
         slivers: [
           // 可折叠头部区域（横屏模式下高度更小）
@@ -656,7 +618,7 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     ColorScheme scheme,
     ArtistMetadata metadata,
   ) {
-    final bioContent = metadata.bioContent ?? metadata.bioSummary ?? '';
+    final bioContent = metadata.displayBio;
     final hasHtml = bioContent.contains('<') && bioContent.contains('>');
 
     return Padding(
@@ -673,7 +635,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
             ),
           ),
           const SizedBox(height: 8),
-          // 简介内容（支持 HTML 富文本渲染）
+          // 简介内容（支持 HTML 富文本渲染；纯文本源同样展示全文，
+          // 否则 Wikipedia 这类纯文本长简介只剩 200 字摘要、展开无变化）
           if (hasHtml)
             HtmlText(
               bioContent,
@@ -688,7 +651,7 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
             )
           else
             Text(
-              metadata.bioSummary ?? '',
+              bioContent,
               maxLines: _bioExpanded ? null : 3,
               overflow:
                   _bioExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
@@ -801,12 +764,6 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     }
   }
 
-  bool _isTabletLandscape(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    return size.width > _kTabletLandscapeWidthThreshold &&
-        size.width > size.height;
-  }
-
   Future<void> _showArtistPicker(BuildContext context) async {
     final service = ref.read(artistMetadataServiceProvider);
     final lastFmService = service.lastFmService;
@@ -848,11 +805,9 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     );
 
     if (updated != null && context.mounted) {
-      // 刷新页面，显示更新后的元数据
-      setState(() {
-        // 触发 provider 重新加载
-        ref.invalidate(artistMetadataProvider(_artistName));
-      });
+      // 触发 provider 重新加载；页面 build 里 watch 了该 provider，
+      // 失效后会自动重建，无需再包一层 setState。
+      ref.invalidate(artistMetadataProvider(_artistName));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('歌手信息已更新'),

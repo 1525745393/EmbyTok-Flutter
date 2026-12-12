@@ -176,6 +176,28 @@ void main() {
         );
         expect(metadata.hasBio, false);
       });
+
+      test('只有全文没有摘要时返回 true（手填全文场景）', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioContent: '只填了全文',
+          source: ArtistMetadataSource.manual,
+          isManualOverride: true,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.hasBio, true);
+        expect(metadata.displayBio, '只填了全文');
+      });
+
+      test('摘要是空串但全文有值时返回 true', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioSummary: '',
+          bioContent: '全文内容',
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.hasBio, true);
+      });
     });
 
     group('sourceDisplayName', () {
@@ -339,6 +361,49 @@ void main() {
           cachedAt: DateTime.now().subtract(const Duration(days: 30)),
         );
         expect(metadata.isCacheReusable, true);
+      });
+    });
+
+    group('displayBio', () {
+      test('有全文时用全文（纯文本源也要用全文）', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioSummary: '200 字摘要…',
+          bioContent: '这是一段更长的纯文本简介，来自 Wikipedia 的 extract 字段。',
+          source: ArtistMetadataSource.wikipedia,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.displayBio, contains('Wikipedia'));
+      });
+
+      test('没有全文时回退摘要', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioSummary: '只有摘要',
+          source: ArtistMetadataSource.lastFm,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.displayBio, '只有摘要');
+      });
+
+      test('全文为空白串时回退摘要', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioSummary: '只有摘要',
+          bioContent: '   ',
+          source: ArtistMetadataSource.lastFm,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.displayBio, '只有摘要');
+      });
+
+      test('两者都没有时返回空串', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          source: ArtistMetadataSource.none,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.displayBio, '');
       });
     });
 
