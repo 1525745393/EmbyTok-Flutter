@@ -1,3 +1,11 @@
+## [2.411.24](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.23...v2.411.24) (2026-12-12)
+
+
+### Bug Fixes
+
+* 元数据编辑器无改动保存不再冻结自动数据 ([552e64f](https://github.com/1525745393/EmbyTok-Flutter/commit/552e64fb82ca6c9086614c6ff3b764e4dc30071d))
+* 歌手详情页丢失简介全文，下拉刷新空转 ([07e4999](https://github.com/1525745393/EmbyTok-Flutter/commit/07e499953035889b9bbf51ad185f229e4716d8c1))
+
 ## [2.411.23](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.22...v2.411.23) (2026-12-12)
 
 
