@@ -79,21 +79,29 @@ class _ArtistMetadataEditorState extends ConsumerState<ArtistMetadataEditor> {
 
   /// 保存元数据
   Future<void> _save() async {
+    final imageUrl = _imageUrlController.text.trim();
+    final bioSummary = _bioSummaryController.text.trim();
+    final bioContent = _bioContentController.text.trim();
+
+    // 与当前数据一致时直接关闭：保存会把结果标记为手动修正（永不过期），
+    // 无改动也写一次等于把自动数据冻结，之后再也刷不到新头像/简介。
+    final unchanged = imageUrl == (widget.currentMetadata.imageUrl ?? '') &&
+        bioSummary == (widget.currentMetadata.bioSummary ?? '') &&
+        bioContent == (widget.currentMetadata.bioContent ?? '');
+    if (unchanged) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
       final service = ref.read(artistMetadataServiceProvider);
       final updated = await service.updateArtistMetadata(
         artistName: widget.artistName,
-        imageUrl: _imageUrlController.text.trim().isEmpty
-            ? null
-            : _imageUrlController.text.trim(),
-        bioSummary: _bioSummaryController.text.trim().isEmpty
-            ? null
-            : _bioSummaryController.text.trim(),
-        bioContent: _bioContentController.text.trim().isEmpty
-            ? null
-            : _bioContentController.text.trim(),
+        imageUrl: imageUrl.isEmpty ? null : imageUrl,
+        bioSummary: bioSummary.isEmpty ? null : bioSummary,
+        bioContent: bioContent.isEmpty ? null : bioContent,
       );
 
       if (mounted) {
