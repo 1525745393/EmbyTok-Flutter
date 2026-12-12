@@ -1,3 +1,11 @@
+## [2.411.23](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.22...v2.411.23) (2026-12-12)
+
+
+### Bug Fixes
+
+* 手动修正的歌手元数据不再被 TTL 过期后静默覆盖 ([f33bcb8](https://github.com/1525745393/EmbyTok-Flutter/commit/f33bcb81abd72038572888c9542010ec54b98f1f))
+* 歌手元数据负缓存不再把网络失败与限流当无记录 ([8f4a324](https://github.com/1525745393/EmbyTok-Flutter/commit/8f4a3242ac91f59bbdb2dcf72371454e83a02193))
+
 ## [2.411.22](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.21...v2.411.22) (2026-12-11)
 
 
