@@ -60,15 +60,20 @@ class LastFmService {
   static const _timeout = Duration(seconds: 6);
   static const _base = 'https://ws.audioscrobbler.com/2.0/';
 
+  /// Last.fm 限流错误码（error=29「Rate limit exceeded」，HTTP 仍返回 200）
+  static const _rateLimitErrorCode = 29;
+
   /// 获取歌手头像与简介（Last.fm artist.getinfo）
   ///
   /// 返回 null 表示歌手在 Last.fm 无记录或网络失败（调用方回退其他来源）。
+  ///
+  /// 负缓存只记录「明确无记录」；网络异常与限流（429）不写缓存，
+  /// 否则免费 Key 5 req/s 的瞬时超限会让该歌手整个会话都缺头像/简介。
   Future<LastFmArtistInfo?> fetchArtistInfo(String artistName) async {
     final key = artistName.trim();
     if (key.isEmpty) return null;
     if (_artistCache.containsKey(key)) return _artistCache[key];
 
-    LastFmArtistInfo? info;
     try {
       final uri = Uri.parse(_base).replace(queryParameters: {
         'method': 'artist.getinfo',
@@ -78,11 +83,26 @@ class LastFmService {
         'autocorrect': '1',
       });
       final resp = await _client.get(uri).timeout(_timeout);
-      if (resp.statusCode != 200) return _artistCache[key] = null;
+      if (resp.statusCode != 200) {
+        // 429 限流 / 5xx 服务端错误：属可重试失败，不写负缓存
+        AppLogger.warn('Last.fm 歌手信息请求失败', data: {
+          'artist': key,
+          'status': resp.statusCode,
+        });
+        return null;
+      }
       final json =
           jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       // Last.fm 错误响应也是 HTTP 200，需检查 error 字段
-      if (json['error'] != null) return _artistCache[key] = null;
+      final errorCode = json['error'];
+      if (errorCode != null) {
+        // 29 = 限流，可重试；其余（如 6 = 查无此歌手）才是明确无记录
+        if (errorCode == _rateLimitErrorCode) {
+          AppLogger.warn('Last.fm 限流，本次歌手信息跳过', data: {'artist': key});
+          return null;
+        }
+        return _artistCache[key] = null;
+      }
       final artist = json['artist'] as Map<String, dynamic>?;
       if (artist == null) return _artistCache[key] = null;
 
@@ -141,17 +161,19 @@ class LastFmService {
           (imageUrl == null || imageUrl.isEmpty)) {
         return _artistCache[key] = null;
       }
-      info = LastFmArtistInfo(
+      final parsed = LastFmArtistInfo(
         bio: (bio == null || bio.isEmpty) ? null : bio,
         imageUrl: imageUrl,
         similarArtists: similarArtists,
       );
+      _artistCache[key] = parsed;
+      return parsed;
     } catch (e) {
+      // 超时 / 连接失败 / 解析异常：可重试，不写负缓存
       AppLogger.warn('Last.fm 获取歌手信息失败',
           data: {'artist': key, 'error': e.toString()});
+      return null;
     }
-    _artistCache[key] = info;
-    return info;
   }
 
   /// 获取专辑封面（Last.fm album.getinfo）
@@ -175,10 +197,23 @@ class LastFmService {
         'autocorrect': '1',
       });
       final resp = await _client.get(uri).timeout(_timeout);
-      if (resp.statusCode != 200) return _albumCache[key] = null;
+      if (resp.statusCode != 200) {
+        // 429 限流 / 5xx 服务端错误：属可重试失败，不写负缓存
+        AppLogger.warn('Last.fm 专辑封面请求失败', data: {
+          'album': key,
+          'status': resp.statusCode,
+        });
+        return null;
+      }
       final json =
           jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      if (json['error'] != null) return _albumCache[key] = null;
+      if (json['error'] != null) {
+        if (json['error'] == _rateLimitErrorCode) {
+          AppLogger.warn('Last.fm 限流，本次专辑封面跳过', data: {'album': key});
+          return null;
+        }
+        return _albumCache[key] = null;
+      }
       final albumJson = json['album'] as Map<String, dynamic>?;
       final images = albumJson?['image'] as List<dynamic>? ?? const [];
       for (final img in images.reversed) {
@@ -189,12 +224,14 @@ class LastFmService {
           break;
         }
       }
+      _albumCache[key] = imageUrl;
+      return imageUrl;
     } catch (e) {
+      // 超时 / 连接失败 / 解析异常：可重试，不写负缓存
       AppLogger.warn('Last.fm 获取专辑封面失败',
           data: {'album': key, 'error': e.toString()});
+      return null;
     }
-    _albumCache[key] = imageUrl;
-    return imageUrl;
   }
 
   /// 移除 Last.fm 简介中的 HTML 标签（<a href>、<br> 等）

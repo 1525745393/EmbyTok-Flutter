@@ -185,5 +185,84 @@ void main() {
       expect(await service.fetchArtistInfo('  '), isNull);
       expect(requested, 0);
     });
+
+    test('HTTP 500 失败不写负缓存：第二次查询会重试', () async {
+      var requested = 0;
+      final client = MockClient((request) async {
+        requested++;
+        if (requested == 1) return http.Response('', 500);
+        return artistOkResponse(summary: '王菲，中国女歌手。');
+      });
+      final service = LastFmService(apiKey: apiKey, client: client);
+
+      expect(await service.fetchArtistInfo('王菲'), isNull);
+      final retried = await service.fetchArtistInfo('王菲');
+
+      expect(requested, 2, reason: '网络失败不应被缓存为「无记录」');
+      expect(retried, isNotNull);
+      expect(retried!.bio, contains('王菲'));
+    });
+
+    test('限流 error=29（HTTP 200）不写负缓存', () async {
+      var requested = 0;
+      final client = MockClient((request) async {
+        requested++;
+        if (requested == 1) {
+          return http.Response(
+            jsonEncode({'error': 29, 'message': 'Rate limit exceeded'}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return artistOkResponse(summary: '王菲，中国女歌手。');
+      });
+      final service = LastFmService(apiKey: apiKey, client: client);
+
+      expect(await service.fetchArtistInfo('王菲'), isNull);
+      expect(await service.fetchArtistInfo('王菲'), isNotNull);
+      expect(requested, 2, reason: '限流属可重试失败，不应写负缓存');
+    });
+
+    test('明确无记录（error=6）仍写负缓存以避免重复请求', () async {
+      var requested = 0;
+      final client = MockClient((request) async {
+        requested++;
+        return http.Response(
+          jsonEncode({'error': 6, 'message': 'not found'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final service = LastFmService(apiKey: apiKey, client: client);
+
+      expect(await service.fetchArtistInfo('不存在歌手XYZ'), isNull);
+      expect(await service.fetchArtistInfo('不存在歌手XYZ'), isNull);
+      expect(requested, 1);
+    });
+
+    test('专辑封面 HTTP 500 不写负缓存：第二次查询会重试', () async {
+      var requested = 0;
+      final client = MockClient((request) async {
+        requested++;
+        if (requested == 1) return http.Response('', 503);
+        return http.Response(
+          jsonEncode({
+            'album': {
+              'image': [
+                {'#text': 'https://lastfm.example/album_300.png'}
+              ],
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final service = LastFmService(apiKey: apiKey, client: client);
+
+      expect(await service.fetchAlbumCover(artist: 'A', album: 'B'), isNull);
+      expect(await service.fetchAlbumCover(artist: 'A', album: 'B'),
+          'https://lastfm.example/album_300.png');
+      expect(requested, 2);
+    });
   });
 }

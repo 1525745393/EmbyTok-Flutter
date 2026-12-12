@@ -91,12 +91,14 @@ class DeezerService {
   /// 获取歌手信息（先搜索，再获取详情）
   ///
   /// 返回 null 表示歌手在 Deezer 无记录或网络失败。
+  ///
+  /// 负缓存只记录「明确无记录」；网络异常与非 200（限流/服务端错误）不写缓存，
+  /// 否则一次超时会让该歌手整个会话都缺头像/简介。
   Future<DeezerArtistInfo?> fetchArtistInfo(String artistName) async {
     final key = artistName.trim();
     if (key.isEmpty) return null;
     if (_artistCache.containsKey(key)) return _artistCache[key];
 
-    DeezerArtistInfo? info;
     try {
       // 1. 搜索歌手
       final searchResult = await _searchArtist(key);
@@ -114,14 +116,15 @@ class DeezerService {
       }
 
       // 3. 获取歌手详情
-      info = await _getArtistDetail(artistId.toString());
+      final info = await _getArtistDetail(artistId.toString());
+      _artistCache[key] = info;
+      return info;
     } catch (e) {
+      // 超时 / 连接失败 / 非 200：可重试，不写负缓存
       AppLogger.warn('Deezer 获取歌手信息失败',
           data: {'artist': key, 'error': e.toString()});
+      return null;
     }
-
-    _artistCache[key] = info;
-    return info;
   }
 
   /// 搜索歌手（返回多个匹配结果，用于同名歌手选择）
@@ -165,6 +168,8 @@ class DeezerService {
   }
 
   /// 搜索歌手
+  ///
+  /// 非 200 抛异常（由调用方按可重试失败处理），200 但无数据返回空列表。
   Future<List<Map<String, dynamic>>> _searchArtist(
     String artistName, {
     int limit = 10,
@@ -175,10 +180,17 @@ class DeezerService {
     final request = await _client.getUrl(url).timeout(_timeout);
     final response = await request.close().timeout(_timeout);
 
-    if (response.statusCode != 200) return [];
+    if (response.statusCode != 200) {
+      // 未读完 body 时直接抛，连接由 _drainResponse 释放
+      await _drainResponse(response);
+      throw HttpException('Deezer 搜索返回 ${response.statusCode}', uri: url);
+    }
 
     final responseBody = await response.transform(utf8.decoder).join();
     final json = jsonDecode(responseBody) as Map<String, dynamic>;
+
+    // Deezer 错误响应也是 HTTP 200
+    if (json['error'] != null) return const [];
 
     final data = json['data'] as List<dynamic>?;
     if (data == null || data.isEmpty) return [];
@@ -187,13 +199,19 @@ class DeezerService {
   }
 
   /// 获取歌手详情
+  ///
+  /// 非 200 抛异常（由调用方按可重试失败处理），200 但带 error 字段返回 null
+  ///（属明确无记录，可负缓存）。
   Future<DeezerArtistInfo?> _getArtistDetail(String artistId) async {
     final url = Uri.parse('$_base/artist/$artistId');
 
     final request = await _client.getUrl(url).timeout(_timeout);
     final response = await request.close().timeout(_timeout);
 
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) {
+      await _drainResponse(response);
+      throw HttpException('Deezer 详情返回 ${response.statusCode}', uri: url);
+    }
 
     final responseBody = await response.transform(utf8.decoder).join();
     final json = jsonDecode(responseBody) as Map<String, dynamic>;
@@ -202,6 +220,15 @@ class DeezerService {
     if (json['error'] != null) return null;
 
     return DeezerArtistInfo.fromJson(json);
+  }
+
+  /// 丢弃响应体，避免连接挂着不释放
+  Future<void> _drainResponse(HttpClientResponse response) async {
+    try {
+      await response.drain<void>();
+    } catch (_) {
+      // 连接已断时忽略
+    }
   }
 
   /// 释放资源

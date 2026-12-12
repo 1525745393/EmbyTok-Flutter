@@ -1,10 +1,156 @@
 /// Deezer 服务测试
 library;
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:embytok_flutter/services/deezer_service.dart';
 
+/// 按顺序返回预置状态码/响应体的假 HttpClient（只实现 getUrl + close）
+class _FakeHttpClient implements HttpClient {
+  _FakeHttpClient(this.replies);
+
+  /// (statusCode, body) 序列，超出长度时复用最后一项
+  final List<(int, String)> replies;
+  int calls = 0;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    final reply = replies[calls < replies.length ? calls : replies.length - 1];
+    calls++;
+    return _FakeRequest(reply.$1, reply.$2);
+  }
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeRequest implements HttpClientRequest {
+  _FakeRequest(this.statusCode, this.body);
+
+  final int statusCode;
+  final String body;
+
+  @override
+  Future<HttpClientResponse> close() async =>
+      _FakeResponse(statusCode, body);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
+  _FakeResponse(this.statusCode, this.body);
+
+  @override
+  final int statusCode;
+  final String body;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int>)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.value(utf8.encode(body)).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
 void main() {
+  group('DeezerService 负缓存', () {
+    test('搜索接口 500 不写负缓存：第二次查询会重试并成功', () async {
+      final client = _FakeHttpClient([
+        (500, ''),
+        (
+          200,
+          jsonEncode({
+            'data': [
+              {'id': 1, 'name': '王菲'}
+            ],
+          })
+        ),
+        (
+          200,
+          jsonEncode({
+            'id': 1,
+            'name': '王菲',
+            'picture_xl': 'https://deezer.example/wangfei.jpg',
+          })
+        ),
+      ]);
+      final service = DeezerService(client: client);
+
+      expect(await service.fetchArtistInfo('王菲'), isNull);
+
+      final retried = await service.fetchArtistInfo('王菲');
+      expect(client.calls, 3, reason: '失败不应被缓存为「无记录」');
+      expect(retried, isNotNull);
+      expect(retried!.bestImageUrl, 'https://deezer.example/wangfei.jpg');
+    });
+
+    test('搜索无结果属于明确无记录，写负缓存避免重复请求', () async {
+      final client = _FakeHttpClient([
+        (200, jsonEncode({'data': []})),
+      ]);
+      final service = DeezerService(client: client);
+
+      expect(await service.fetchArtistInfo('不存在歌手XYZ'), isNull);
+      expect(await service.fetchArtistInfo('不存在歌手XYZ'), isNull);
+      expect(client.calls, 1);
+    });
+
+    test('详情接口 429 不写负缓存', () async {
+      final client = _FakeHttpClient([
+        (
+          200,
+          jsonEncode({
+            'data': [
+              {'id': 7, 'name': '陈奕迅'}
+            ],
+          })
+        ),
+        (429, ''),
+        // 重试：搜索 + 详情各一次
+        (
+          200,
+          jsonEncode({
+            'data': [
+              {'id': 7, 'name': '陈奕迅'}
+            ],
+          })
+        ),
+        (
+          200,
+          jsonEncode({'id': 7, 'name': '陈奕迅', 'description': '香港歌手'})
+        ),
+      ]);
+      final service = DeezerService(client: client);
+
+      expect(await service.fetchArtistInfo('陈奕迅'), isNull);
+
+      final retried = await service.fetchArtistInfo('陈奕迅');
+      expect(retried, isNotNull);
+      expect(retried!.description, '香港歌手');
+    });
+  });
+
   group('DeezerArtistInfo', () {
     group('fromJson', () {
       test('正确解析完整 JSON', () {
