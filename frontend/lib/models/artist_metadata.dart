@@ -105,7 +105,10 @@ class ArtistMetadata {
     );
   }
 
-  /// 从 JSON 字符串反序列化；缓存内容非对象（空体/损坏）时返回空元数据
+  /// 从 JSON 字符串反序列化
+  ///
+  /// 解码结果不是 JSON 对象时返回空元数据；内容非法（非 JSON 文本）会抛
+  /// [FormatException]，由调用方（如 `_loadFromPrefs`）兜底为「无缓存」。
   factory ArtistMetadata.fromJsonString(String jsonString) {
     final decoded = jsonDecode(jsonString);
     if (decoded is! Map<String, dynamic>) {
@@ -277,6 +280,12 @@ class ArtistMetadata {
     final effectiveMaxAge = isEmpty ? emptyMaxAge : maxAge;
     return DateTime.now().difference(cachedAt) > effectiveMaxAge;
   }
+
+  /// 缓存条目是否可直接复用
+  ///
+  /// 手动修正（用户在编辑器保存的头像/简介）不受 TTL 约束，只有用户主动
+  /// 「重置」才会丢弃，否则 30 天后会被自动源静默覆盖（用户可见的数据丢失）。
+  bool get isCacheReusable => isManualOverride || !isExpired();
 
   /// 判断是否为"无数据"标记
   bool get isEmpty =>

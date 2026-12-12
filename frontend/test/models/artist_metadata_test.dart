@@ -296,6 +296,52 @@ void main() {
       });
     });
 
+    group('isCacheReusable', () {
+      test('自动源新缓存可复用', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          imageUrl: 'https://example.com/a.jpg',
+          source: ArtistMetadataSource.lastFm,
+          cachedAt: DateTime.now(),
+        );
+        expect(metadata.isCacheReusable, true);
+      });
+
+      test('自动源过期缓存不可复用', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          imageUrl: 'https://example.com/a.jpg',
+          source: ArtistMetadataSource.lastFm,
+          cachedAt: DateTime.now().subtract(const Duration(days: 31)),
+        );
+        expect(metadata.isExpired(), true);
+        expect(metadata.isCacheReusable, false);
+      });
+
+      test('手动修正超过 TTL 仍可复用（不被自动源覆盖）', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          imageUrl: 'https://example.com/manual.jpg',
+          source: ArtistMetadataSource.manual,
+          isManualOverride: true,
+          cachedAt: DateTime.now().subtract(const Duration(days: 400)),
+        );
+        expect(metadata.isExpired(), true);
+        expect(metadata.isCacheReusable, true);
+      });
+
+      test('手动修正的空数据也不因 7 天规则失效', () {
+        final metadata = ArtistMetadata(
+          name: '测试',
+          bioSummary: '手动填写的简介',
+          source: ArtistMetadataSource.manual,
+          isManualOverride: true,
+          cachedAt: DateTime.now().subtract(const Duration(days: 30)),
+        );
+        expect(metadata.isCacheReusable, true);
+      });
+    });
+
     group('copyWith', () {
       test('正确复制并修改字段', () {
         final original = ArtistMetadata(

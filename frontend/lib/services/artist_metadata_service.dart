@@ -117,9 +117,11 @@ class ArtistMetadataService {
     }
 
     // 1. 检查 L1 内存缓存（非强制刷新时）
+    // 手动修正的元数据不过期（见 ArtistMetadata.isCacheReusable），
+    // 否则用户改完 30 天后会被自动源静默覆盖。
     if (!forceRefresh) {
       final cached = _getFromMemory(key);
-      if (cached != null && !cached.isExpired()) {
+      if (cached != null && cached.isCacheReusable) {
         AppLogger.debug('歌手元数据 L1 缓存命中', data: {'artist': key});
         return cached;
       }
@@ -128,7 +130,7 @@ class ArtistMetadataService {
     // 2. 检查 L2 本地缓存（非强制刷新时）
     if (!forceRefresh) {
       final cached = await _loadFromPrefs(key);
-      if (cached != null && !cached.isExpired()) {
+      if (cached != null && cached.isCacheReusable) {
         AppLogger.debug('歌手元数据 L2 缓存命中', data: {'artist': key});
         _saveToMemory(key, cached);
         return cached;
@@ -142,7 +144,7 @@ class ArtistMetadataService {
           key,
           api: _synologyApi!,
         );
-        if (nasCached != null && !nasCached.isExpired()) {
+        if (nasCached != null && nasCached.isCacheReusable) {
           AppLogger.debug('歌手元数据 L3 NAS 缓存命中', data: {'artist': key});
           _saveToMemory(key, nasCached);
           await _saveToPrefs(key, nasCached);
@@ -204,8 +206,8 @@ class ArtistMetadataService {
         // 检查本地是否已有缓存
         final localCached =
             _getFromMemory(artistName) ?? await _loadFromPrefs(artistName);
-        if (localCached != null && !localCached.isExpired()) {
-          continue; // 本地已有且未过期，跳过
+        if (localCached != null && localCached.isCacheReusable) {
+          continue; // 本地已有可复用缓存（手动修正不过期），跳过
         }
 
         // 从 NAS 下载
