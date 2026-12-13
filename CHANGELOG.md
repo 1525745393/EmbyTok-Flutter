@@ -1,3 +1,10 @@
+## [2.411.25](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.24...v2.411.25) (2026-12-13)
+
+
+### Bug Fixes
+
+* 登出重登音乐库空白、Random100 空池误报、首页刷新漏刷歌单专辑 ([a8d2ee5](https://github.com/1525745393/EmbyTok-Flutter/commit/a8d2ee5757a7c3ada30f879171eff8915d015caf))
+
 ## [2.411.24](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.23...v2.411.24) (2026-12-12)
 
 
