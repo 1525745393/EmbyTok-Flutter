@@ -311,7 +311,12 @@ class SourceBadge extends StatelessWidget {
 // ============================
 
 /// 歌手搜索结果条目：头像 + 名字 + 简介 + 出处标签
-class ArtistSearchTile extends ConsumerWidget {
+///
+/// 聚合信息 Future 必须缓存在 State 里：`artistInfoCacheProvider.get()` 是
+/// async 函数，每次调用都返回**新的** Future 实例；若在 build 里现取现用，
+/// 父级任何一次重建都会让 FutureBuilder 退回 waiting 状态，简介与出处标签
+/// 跟着闪没再闪回（与 [ArtistAvatar] 同因，故采用同一缓存模式）。
+class ArtistSearchTile extends ConsumerStatefulWidget {
   const ArtistSearchTile({
     super.key,
     required this.artist,
@@ -328,12 +333,34 @@ class ArtistSearchTile extends ConsumerWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ArtistSearchTile> createState() => _ArtistSearchTileState();
+}
+
+class _ArtistSearchTileState extends ConsumerState<ArtistSearchTile> {
+  late Future<ArtistInfoResult> _infoFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _infoFuture = ref.read(artistInfoCacheProvider).get(widget.artist.name);
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtistSearchTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 列表复用同一个 element 换歌手时重取，避免显示上一个歌手的简介
+    if (oldWidget.artist.name != widget.artist.name) {
+      _infoFuture = ref.read(artistInfoCacheProvider).get(widget.artist.name);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final infoFuture = ref.read(artistInfoCacheProvider).get(artist.name);
+    final hitSource = widget.hitSource;
 
     return FutureBuilder<ArtistInfoResult>(
-      future: infoFuture,
+      future: _infoFuture,
       builder: (context, snapshot) {
         final info = snapshot.data;
         final bio = info?.bio;
@@ -344,12 +371,13 @@ class ArtistSearchTile extends ConsumerWidget {
             bioSource != ArtistInfoSource.none ? bioSource : imageSource;
         return InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: widget.onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingSm),
+            padding: const EdgeInsets.symmetric(
+                horizontal: kSpacingLg, vertical: kSpacingSm),
             child: Row(
               children: [
-                ArtistAvatar(artistName: artist.name, size: 48),
+                ArtistAvatar(artistName: widget.artist.name, size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -359,7 +387,7 @@ class ArtistSearchTile extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              artist.name,
+                              widget.artist.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

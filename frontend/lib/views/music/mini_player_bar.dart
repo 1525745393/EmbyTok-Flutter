@@ -170,8 +170,12 @@ class MiniPlayerBar extends ConsumerWidget {
                       icon: const Icon(Icons.skip_previous, size: kMiniPlayerSkipIconSize),
                       color: scheme.onSurface,
                       tooltip: '上一首',
-                      onPressed:
-                          state.currentIndex > 0 ? notifier.previous : null,
+                      // 随机模式下 previous() 是「跳另一首随机曲」，与当前下标无关，
+                      // 队列首曲时同样可用；列表/单曲循环模式才按「有无上一首」禁用
+                      onPressed: state.mode == SynologyPlaybackMode.shuffle ||
+                              state.currentIndex > 0
+                          ? notifier.previous
+                          : null,
                     ),
                     _compactButton(
                       scheme: scheme,

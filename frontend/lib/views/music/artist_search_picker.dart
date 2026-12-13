@@ -82,6 +82,12 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
   /// 错误信息
   String? _error;
 
+  /// 本次搜索是否有数据源请求失败（网络/限流等）
+  ///
+  /// 与「确实搜不到」区分：两个源都挂了时结果同样为空，但提示必须是
+  /// 「搜索失败」而不是「未找到匹配的歌手」，否则用户会以为这个歌手不存在。
+  bool _hadSourceError = false;
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +99,7 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _hadSourceError = false;
     });
 
     final results = <ArtistSearchResult>[];
@@ -118,7 +125,7 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
       }
 
       if (results.isEmpty) {
-        _error = '未找到匹配的歌手';
+        _error = _hadSourceError ? '搜索失败，请检查网络后重试' : '未找到匹配的歌手';
       } else {
         _results = results;
       }
@@ -147,6 +154,9 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
               ))
           .toList();
     } catch (e) {
+      // 记录失败原因：Deezer 挂了要和「真的没这个歌手」区分开（见 _hadSourceError）
+      AppLogger.warn('Deezer 歌手搜索失败', data: {'err': e.toString()});
+      _hadSourceError = true;
       return [];
     }
   }
@@ -171,6 +181,7 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
       ];
     } catch (e) {
       AppLogger.warn('Last.fm 歌手搜索失败', data: {'err': e.toString()});
+      _hadSourceError = true;
       return [];
     }
   }
@@ -325,11 +336,17 @@ class _ArtistSearchPickerState extends ConsumerState<ArtistSearchPicker> {
           ),
           if (result.extraInfo != null) ...[
             const SizedBox(width: 8),
-            Text(
-              result.extraInfo!,
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
+            // 粉丝数等附加信息长度不定（如「1234567 粉丝」），必须可收缩，
+            // 否则窄屏下 subtitle 的 Row 直接溢出
+            Flexible(
+              child: Text(
+                result.extraInfo!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],

@@ -526,7 +526,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
               title: const Text('添加到歌单'),
               onTap: () {
                 Navigator.pop(ctx);
-                showAddToPlaylistSheet(context, ref, song);
+                showAddToPlaylistSheet(context, song);
               },
             ),
             ListTile(

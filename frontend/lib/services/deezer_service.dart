@@ -130,6 +130,11 @@ class DeezerService {
   /// 搜索歌手（返回多个匹配结果，用于同名歌手选择）
   ///
   /// 返回最多 [limit] 个搜索结果，每个结果包含歌手名和头像 URL。
+  ///
+  /// 200 但无数据 → 返回空列表；网络失败/超时/非 200 → **上抛异常**，
+  /// 由调用方区分「确实没这个歌手」和「请求失败」。早先这里兜底
+  /// `return []`，把断网伪装成「无搜索结果」，同名歌手选择器就会误报
+  /// 「未找到匹配的歌手」。
   Future<List<DeezerArtistInfo>> searchArtists(
     String query, {
     int limit = 10,
@@ -137,34 +142,28 @@ class DeezerService {
     final key = query.trim();
     if (key.isEmpty) return [];
 
-    try {
-      final searchResult = await _searchArtist(key, limit: limit);
-      if (searchResult.isEmpty) return [];
+    final searchResult = await _searchArtist(key, limit: limit);
+    if (searchResult.isEmpty) return [];
 
-      final results = <DeezerArtistInfo>[];
-      for (final item in searchResult.take(limit)) {
-        final name = item['name'] as String?;
-        if (name == null || name.isEmpty) continue;
+    final results = <DeezerArtistInfo>[];
+    for (final item in searchResult.take(limit)) {
+      final name = item['name'] as String?;
+      if (name == null || name.isEmpty) continue;
 
-        // 头像：Deezer API 直接返回 picture_xl/picture_big/picture_medium/picture_small 字段
-        // 取最大尺寸的头像
-        results.add(DeezerArtistInfo(
-          name: name,
-          pictureXl: item['picture_xl'] as String?,
-          pictureBig: item['picture_big'] as String?,
-          pictureMedium: item['picture_medium'] as String?,
-          pictureSmall: item['picture_small'] as String?,
-          nbFan: item['nb_fan'] as int?,
-          nbAlbum: item['nb_album'] as int?,
-        ));
-      }
-
-      return results;
-    } catch (e) {
-      AppLogger.warn('Deezer 搜索歌手失败',
-          data: {'query': key, 'error': e.toString()});
-      return [];
+      // 头像：Deezer API 直接返回 picture_xl/picture_big/picture_medium/picture_small 字段
+      // 取最大尺寸的头像
+      results.add(DeezerArtistInfo(
+        name: name,
+        pictureXl: item['picture_xl'] as String?,
+        pictureBig: item['picture_big'] as String?,
+        pictureMedium: item['picture_medium'] as String?,
+        pictureSmall: item['picture_small'] as String?,
+        nbFan: item['nb_fan'] as int?,
+        nbAlbum: item['nb_album'] as int?,
+      ));
     }
+
+    return results;
   }
 
   /// 搜索歌手

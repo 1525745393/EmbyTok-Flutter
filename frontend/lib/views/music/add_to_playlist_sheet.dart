@@ -9,8 +9,12 @@ import '../../models/audio_models.dart';
 import '../../providers/playlists_provider.dart';
 import '../../utils/constants.dart';
 
+/// 弹出「添加到歌单」底部弹层。
+///
+/// 不需要外部 `ref`：弹层内部是 `ConsumerWidget`，自己通过 `ref.watch/read`
+/// 取歌单数据（早先多传了一个没人用的 ref 参数）。
 Future<void> showAddToPlaylistSheet(
-    BuildContext context, WidgetRef ref, AudioSong song) async {
+    BuildContext context, AudioSong song) async {
   await showModalBottomSheet<void>(
     context: context,
     shape: const RoundedRectangleBorder(
