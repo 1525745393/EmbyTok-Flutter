@@ -67,7 +67,13 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
   /// P3 修复（审查报告未闭合候选）：记录执行初始化的账号指纹（serverUrl|account）。
   /// 登出后登录另一个群晖账号时指纹变化会重新初始化——否则 static 一次性标志
   /// 会让音乐页残留上一账号的专辑/歌曲（Provider 数据不会被登出清空）。
+  ///
+  /// 第十二轮补充：只有指纹还不够。登出会 `reset()` 清空 Provider，但同一账号
+  /// 再登录时指纹与上一轮完全一样，于是「static 守卫 + initState 只跑一次」
+  /// 双重跳过首屏加载，音乐首页停留空白（需手动下拉刷新才恢复）。
+  /// 因此把 Provider 的数据代次（`generation`，reset 时自增）一并纳入守卫。
   static String? _globalInitKey;
+  static int _globalInitGeneration = -1;
 
   late final TabController _tabController;
   final ScrollController _artistScrollController = ScrollController();
@@ -100,9 +106,15 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
       // 未登录（登出后重建视图）不加载，避免向已失效会话发请求
       if (!auth.isLoggedIn) return;
       final initKey = '${auth.serverUrl}|${auth.account}';
-      if (_globalInitKey == initKey) return;
-      _globalInitKey = initKey;
       final notifier = ref.read(synologyMusicProvider.notifier);
+      // 指纹与数据代次都相同才算「已初始化」：reset() 后代次变化，即使账号
+      // 指纹未变也要重新加载（登出→同账号再登录的场景）。
+      if (_globalInitKey == initKey &&
+          _globalInitGeneration == notifier.generation) {
+        return;
+      }
+      _globalInitKey = initKey;
+      _globalInitGeneration = notifier.generation;
       // 首屏仅预拉首页聚合依赖的专辑（精选）、歌单（我的歌单）与首页专用数据；
       // 歌曲/歌手全量列表不在首页展示，懒加载到对应 Tab，减少首屏并发请求。
       final initTabs = {SynologyMusicTab.albums, SynologyMusicTab.playlists};
@@ -165,7 +177,14 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
     final tab = SynologyMusicTab.values[_tabController.index];
     final notifier = ref.read(synologyMusicProvider.notifier);
     if (tab == SynologyMusicTab.home) {
-      await notifier.loadHomeData(force: true);
+      // 首页还展示「我的歌单」与「精选专辑」两个来自 albums/playlists 的模块，
+      // 只刷首页专用数据会让这两个模块停在旧快照（NAS 上新加的歌单/专辑
+      // 下拉后依然不出现）。三个来源一并刷新，任一失败不影响其他模块。
+      await Future.wait([
+        notifier.loadHomeData(force: true),
+        notifier.loadTab(SynologyMusicTab.albums, force: true),
+        notifier.loadTab(SynologyMusicTab.playlists, force: true),
+      ].map((f) => f.catchError((Object _) {})));
       // 下拉刷新时清除精选专辑缓存，重新随机抽样
       _cachedFeaturedAlbums = null;
     } else {
@@ -546,10 +565,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
   // 首页 Tab（QQ音乐/酷狗风格：快捷入口 + 横向滚动推荐）
   // ============================
 
-  /// 滚动到音乐流派区域（首页底部）
-  ///
-  /// 使用 GlobalKey + Scrollable.ensureVisible 精确滚动，
-  /// 避免直接滚动到 maxScrollExtent 导致位置不准确。
+  /// 首页模块标题行：标题 + 可选「更多」入口。
   Widget _buildHomeSectionHeader(
       String title, SynologyMusicTab? targetTab, ColorScheme scheme) {
     return Padding(
@@ -581,24 +597,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
     );
   }
 
-  /// 最近播放横向卡片列表（PRD 首屏核心模块，客户端本地存储）
-  ///
-  /// 卡片：封面（正方形圆角）+ 标题（1行截断）+ 副标题（1行截断）
-  /// + 右下角悬浮播放按钮。点击卡片播放该歌曲，长按弹出移除菜单。
-  /// 播放最近播放记录中的歌曲
-  /// 我的锁定（My Pins）横向卡片列表
-  ///
-  /// Pin 接口返回简化歌曲信息（id/title/artist/album），无封面 URL，
-  /// 卡片用渐变色占位封面 + 标题 + 歌手展示。
-  /// 播放锁定的歌曲（从全量歌曲列表按 ID 匹配完整歌曲）
-  /// 最近播放长按菜单：播放 / 移除该记录
-  /// 歌曲列表长按操作菜单
-  /// 音乐流派 2 列网格色块卡片（PRD 页面最底部模块）
-  ///
-  /// 每个卡片：渐变色块 + 流派名称 + 歌曲数量。点击随机播放该流派全部歌曲。
-  /// 随机播放指定流派的全部歌曲（shuffle 模式）
-  /// 随机播放指定流派的全部歌曲（shuffle 模式，PRD 要求）
-  /// 通用加载指示器（歌曲/专辑/歌手列表触底加载时使用）
+  /// 切换分类 Tab（首页各模块「更多」入口与快捷入口共用）。
   void _switchTab(SynologyMusicTab tab) {
     _tabController.animateTo(tab.index);
   }
@@ -609,8 +608,28 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
   /// 滚动加载更多后随机范围随之扩大；已加载歌曲少于 100 首时全部播放。
   /// 全库（≈1.7 万首）一次性拉全再随机需数十次串行请求、开销过大，故采用
   /// 已加载样本语义。
-  void _shufflePlay() {
-    final songs = ref.read(synologyMusicProvider).songs;
+  ///
+  /// 首页冷启动不预拉歌曲（首屏懒加载），首次点 Random100 时歌曲池为空，
+  /// 原实现直接提示「暂无可播放的歌曲」——库里有上万首却播不了。
+  /// 这里在池子为空时先补拉歌曲首屏，再抽样。
+  Future<void> _shufflePlay() async {
+    final notifier = ref.read(synologyMusicProvider.notifier);
+    var songs = ref.read(synologyMusicProvider).songs;
+    if (songs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('正在加载歌曲…')),
+      );
+      try {
+        await notifier.loadTab(SynologyMusicTab.songs);
+      } finally {
+        // 加载提示是过程反馈，成功/失败都不应继续排队占位
+        if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        }
+      }
+      if (!mounted) return;
+      songs = ref.read(synologyMusicProvider).songs;
+    }
     if (songs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('暂无可播放的歌曲')),
@@ -622,30 +641,6 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
     ref.read(synologyPlaybackProvider.notifier).playQueue(random100, 0);
   }
 
-  // ============================
-  // 歌曲列表
-  // ============================
-
-  // ============================
-  // 专辑网格
-  // ============================
-
-  // ============================
-  // 歌手列表
-  // ============================
-
-  // ============================
-  // 歌单列表
-  // ============================
-
-  // ============================
-  // 搜索结果
-  // ============================
-
-  /// 歌手搜索结果列表：头像 + 名字 + 简介摘要 + 数据出处标签
-  ///
-  /// 数据来源标注（Last.fm / 群晖 NAS / Wikipedia），方便用户判断可信度；
-  /// 点击进入该歌手歌曲列表。
   // ============================
   // 弹层：专辑 / 歌手 / 歌单 歌曲
   // ============================

@@ -158,6 +158,15 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   /// 首页在途请求；force 刷新不复用。
   Future<void>? _homeInFlight;
 
+  /// 数据代次：`reset()`（登出清空）时自增。
+  /// 视图侧用它判断「Provider 已被清空但账号指纹没变」的情况——例如登出后
+  /// 又登录同一群晖账号，指纹与上一轮相同，但内存数据已被 reset 清掉，
+  /// 必须先重新初始化，否则音乐首页会一直是空白。
+  int _generation = 0;
+
+  /// 当前数据代次（只读，供视图判断是否需要重新初始化）。
+  int get generation => _generation;
+
   SynologyAudioApi get _api =>
       _ref.read(synologyAuthProvider.notifier).api;
 
@@ -557,6 +566,9 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   /// 避免上一账号的歌曲/专辑/歌手/歌单/精选等列表残留被其他页面读到；
   /// 同时丢弃在途请求缓存与已加载标记，下次登录后按需重新加载。
   void reset() {
+    // 代次自增：视图的初始化守卫据此感知「数据已被清空」，同账号再登录时
+    // 会重新走一遍首屏加载（见 _SynologyMusicViewState.initState）。
+    _generation++;
     _loaded.clear();
     _tabInFlight.clear();
     _homeInFlight = null;

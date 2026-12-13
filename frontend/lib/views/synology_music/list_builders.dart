@@ -6,10 +6,19 @@ part of '../synology_music_view.dart';
 
 extension _MusicListBuilders on _SynologyMusicViewState {
   /// 取歌手名首字母用于 A-Z 索引；非 A-Z 或空名归为 '#'。
+  ///
+  /// 用代码点判断而非每次 `RegExp('[A-Z]')`：该函数在每次 build 都按歌手
+  /// 列表全量调用，正则对象反复编译是纯浪费。非 ASCII（中文歌手、emoji 首字
+  /// 符）统一落 '#'，emoji 也不会被截成半个代理对。
   String _artistLetterKey(AudioArtist artist) {
     final name = artist.name.trim();
-    final first = name.isEmpty ? '#' : name[0].toUpperCase();
-    return RegExp(r'[A-Z]').hasMatch(first) ? first : '#';
+    if (name.isEmpty) return '#';
+    final code = name.codeUnitAt(0);
+    if (code >= 0x41 && code <= 0x5A) return name[0];
+    if (code >= 0x61 && code <= 0x7A) {
+      return String.fromCharCode(code - 0x20); // a-z → A-Z
+    }
+    return '#';
   }
 
   Widget _buildLoadingIndicator(ColorScheme scheme) {
@@ -370,37 +379,46 @@ extension _MusicListBuilders on _SynologyMusicViewState {
           top: 0,
           bottom: 0,
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: sortedLetters.map((ch) {
-                return GestureDetector(
-                  onTap: () {
-                    final idx = letterFirstIndex[ch] ?? -1;
-                    if (idx < 0 || !_artistScrollController.hasClients) return;
-                    // batch124-F2 行高按网格真实尺寸计算（单元格宽 / 纵横比 +
-                    // 主轴间距），取代固定 96 估算，避免索引导航系统性偏移
-                    final availWidth =
-                        MediaQuery.sizeOf(context).width - 12 - 32;
-                    final cellWidth = availWidth / _kArtistGridCrossAxisCount;
-                    final rowHeight = cellWidth / _kArtistGridChildAspectRatio +
-                        _kArtistGridMainAxisSpacing;
-                    final row = idx ~/ _kArtistGridCrossAxisCount;
-                    _artistScrollController.animateTo(
-                      (row * rowHeight).toDouble(),
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOut,
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 1.5, horizontal: 4),
-                    child: Text(ch,
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurface.withValues(alpha: 0.7))),
-                  ),
-                );
-              }).toList(),
+            // 字母较多（A-Z + #）时横屏/小屏高度不够，Column 会溢出报错；
+            // 整体等比缩小而不是截断，保证索引始终完整可用。
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: sortedLetters.map((ch) {
+                  return GestureDetector(
+                    onTap: () {
+                      final idx = letterFirstIndex[ch] ?? -1;
+                      if (idx < 0 || !_artistScrollController.hasClients) return;
+                      // batch124-F2 行高按网格真实尺寸计算（单元格宽 / 纵横比 +
+                      // 主轴间距），取代固定 96 估算，避免索引导航系统性偏移；
+                      // 可用宽度直接由网格左右内边距常量推出，不再写死 12/32
+                      final availWidth = MediaQuery.sizeOf(context).width -
+                          kSpacingMd -
+                          kSpacingXxl;
+                      final cellWidth =
+                          availWidth / _kArtistGridCrossAxisCount;
+                      final rowHeight =
+                          cellWidth / _kArtistGridChildAspectRatio +
+                              _kArtistGridMainAxisSpacing;
+                      final row = idx ~/ _kArtistGridCrossAxisCount;
+                      _artistScrollController.animateTo(
+                        (row * rowHeight).toDouble(),
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOut,
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 1.5, horizontal: 4),
+                      child: Text(ch,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurface.withValues(alpha: 0.7))),
+                    ),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ),

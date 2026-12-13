@@ -257,97 +257,79 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
         separatorBuilder: (_, __) => const SizedBox(width: _kCardSpacing),
         itemBuilder: (context, index) {
           final record = records[index];
-          return Dismissible(
-            key: ValueKey('${record.mediaType}_${record.mediaId}'),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              margin: const EdgeInsets.symmetric(vertical: kSpacingXs),
-              decoration: BoxDecoration(
-                color: Colors.red,
-                borderRadius: BorderRadius.circular(_kCardBorderRadius),
-              ),
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 20),
-              child: const Icon(Icons.delete, color: Colors.white),
-            ),
-            onDismissed: (direction) {
-              ref
-                  .read(recentPlaybacksProvider.notifier)
-                  .remove(record.mediaId, record.mediaType);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('已移除「${record.title}」')),
-              );
-            },
-            child: GestureDetector(
-              onTap: () => _playRecentPlayback(record),
-              onLongPress: () => _showRecentPlaybackMenu(record, scheme),
-              child: SizedBox(
-                width: cardWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(_kCardBorderRadius),
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: record.coverUrl != null
-                                ? CachedNetworkImage(
-                                    imageUrl: record.coverUrl!,
-                                    fit: BoxFit.cover,
-                                    cacheManager:
-                                        AppImageCacheManager.thumbnail,
-                                    errorWidget: (_, __, ___) =>
-                                        _albumCoverFallback(scheme),
-                                  )
-                                : _albumCoverFallback(scheme),
-                          ),
+          // 第十二轮：移除横向 Dismissible 左滑删除。
+          // 该卡片位于横向滚动的 ListView 内，Dismissible 的水平拖拽与列表
+          // 自身水平滚动抢同一手势，导致「想滑动列表却把卡片删掉」；
+          // 且删除即时生效、无撤销入口。移除操作统一走长按菜单（见
+          // _showRecentPlaybackMenu），是有意触发且可看到菜单的显式操作。
+          return GestureDetector(
+            onTap: () => _playRecentPlayback(record),
+            onLongPress: () => _showRecentPlaybackMenu(record, scheme),
+            child: SizedBox(
+              width: cardWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(_kCardBorderRadius),
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: record.coverUrl != null
+                              ? CachedNetworkImage(
+                                  imageUrl: record.coverUrl!,
+                                  fit: BoxFit.cover,
+                                  cacheManager:
+                                      AppImageCacheManager.thumbnail,
+                                  errorWidget: (_, __, ___) =>
+                                      _albumCoverFallback(scheme),
+                                )
+                              : _albumCoverFallback(scheme),
                         ),
-                        // 右下角悬浮播放按钮
-                        Positioned(
-                          right: _kPlayButtonMargin,
-                          bottom: _kPlayButtonMargin,
-                          child: GestureDetector(
-                            onTap: () => _playRecentPlayback(record),
-                            child: Container(
-                              width: _kPlayButtonSize,
-                              height: _kPlayButtonSize,
-                              decoration: BoxDecoration(
-                                color: scheme.primary.withValues(alpha: 0.9),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(Icons.play_arrow,
-                                  color: Colors.white,
-                                  size: _kPlayButtonIconSize),
+                      ),
+                      // 右下角悬浮播放按钮
+                      Positioned(
+                        right: _kPlayButtonMargin,
+                        bottom: _kPlayButtonMargin,
+                        child: GestureDetector(
+                          onTap: () => _playRecentPlayback(record),
+                          child: Container(
+                            width: _kPlayButtonSize,
+                            height: _kPlayButtonSize,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.9),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
+                            child: const Icon(Icons.play_arrow,
+                                color: Colors.white,
+                                size: _kPlayButtonIconSize),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: kSpacingSm),
-                    Text(record.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: _kFontSizeBody,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface)),
-                    Text(record.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11, color: scheme.onSurfaceVariant)),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: kSpacingSm),
+                  Text(record.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: _kFontSizeBody,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface)),
+                  Text(record.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                ],
               ),
             ),
           );
@@ -475,6 +457,10 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
                 ref
                     .read(recentPlaybacksProvider.notifier)
                     .remove(record.mediaId, record.mediaType);
+                // 移除后给一次可见反馈：卡片消失 + 提示，避免用户不确定是否生效
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('已移除「${record.title}」')),
+                );
               },
             ),
           ],
@@ -636,6 +622,8 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
 
   Future<void> _playGenreShuffle(AudioGenre genre) async {
     final name = genre.name.isEmpty ? '未分类' : genre.name;
+    // 过程提示：加载成功后必须收起，否则这条「正在加载…」会和后续提示
+    // 排队叠在屏幕上（SnackBar 默认 4 秒一条），像卡在加载态。
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('正在加载「$name」流派...')),
     );
@@ -643,12 +631,12 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
       final songs = await ref
           .read(synologyMusicProvider.notifier)
           .loadGenreSongs(genre.name);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       if (songs.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('「$name」流派暂无歌曲')),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('「$name」流派暂无歌曲')),
+        );
         return;
       }
       final shuffled = [...songs]..shuffle();
@@ -657,6 +645,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
       AppLogger.warn('流派歌曲加载失败',
           data: {'genre': name, 'error': e.toString()});
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('加载「$name」失败：$e')),
         );

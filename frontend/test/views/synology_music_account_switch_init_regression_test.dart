@@ -133,5 +133,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(music.loadTabCalls, 4, reason: '换账号后应重新初始化，避免残留上一账号数据');
     expect(music.loadHomeCalls, 2);
+
+    // 登出（reset 清空 Provider）后重新登录同一账号：账号指纹不变，
+    // 但内存数据已被清空 —— 只靠指纹会跳过初始化，首页空白直到手动下拉刷新。
+    // 数据代次（generation）参与守卫后应重新加载。
+    music.reset();
+    hostKey.currentState!.recreate();
+    await tester.pumpAndSettle();
+    expect(music.loadTabCalls, 6,
+        reason: '登出清空后同账号重建必须重新初始化，否则音乐首页空白');
+    expect(music.loadHomeCalls, 3);
   });
 }
