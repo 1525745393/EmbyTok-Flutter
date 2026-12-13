@@ -1,3 +1,10 @@
+## [2.411.26](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.25...v2.411.26) (2026-12-13)
+
+
+### Bug Fixes
+
+* **music:** 迷你播放栏随机模式上一首、歌手条目 Future 缓存、选择器失败分类并清死代码 ([2b58045](https://github.com/1525745393/EmbyTok-Flutter/commit/2b58045fa23140d70e5097a18f4ecf11f4c7543f))
+
 ## [2.411.25](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.24...v2.411.25) (2026-12-13)
 
 
