@@ -1,3 +1,10 @@
+## [2.411.27](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.26...v2.411.27) (2026-12-15)
+
+
+### Bug Fixes
+
+* **local:** 目录浏览器识别 Android/data/obb 受限路径并禁用选择 ([d8b7f8e](https://github.com/1525745393/EmbyTok-Flutter/commit/d8b7f8e7c54aa08525bfdf796cc805948d8fa1ac))
+
 ## [2.411.26](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.25...v2.411.26) (2026-12-13)
 
 
