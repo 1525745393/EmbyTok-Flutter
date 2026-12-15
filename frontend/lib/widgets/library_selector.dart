@@ -190,22 +190,24 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  // 全选/取消全选按钮
+                  // 全选/取消全选按钮；无可见服务器库时禁用（空转只会清空本地选择）
                   TextButton(
-                    onPressed: () {
-                      setState(() {
-                        if (allSelected) {
-                          // 取消全选，只保留第一个
-                          _localSelectedIds = visibleLibraries.isNotEmpty
-                              ? {visibleLibraries.first.id}
-                              : {};
-                        } else {
-                          // 全选
-                          _localSelectedIds =
-                              visibleLibraries.map((lib) => lib.id).toSet();
-                        }
-                      });
-                    },
+                    onPressed: visibleLibraries.isEmpty
+                        ? null
+                        : () {
+                            setState(() {
+                              if (allSelected) {
+                                // 取消全选，只保留第一个
+                                _localSelectedIds = visibleLibraries.isNotEmpty
+                                    ? {visibleLibraries.first.id}
+                                    : {};
+                              } else {
+                                // 全选
+                                _localSelectedIds =
+                                    visibleLibraries.map((lib) => lib.id).toSet();
+                              }
+                            });
+                          },
                     child: Text(
                       allSelected ? '取消全选' : '全选',
                       style: TextStyle(
@@ -385,86 +387,94 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
             ),
             const SizedBox(height: 20),
           ],
-          // 本地媒体库入口（特殊卡片）
-          _buildSectionTitle(scheme, '本地媒体库'),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
-            child: Text(
-              '使用手机本地刮削后的视频，无需 Emby 服务器',
-              style: TextStyle(
-                color: scheme.onSurface.withValues(alpha: 0.5),
-                fontSize: 12,
+          // 本地媒体库入口（特殊卡片）：仅视频流作用域展示
+          //
+          // 本地源选择只服务 feed（本地 PageView 按 sourceId 过滤）；推荐链路
+          // 只读 recommendLibraryIdsProvider，不消费 localFeedSourceIdProvider。
+          // 在推荐弹层展示本地分区等于写一个推荐不读的 provider（死选项），故隐藏。
+          if (widget.scope == LibraryScope.feed) ...[
+            _buildSectionTitle(scheme, '本地媒体库'),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
+              child: Text(
+                '使用手机本地刮削后的视频，无需 Emby 服务器',
+                style: TextStyle(
+                  color: scheme.onSurface.withValues(alpha: 0.5),
+                  fontSize: 12,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Builder(builder: (_) {
-            final localSources = ref.watch(fileSourcesProvider);
-            final localVideos = ref.watch(localVideoProvider);
-            final selectedLocal = ref.watch(localFeedSourceIdProvider);
-            final nav = Navigator.of(context);
-            // 一次性按 sourceId 分组计数，避免每个源 O(n) 遍历
-            final countBySource = <String, int>{};
-            for (final it in localVideos.items) {
-              countBySource[it.sourceId] = (countBySource[it.sourceId] ?? 0) + 1;
-            }
-            final cards = <Widget>[
-              _buildLibraryCard(
-                scheme: scheme,
-                icon: Icons.smartphone,
-                name: '全部本地视频',
-                count: localVideos.items.length,
-                isSelected: selectedLocal == '',
-                onTap: () {
-                  // 选中后写入 provider，主 feed 切到本地流；不跳页
-                  ref.read(localFeedSourceIdProvider.notifier).set('');
-                  nav.pop();
-                },
-                gradientColors: [
-                  Colors.teal.withValues(alpha: 0.6),
-                  Colors.teal.withValues(alpha: 0.2),
-                ],
-              ),
-            ];
-            for (final src in localSources) {
-              final srcCount = countBySource[src.id] ?? 0;
-              // 禁用源灰显，仍可点击（方便用户在选择器里临时切到该源）
-              final disabled = !src.enabled;
-              cards.add(_buildLibraryCard(
-                scheme: scheme,
-                icon: disabled ? Icons.folder_off : Icons.folder,
-                name: src.name,
-                count: srcCount,
-                isSelected: selectedLocal == src.id,
-                onTap: () {
-                  ref.read(localFeedSourceIdProvider.notifier).set(src.id);
-                  nav.pop();
-                },
-                gradientColors: disabled
-                    ? [
-                        Colors.grey.withValues(alpha: 0.3),
-                        Colors.grey.withValues(alpha: 0.1),
-                      ]
-                    : [
-                        Colors.green.withValues(alpha: 0.5),
-                        Colors.green.withValues(alpha: 0.15),
-                      ],
-              ));
-            }
-            return GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
-              children: cards,
-            );
-          }),
-          const SizedBox(height: 20),
-          Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.1)),
-          const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            Builder(builder: (_) {
+              final localSources = ref.watch(fileSourcesProvider);
+              final localVideos = ref.watch(localVideoProvider);
+              final selectedLocal = ref.watch(localFeedSourceIdProvider);
+              final nav = Navigator.of(context);
+              // 一次性按 sourceId 分组计数，避免每个源 O(n) 遍历
+              final countBySource = <String, int>{};
+              for (final it in localVideos.items) {
+                countBySource[it.sourceId] = (countBySource[it.sourceId] ?? 0) + 1;
+              }
+              final cards = <Widget>[
+                _buildLibraryCard(
+                  scheme: scheme,
+                  icon: Icons.smartphone,
+                  name: '全部本地视频',
+                  count: localVideos.items.length,
+                  isSelected: selectedLocal == '',
+                  onTap: () {
+                    // 选中后写入 provider，主 feed 切到本地流；不跳页
+                    ref.read(localFeedSourceIdProvider.notifier).set('');
+                    nav.pop();
+                  },
+                  gradientColors: [
+                    Colors.teal.withValues(alpha: 0.6),
+                    Colors.teal.withValues(alpha: 0.2),
+                  ],
+                ),
+              ];
+              for (final src in localSources) {
+                final srcCount = countBySource[src.id] ?? 0;
+                // 禁用源灰显且不可点：切到未启用的源只会进入空目录
+                final disabled = !src.enabled;
+                cards.add(_buildLibraryCard(
+                  scheme: scheme,
+                  icon: disabled ? Icons.folder_off : Icons.folder,
+                  name: src.name,
+                  count: srcCount,
+                  isSelected: selectedLocal == src.id,
+                  onTap: disabled
+                      ? null
+                      : () {
+                          ref.read(localFeedSourceIdProvider.notifier).set(src.id);
+                          nav.pop();
+                        },
+                  gradientColors: disabled
+                      ? [
+                          Colors.grey.withValues(alpha: 0.3),
+                          Colors.grey.withValues(alpha: 0.1),
+                        ]
+                      : [
+                          Colors.green.withValues(alpha: 0.5),
+                          Colors.green.withValues(alpha: 0.15),
+                        ],
+                ));
+              }
+              return GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.2,
+                children: cards,
+              );
+            }),
+            const SizedBox(height: 20),
+            Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.1)),
+            const SizedBox(height: 20),
+          ],
           // 媒体库模式
           _buildSectionTitle(scheme, '服务器媒体库'),
           const SizedBox(height: 4),
@@ -612,7 +622,7 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
     required String name,
     required int? count,
     required bool isSelected,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
     List<Color>? gradientColors,
   }) {
     final bgGradient = gradientColors ??
