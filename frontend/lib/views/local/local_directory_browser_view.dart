@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../models/local_video_item.dart';
+import '../../utils/logger.dart';
 import '../../widgets/loading_state_card.dart';
 import 'local_play_page.dart';
 
@@ -79,6 +80,24 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
   // batch51-F1：列表加载请求序号守卫，快速切换路径时丢弃过期响应
   int _listSeq = 0;
 
+  /// Android 11+（API 30）作用域存储限制：`Android/data`、`Android/obb`
+  /// 及其子目录既不能直读列举，也不能通过 SAF 文档树授予访问；命中即视为受限路径。
+  static const String _restrictedMessage =
+      '此目录在 Android 11 及以上受系统限制，应用无法直接访问；请选择 Download、Movies、Music 等公共目录。';
+
+  /// 判断路径是否落在受限子树内（`/Android/data/...`、`/Android/obb/...`）。
+  static bool _isRestrictedPath(String path) {
+    final segments =
+        path.split('/').where((s) => s.isNotEmpty).toList(growable: false);
+    for (var i = 0; i + 1 < segments.length; i++) {
+      if (segments[i] == 'Android' &&
+          (segments[i + 1] == 'data' || segments[i + 1] == 'obb')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +112,15 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       _loading = true;
       _error = null;
     });
+    // 受限路径直接走友好提示，不发起目录列举（直读必然 errno 13）
+    if (_isRestrictedPath(_currentPath)) {
+      if (!mounted || seq != _listSeq) return;
+      setState(() {
+        _error = _restrictedMessage;
+        _loading = false;
+      });
+      return;
+    }
     try {
       final dir = Directory(_currentPath);
       if (!await dir.exists()) {
@@ -153,16 +181,33 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       });
     } catch (e) {
       if (!mounted || seq != _listSeq) return;
+      AppLogger.warn('本地目录列举失败',
+          data: {'path': _currentPath, 'error': e.toString()});
+      // 权限拒绝（errno 13 / PathAccessException）归入受限提示；其余异常给通用文案，
+      // 不在界面上裸露原始堆栈式异常文本
+      final denied = e is PathAccessException ||
+          e.toString().contains('Permission denied');
       setState(() {
-        _error = '无法访问目录: $e';
+        _error = denied ? _restrictedMessage : '目录暂时无法读取，请稍后重试';
         _loading = false;
       });
     }
   }
 
   void _openDir(String path) {
-    setState(() => _currentPath = path);
+    setState(() {
+      _currentPath = path;
+      _error = null;
+    });
     _listDir();
+  }
+
+  /// 点击受限条目：不进入目录，直接展示受限说明（与列举失败同一提示位）
+  void _showRestrictedError() {
+    setState(() {
+      _error = _restrictedMessage;
+      _loading = false;
+    });
   }
 
   void _playVideo(_DirEntry entry) {
@@ -232,7 +277,10 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       body: _buildBody(),
       floatingActionButton: widget.pickMode
           ? FloatingActionButton.extended(
-              onPressed: () => Navigator.pop(context, _currentPath),
+              // 列举失败或当前路径受限时禁止选择：选了之后扫描器同样读不到
+              onPressed: _error == null && !_isRestrictedPath(_currentPath)
+                  ? () => Navigator.pop(context, _currentPath)
+                  : null,
               icon: const Icon(Icons.check),
               label: const Text('选择此文件夹'),
             )
@@ -273,24 +321,37 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (_, i) {
         final e = _entries[i];
+        final restricted = _isRestrictedPath(e.path);
         return ListTile(
           leading: Icon(
-            e.isDir ? Icons.folder : Icons.play_circle_outline,
-            color:
-                e.isDir ? Colors.amber : Theme.of(context).colorScheme.primary,
+            restricted
+                ? Icons.lock_outline
+                : e.isDir
+                    ? Icons.folder
+                    : Icons.play_circle_outline,
+            color: restricted
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : e.isDir
+                    ? Colors.amber
+                    : Theme.of(context).colorScheme.primary,
           ),
           title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: e.isDir
-              ? Text('修改于 ${_fmtDate(e.modifiedAt)}')
-              : Text(
-                  '${_fmtSize(e.sizeBytes ?? 0)} · ${_fmtDate(e.modifiedAt)}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-          onTap: widget.pickMode
-              ? (e.isDir
-                  ? () => _openDir(e.path)
-                  : null) // 选择目录模式：视频文件不可点（不进播放页）
-              : () => e.isDir ? _openDir(e.path) : _playVideo(e),
+          subtitle: restricted
+              ? const Text('系统限制，无法访问此目录',
+                  style: TextStyle(fontSize: 12))
+              : e.isDir
+                  ? Text('修改于 ${_fmtDate(e.modifiedAt)}')
+                  : Text(
+                      '${_fmtSize(e.sizeBytes ?? 0)} · ${_fmtDate(e.modifiedAt)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+          onTap: restricted
+              ? _showRestrictedError
+              : widget.pickMode
+                  ? (e.isDir
+                      ? () => _openDir(e.path)
+                      : null) // 选择目录模式：视频文件不可点（不进播放页）
+                  : () => e.isDir ? _openDir(e.path) : _playVideo(e),
         );
       },
     );
