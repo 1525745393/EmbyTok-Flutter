@@ -1,3 +1,10 @@
+## [2.411.30](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.29...v2.411.30) (2026-12-15)
+
+
+### Bug Fixes
+
+* 本地库初始化兜底/持久化回滚/归类状态迁移与枚举反序列化加固 ([5998a9f](https://github.com/1525745393/EmbyTok-Flutter/commit/5998a9f3f28b50a64eb8ff449575f3b47da3c885))
+
 ## [2.411.29](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.28...v2.411.29) (2026-12-15)
 
 
