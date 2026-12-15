@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/file_source.dart';
 import '../../providers/file_sources_provider.dart';
@@ -362,7 +363,16 @@ class FileSourcesView extends ConsumerWidget {
                         for (var i = 0; i < targets.length; i += batchSize) {
                           final batch = targets.skip(i).take(batchSize).toList();
                           await Future.wait(batch.map((v) async {
-                            try { await ScrapeMediaStore.delete(v); } catch (e) { debugPrint('删除元数据失败 ${v.name}: $e'); }
+                            try {
+                              await ScrapeMediaStore.delete(v);
+                              // 同步清理该源视频残留的刮削/续播/收藏 SP 键，避免孤儿键
+                              final sp = await SharedPreferences.getInstance();
+                              final h = v.pathHash;
+                              await sp.remove('scrape_$h');
+                              await sp.remove('local_resume_$h');
+                              await sp.remove('local_resume_time_$h');
+                              await sp.remove('local_favorite_$h');
+                            } catch (e) { debugPrint('删除元数据失败 ${v.name}: $e'); }
                           }));
                         }
                       } catch (e) { debugPrint('清理源元数据失败: $e'); }

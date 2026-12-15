@@ -133,20 +133,6 @@ class LocalVideoState {
     return recentHashes.map((h) => map[h]).whereType<LocalVideoItem>().toList();
   }
 
-  /// 最近添加的视频（P1）：按修改时间倒序，取前 10 个，排除已在"继续观看"中的
-  List<LocalVideoItem> get recentlyAdded {
-    final playing = recentHashes.toSet();
-    final list = [...items]
-      ..sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
-    return list.where((e) => !playing.contains(e.pathHash)).take(10).toList();
-  }
-
-  /// 未观看的视频（P1）：从未播放过（不在 recentHashes 中），取前 10
-  List<LocalVideoItem> get unwatchedItems {
-    final played = recentHashes.toSet();
-    return items.where((e) => !played.contains(e.pathHash)).take(10).toList();
-  }
-
   /// 按文件夹分组（P2）：返回 {文件夹名: 视频列表}，按文件夹名排序
   Map<String, List<LocalVideoItem>> get grouped {
     final map = <String, List<LocalVideoItem>>{};
@@ -206,6 +192,8 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
   }
   final Ref _ref;
   bool _disposed = false;
+  // 刮削在途同步标志：先于任何 await 置位，闭合 state.scraping 从检查到置真之间的竞态窗口
+  bool _scrapingActive = false;
 
   @override
   void dispose() {
@@ -231,7 +219,6 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
 
   /// 请求权限并扫描
   Future<void> requestPermissionAndScan() async {
-    final svc = _ref.read(localVideoServiceProvider);
     final ps = await LocalVideoService.requestPermission();
     state = state.copyWith(permission: ps);
     if (ps.hasAccess) {
@@ -443,17 +430,21 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       // 后台异步刮削未缓存文件
       scrapeMissing();
     } catch (e) {
-      state = state.copyWith(loading: false, error: '$e');
+      AppLogger.warn('本地视频扫描失败', data: {'error': e.toString()});
+      state = state.copyWith(loading: false, error: '扫描本地视频失败，请重试');
     }
   }
 
   /// 后台刮削未缓存的文件（P0）
   Future<void> scrapeMissing() async {
-    if (state.scraping) return;
+    if (_scrapingActive) return;
     final todo = state.items
         .where((e) => !state.scrapedMap.containsKey(e.pathHash))
         .toList();
     if (todo.isEmpty) return;
+    _scrapingActive = true;
+    var done = 0, ok = 0, fail = 0;
+    try {
     // 检查共享存储权限：未授权时元数据只存 App 沙箱，不尝试写视频旁
     final hasPerm = await LocalVideoService.hasManageExternalStorage();
     if (!hasPerm) {
@@ -469,7 +460,6 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     );
     final cached = Map<String, ScrapedMedia>.from(state.scrapedMap);
     final failed = <String, String>{};
-    var done = 0, ok = 0, fail = 0;
     // 并发限制：4 并发，对齐 TMDB 免费层 ~40req/10s
     const concurrency = 4;
     var i = 0;
@@ -527,6 +517,9 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     }
 
     await Future.wait(List.generate(concurrency, (_) => worker()));
+    } finally {
+      _scrapingActive = false;
+    }
     if (_mounted) {
       state = state.copyWith(scraping: false, scrapeOk: ok, scrapeFail: fail);
     }
@@ -534,9 +527,12 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
 
   /// 只重试上次刮削失败的项
   Future<void> retryFailed() async {
-    if (state.scraping) return;
+    if (_scrapingActive) return;
     final hashes = state.failedMap.keys.toSet();
     if (hashes.isEmpty) return;
+    _scrapingActive = true;
+    var done = 0, ok = 0, fail = 0;
+    try {
     final todo = state.items.where((e) => hashes.contains(e.pathHash)).toList();
     state = state.copyWith(
       scraping: true,
@@ -548,7 +544,6 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     final cached = Map<String, ScrapedMedia>.from(state.scrapedMap);
     final failed = <String, String>{};
     final sessionId = 'retry_${DateTime.now().millisecondsSinceEpoch}';
-    var done = 0, ok = 0, fail = 0;
     const concurrency = 4;
     var i = 0;
     Future<void> worker() async {
@@ -599,6 +594,9 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     }
 
     await Future.wait(List.generate(concurrency, (_) => worker()));
+    } finally {
+      _scrapingActive = false;
+    }
     if (_mounted) {
       state = state.copyWith(scraping: false, scrapeOk: ok, scrapeFail: fail);
     }
@@ -629,7 +627,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
 
   /// 切换本地收藏演员（TMDB id）
   Future<void> toggleFavoriteActor(String personId) async {
-    final sp = await SharedPreferences.getInstance();
+    final oldIds = state.favoriteActorIds;
     final nowFav = !state.favoriteActorIds.contains(personId);
     final ids = Set<String>.from(state.favoriteActorIds);
     if (nowFav) {
@@ -638,7 +636,13 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       ids.remove(personId);
     }
     state = state.copyWith(favoriteActorIds: ids);
-    await sp.setStringList('favorite_actors', ids.toList());
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setStringList('favorite_actors', ids.toList());
+    } catch (e) {
+      AppLogger.warn('切换收藏演员失败，已回滚', data: {'error': e.toString()});
+      state = state.copyWith(favoriteActorIds: oldIds);
+    }
   }
 
   void setKeyword(String k) => state = state.copyWith(keyword: k);
@@ -759,13 +763,10 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
           : start + batchSize;
       await Future.wait(targets.sublist(start, end).map((item) async {
         try {
+          // svc.delete 内部已清理旁置元数据与刮削/收藏/续播 SP 键，此处不重复清理
           if (await svc.delete(item)) {
             ok++;
             deletedIds.add(item.id);
-            await ScrapeMediaStore.delete(item);
-            // 同时清理 prefs 旧缓存
-            final sp = await SharedPreferences.getInstance();
-            await sp.remove('scrape_${item.pathHash}');
           }
         } catch (_) {
           // 单项失败不阻塞同批其他项

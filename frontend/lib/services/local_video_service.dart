@@ -18,21 +18,6 @@ class LocalVideoService {
   static const _cacheKey = 'local_video_cache_v1';
   static const _resumePrefix = 'local_resume_';
 
-  /// 已声明的视频扩展名
-  static const _videoExt = {
-    '.mp4',
-    '.mkv',
-    '.avi',
-    '.mov',
-    '.webm',
-    '.flv',
-    '.ts',
-    '.m2ts',
-    '.3gp',
-    '.wmv',
-    '.m4v',
-  };
-
   /// 已声明的字幕扩展名
   static const _subtitleExt = {'.srt', '.ass', '.vtt'};
 
@@ -129,8 +114,11 @@ class LocalVideoService {
         await for (final entity
             in dir.list(recursive: true, followLinks: false)) {
           if (entity is! File) continue;
+          final name = entity.path.split('/').last;
+          // 与文件夹扫描一致：跳过隐藏文件（.开头）
+          if (name.startsWith('.')) continue;
           final ext = _ext(entity.path);
-          if (!_videoExt.contains(ext)) continue;
+          if (!kLocalVideoExts.contains(ext)) continue;
           try {
             final stat = entity.statSync();
             final hash = md5.convert(utf8.encode(entity.path)).toString();
@@ -204,6 +192,8 @@ class LocalVideoService {
             .toList();
 
     final all = <LocalVideoItem>[];
+    // 同次扫描内多个 local 源复用同一份系统媒体库结果，避免每个源重复全量拉取
+    List<LocalVideoItem>? mediaStoreCache;
     for (final s in sources) {
       final enabled = s['enabled'] as bool? ?? true;
       if (!enabled) continue;
@@ -212,7 +202,8 @@ class LocalVideoService {
       try {
         switch (type) {
           case 'local':
-            for (final it in await _scanMediaStore()) {
+            mediaStoreCache ??= await _scanMediaStore();
+            for (final it in mediaStoreCache) {
               all.add(it.copyWith(sourceId: sid));
             }
             break;
@@ -329,22 +320,6 @@ class LocalVideoService {
       return legacy;
     }
     return null;
-  }
-
-  /// 写本地视频续播位置（毫秒），同时记录最近播放时间戳
-  Future<void> writeResumeMs(String pathHash, int ms) async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.setInt(_resumePrefix + pathHash, ms);
-    // 记录最近播放时间戳（用于"继续观看"横滑区块）
-    await sp.setInt('${_resumePrefix}time_$pathHash',
-        DateTime.now().millisecondsSinceEpoch);
-  }
-
-  /// 清续播（播放完成后）
-  Future<void> clearResume(String pathHash) async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.remove(_resumePrefix + pathHash);
-    await sp.remove('${_resumePrefix}time_$pathHash');
   }
 
   /// 获取最近播放的视频 pathHash 列表（按播放时间倒序，最多 10 条）

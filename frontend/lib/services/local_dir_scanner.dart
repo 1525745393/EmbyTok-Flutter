@@ -7,10 +7,6 @@ import '../utils/logger.dart';
 /// 从用户在文件浏览器里选的文件夹递归列出视频文件，生成 LocalVideoItem。
 /// 用于"手机文件夹"文件源类型。
 class LocalDirScanner {
-  static const _videoExts = {
-    '.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv', '.ts', '.m2ts',
-    '.webm', '.m4v', '.mpg', '.mpeg', '.3gp', '.rmvb', '.rm', '.asf',
-  };
 
   /// 递归扫描 [rootPaths] 下所有视频文件（支持多文件夹挂载）
   ///
@@ -29,7 +25,7 @@ class LocalDirScanner {
         final dot = name.lastIndexOf('.');
         if (dot < 0) continue;
         final ext = name.substring(dot).toLowerCase();
-        if (!_videoExts.contains(ext)) continue;
+        if (!kLocalVideoExts.contains(ext)) continue;
         try {
           final stat = await entity.stat();
           final parent = entity.path.substring(0, entity.path.lastIndexOf('/'));

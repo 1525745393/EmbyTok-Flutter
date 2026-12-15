@@ -181,6 +181,31 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
           child: ListView(
             padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + kSpacingXl,),
             children: [
+              // 扫描失败提示：失败原因外露，提供重试
+              if (state.error != null && !state.loading)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(kSpacingLg, kSpacingMd, kSpacingLg, 0),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(state.error!,
+                              style: const TextStyle(color: Colors.red, fontSize: 12)),
+                        ),
+                        TextButton(
+                            onPressed: () => notifier.refresh(),
+                            child: const Text('重试')),
+                      ],
+                    ),
+                  ),
+                ),
               // 刮削进度条
               if (state.scraping)
                 Padding(
@@ -270,7 +295,6 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
               if (state.items.isEmpty && !state.loading)
                 _EmptyState(
                   onRefresh: notifier.refresh,
-                  hasPermission: state.permission.hasAccess,
                 ),
 
               // 底部统计行
@@ -487,20 +511,23 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
   /// 资源库卡片：拼贴封面 + 库名
   Widget _buildSourceCard(FileSource src, LocalVideoState state) {
     final srcItems = state.items.where((e) => e.sourceId == src.id).toList();
+    final disabled = !src.enabled;
     // 取前3张海报拼贴
     final posters = <String?>[];
     for (final e in srcItems.take(3)) {
       posters.add(state.scrapedMap[e.pathHash]?.posterPath);
     }
     return GestureDetector(
-      onTap: () => _openSourceFullList(src.id, src.name, state),
-      child: Container(
-        width: 130,
-        decoration: BoxDecoration(
-          color: Colors.grey[800],
-          borderRadius: BorderRadius.circular(10),
-        ),
-        clipBehavior: Clip.antiAlias,
+      onTap: disabled ? null : () => _openSourceFullList(src.id, src.name, state),
+      child: Opacity(
+        opacity: disabled ? 0.45 : 1,
+        child: Container(
+          width: 130,
+          decoration: BoxDecoration(
+            color: Colors.grey[800],
+            borderRadius: BorderRadius.circular(10),
+          ),
+          clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -544,6 +571,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -1552,13 +1580,13 @@ class _PermissionGuide extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onRefresh, required this.hasPermission});
+  const _EmptyState({required this.onRefresh});
   final VoidCallback onRefresh;
-  final bool hasPermission;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 80),
         const Icon(Icons.video_library_outlined, size: 64, color: Colors.grey),

@@ -1,5 +1,11 @@
 // 本地视频项：表示手机本地视频（系统媒体库资产或 App 专属目录文件）
 // 对应 PRD《本地模式》§5.3 数据模型
+
+/// 本地视频收录扩展名（App 目录扫描与文件夹扫描共用，保持两类源收录范围一致）
+const Set<String> kLocalVideoExts = {
+  '.mp4', '.mkv', '.avi', '.mov', '.webm', '.flv', '.ts', '.m2ts',
+  '.3gp', '.wmv', '.m4v', '.mpg', '.mpeg', '.rmvb', '.rm', '.asf',
+};
 class LocalVideoItem {
 
   const LocalVideoItem({
