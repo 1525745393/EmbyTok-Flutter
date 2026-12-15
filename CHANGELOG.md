@@ -1,3 +1,10 @@
+## [2.411.28](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.27...v2.411.28) (2026-12-15)
+
+
+### Bug Fixes
+
+* **selector:** 推荐弹层隐藏本地分区、禁用源禁点、空库禁用全选 ([334c707](https://github.com/1525745393/EmbyTok-Flutter/commit/334c70750423e7056fb45400a585a7036d4ed8a1))
+
 ## [2.411.27](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.26...v2.411.27) (2026-12-15)
 
 
