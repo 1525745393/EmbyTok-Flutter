@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:embytok_flutter/models/file_source.dart';
 import 'package:embytok_flutter/models/local_video_item.dart';
 import 'package:embytok_flutter/providers/local_video_provider.dart';
+import 'package:embytok_flutter/services/local_video_service.dart';
 import 'package:embytok_flutter/views/local/local_video_view.dart';
 
 class _FakeLocalVideoNotifier extends LocalVideoNotifier {
@@ -134,5 +135,52 @@ void main() {
         .first;
     final detector = tester.widget<GestureDetector>(card);
     expect(detector.onTap, isNull, reason: '禁用源卡片不可点，避免进入空列表');
+  });
+
+  group('FileSource 反序列化兜底', () {
+    test('未知 type/status 退化为保守默认值，不抛 ArgumentError', () {
+      final dirty = FileSource.fromJson({
+        'id': 'dirty',
+        'type': 'some_removed_type',
+        'name': '脏数据源',
+        'status': 'no_such_status',
+      });
+      expect(dirty.type, FileSourceType.localDir);
+      expect(dirty.status, FileSourceStatus.idle);
+    });
+
+    test('合法枚举值正常解析', () {
+      final ok = FileSource.fromJson({
+        'id': 'ok',
+        'type': 'smb',
+        'status': 'connected',
+      });
+      expect(ok.type, FileSourceType.smb);
+      expect(ok.status, FileSourceStatus.connected);
+    });
+  });
+
+  test('migrateCachePath 把刮削/续播/时间/收藏一并迁到新路径', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    const oldP = '/old/a.mp4';
+    const newP = '/new/b.mp4';
+    const oldHash = 'localdir:$oldP';
+    const newHash = 'localdir:$newP';
+    await sp.setString('scrape_$oldHash', '{"title":"A"}');
+    await sp.setInt('local_resume_$oldHash', 12345);
+    await sp.setInt('local_resume_time_$oldHash', 999);
+    await sp.setBool('local_favorite_$oldHash', true);
+
+    await LocalVideoService().migrateCachePath(oldP, newP);
+
+    expect(sp.getString('scrape_$newHash'), '{"title":"A"}');
+    expect(sp.getInt('local_resume_$newHash'), 12345);
+    expect(sp.getInt('local_resume_time_$newHash'), 999);
+    expect(sp.getBool('local_favorite_$newHash'), isTrue);
+    expect(sp.containsKey('scrape_$oldHash'), isFalse);
+    expect(sp.containsKey('local_resume_$oldHash'), isFalse);
+    expect(sp.containsKey('local_resume_time_$oldHash'), isFalse);
+    expect(sp.containsKey('local_favorite_$oldHash'), isFalse);
   });
 }

@@ -505,17 +505,13 @@ class LocalVideoService {
     } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
   }
 
-  /// 单个文件移动后，迁移中央缓存从旧路径到新路径
+  /// 单个文件移动后，迁移本地状态从旧路径到新路径。
+  /// 覆盖刮削缓存、续播位置、续播时间戳、收藏（归类/整理后用户状态不丢，也不残留脏键）。
+  /// 仅适用 localDir 共享存储文件：pathHash 以 `localdir:<绝对路径>` 命名。
   Future<void> migrateCachePath(String oldPath, String newPath) async {
     try {
       final sp = await SharedPreferences.getInstance();
-      const prefix = 'scrape_localdir:';
-      final oldKey = '$prefix$oldPath';
-      final raw = sp.getString(oldKey);
-      if (raw != null) {
-        await sp.setString('$prefix$newPath', raw);
-        await sp.remove(oldKey);
-      }
+      await _migrateStateByHash(sp, 'localdir:$oldPath', 'localdir:$newPath');
     } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
   }
 

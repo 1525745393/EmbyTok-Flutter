@@ -8,6 +8,17 @@ import '../models/media_item.dart';
 class LocalChapterService {
   static final Map<String, List<VideoChapter>> _cache = {};
 
+  /// 章节缓存上限：本地视频库可能上千，静态缓存无上限会随浏览持续膨胀；
+  /// 超出后按插入顺序淘汰最旧条目（Map 保持插入序）。
+  static const _maxCache = 500;
+
+  static void _put(String path, List<VideoChapter> chapters) {
+    _cache[path] = chapters;
+    if (_cache.length > _maxCache) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
   static Future<List<VideoChapter>> getChapters(String path) async {
     if (_cache.containsKey(path)) return _cache[path]!;
 
@@ -15,7 +26,7 @@ class LocalChapterService {
     try {
       // 仅本地文件路径，networkUrl 跳过
       if (path.startsWith('http')) {
-        _cache[path] = result;
+        _put(path, result);
         return result;
       }
       final proc = await Process.run('ffprobe', [
@@ -42,7 +53,7 @@ class LocalChapterService {
     } catch (_) {
       // ffprobe 不可用（如 Android），返回空
     }
-    _cache[path] = result;
+    _put(path, result);
     return result;
   }
 }

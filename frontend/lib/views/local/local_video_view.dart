@@ -142,6 +142,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                     break;
                   case 'scrape':
                     notifier.scrapeMissing();
+                    if (!context.mounted) break;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('开始刮削未识别视频…')),
                     );

@@ -202,18 +202,27 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
   }
 
   Future<void> _init() async {
-    final svc = _ref.read(localVideoServiceProvider);
-    // 迁移旧 SharedPreferences 缓存到文件（幂等）
-    await ScrapeMediaStore.migrateFromPrefs();
-    // 先读缓存，再后台刷新
-    final cached = await svc.loadCache();
-    final ps = await LocalVideoService.currentPermission();
-    final sp = await SharedPreferences.getInstance();
-    final favActors = sp.getStringList('favorite_actors')?.toSet() ?? {};
-    state = state.copyWith(
-        items: cached, permission: ps, favoriteActorIds: favActors);
-    if (ps.hasAccess) {
-      refresh();
+    try {
+      final svc = _ref.read(localVideoServiceProvider);
+      // 迁移旧 SharedPreferences 缓存到文件（幂等）
+      await ScrapeMediaStore.migrateFromPrefs();
+      // 先读缓存，再后台刷新
+      final cached = await svc.loadCache();
+      final ps = await LocalVideoService.currentPermission();
+      final sp = await SharedPreferences.getInstance();
+      final favActors = sp.getStringList('favorite_actors')?.toSet() ?? {};
+      if (_disposed) return;
+      state = state.copyWith(
+          items: cached, permission: ps, favoriteActorIds: favActors);
+      if (ps.hasAccess) {
+        refresh();
+      }
+    } catch (e) {
+      // 初始化链路任一步抛异常都不能静默停在空库：记录线索并把错误外露到列表页横幅
+      AppLogger.error('本地媒体库初始化失败', error: e);
+      if (!_disposed) {
+        state = state.copyWith(error: '本地媒体库初始化失败: $e');
+      }
     }
   }
 
@@ -649,23 +658,32 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
 
   /// 从本地列表移除指定 pathHash 的视频（不删文件，仅清缓存记录）
   Future<void> removeByPathHash(String pathHash) async {
+    final oldItems = List.of(state.items);
     final removed =
-        state.items.where((it) => it.pathHash == pathHash).firstOrNull;
-    final items = List.of(state.items)
+        oldItems.where((it) => it.pathHash == pathHash).firstOrNull;
+    final items = oldItems
       ..removeWhere((it) => it.pathHash == pathHash);
     state = state.copyWith(items: items);
-    final sp = await SharedPreferences.getInstance();
-    // 必须与 LocalVideoService 缓存格式一致（String JSON 数组）：
-    // setStringList 会改变键类型，loadCache 的 getString 将返回 null 导致列表读空
-    await sp.setString(
-      'local_video_cache_v1',
-      jsonEncode(items.map((e) => e.toJson()).toList()),
-    );
+    // 持久化失败时回滚内存，避免内存与缓存不一致、下次启动又被旧缓存覆盖
+    try {
+      final sp = await SharedPreferences.getInstance();
+      // 必须与 LocalVideoService 缓存格式一致（String JSON 数组）：
+      // setStringList 会改变键类型，loadCache 的 getString 将返回 null 导致列表读空
+      await sp.setString(
+        'local_video_cache_v1',
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (e) {
+      AppLogger.warn('本地视频列表持久化失败，已回滚', data: {'error': e.toString()});
+      state = state.copyWith(items: oldItems);
+      return;
+    }
     // 同步清理刮削旁置文件与缓存（与 deleteByIds 三步一致），
     // 否则下次 refresh 扫描重扫磁盘时文件带旧刮削数据回归、旁置 .nfo 成孤儿
     if (removed != null) {
       try {
         await ScrapeMediaStore.delete(removed);
+        final sp = await SharedPreferences.getInstance();
         await sp.remove('scrape_${removed.pathHash}');
       } catch (e) { AppLogger.warn('本地视频状态操作失败', data: {'error': e.toString()}); }
     }
@@ -687,14 +705,21 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     final nw = width ?? cur.width;
     final nh = height ?? cur.height;
     if (nd == cur.duration && nw == cur.width && nh == cur.height) return;
+    final oldItems = [...items];
     final updated = [...items];
     updated[idx] = cur.copyWith(duration: nd, width: nw, height: nh);
     state = state.copyWith(items: updated);
-    final sp = await SharedPreferences.getInstance();
-    await sp.setString(
-      'local_video_cache_v1',
-      jsonEncode(updated.map((e) => e.toJson()).toList()),
-    );
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(
+        'local_video_cache_v1',
+        jsonEncode(updated.map((e) => e.toJson()).toList()),
+      );
+    } catch (e) {
+      // 写盘失败回滚内存，避免元数据只存在于易失内存、重启后丢失
+      AppLogger.warn('本地视频元数据持久化失败，已回滚', data: {'error': e.toString()});
+      state = state.copyWith(items: oldItems);
+    }
   }
 
   void setSort(LocalVideoSort s) => state = state.copyWith(sort: s);

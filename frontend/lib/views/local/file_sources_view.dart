@@ -360,13 +360,13 @@ class FileSourcesView extends ConsumerWidget {
                         final videos = ref.read(localVideoProvider).items;
                         final targets = videos.where((v) => v.sourceId == s.id).toList();
                         const batchSize = 16;
+                        final sp = await SharedPreferences.getInstance();
                         for (var i = 0; i < targets.length; i += batchSize) {
                           final batch = targets.skip(i).take(batchSize).toList();
                           await Future.wait(batch.map((v) async {
                             try {
                               await ScrapeMediaStore.delete(v);
                               // 同步清理该源视频残留的刮削/续播/收藏 SP 键，避免孤儿键
-                              final sp = await SharedPreferences.getInstance();
                               final h = v.pathHash;
                               await sp.remove('scrape_$h');
                               await sp.remove('local_resume_$h');
@@ -376,9 +376,15 @@ class FileSourcesView extends ConsumerWidget {
                           }));
                         }
                       } catch (e) { debugPrint('清理源元数据失败: $e'); }
-                      // 先等源移除持久化完成再重扫，避免 scan 读到已删源
-                      await ref.read(fileSourcesProvider.notifier).remove(s.id);
-                      ref.read(localVideoProvider.notifier).refresh();
+                      // 先等源移除持久化完成再重扫，避免 scan 读到已删源；
+                      // remove 内部写安全存储/SP 可能抛异常，必须兜底关闭弹窗，
+                      // 否则 busy 转圈卡死、弹窗不退出。
+                      try {
+                        await ref.read(fileSourcesProvider.notifier).remove(s.id);
+                      } catch (e) { debugPrint('删除文件源失败: $e'); }
+                      try {
+                        ref.read(localVideoProvider.notifier).refresh();
+                      } catch (e) { debugPrint('重扫本地库失败: $e'); }
                       if (context.mounted) Navigator.pop(dialogCtx);
                     },
               child: busy

@@ -15,15 +15,14 @@ class FileSource {
 
   factory FileSource.fromJson(Map<String, dynamic> json) => FileSource(
         id: (json['id'] as String?) ?? '',
-        type: FileSourceType.values.byName((json['type'] as String?) ?? ''),
+        type: _typeFromName(json['type'] as String?),
         name: (json['name'] as String?) ?? '',
         // 防御：config 里可能有旧数据写入的 bool/int，统一转字符串
         config: (json['config'] as Map?)?.map(
               (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
             ) ??
             const {},
-        status:
-            FileSourceStatus.values.byName((json['status'] as String?) ?? ''),
+        status: _statusFromName(json['status'] as String?),
         videoCount: json['videoCount'] as int? ?? 0,
         lastScanAt: json['lastScanAt'] == null
             ? null
@@ -31,6 +30,22 @@ class FileSource {
                 DateTime.fromMillisecondsSinceEpoch(0),
         enabled: json['enabled'] as bool? ?? true,
       );
+
+  // 脏数据/未知枚举值兜底：byName 遇未知名会抛 ArgumentError，反序列化整条源直接崩；
+  // 退化为保守默认值，保证其余源正常加载，用户可在编辑页改回正确类型。
+  static FileSourceType _typeFromName(String? v) {
+    for (final e in FileSourceType.values) {
+      if (e.name == v) return e;
+    }
+    return FileSourceType.localDir;
+  }
+
+  static FileSourceStatus _statusFromName(String? v) {
+    for (final e in FileSourceStatus.values) {
+      if (e.name == v) return e;
+    }
+    return FileSourceStatus.idle;
+  }
   final String id; // UUID
   final FileSourceType type;
   final String name; // 用户自定义名称
