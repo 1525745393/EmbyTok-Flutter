@@ -1,3 +1,10 @@
+## [2.411.29](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.28...v2.411.29) (2026-12-15)
+
+
+### Bug Fixes
+
+* 本地媒体库扫描刮削删除与禁用源多项修复 ([4ab9718](https://github.com/1525745393/EmbyTok-Flutter/commit/4ab9718936c8256bd5e6aeaf8a67178858603845))
+
 ## [2.411.28](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.27...v2.411.28) (2026-12-15)
 
 
