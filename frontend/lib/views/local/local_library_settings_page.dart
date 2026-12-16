@@ -236,7 +236,7 @@ class LocalLibrarySettingsPage extends ConsumerWidget {
               onPressed: () => Navigator.pop(context), child: const Text('取消')),
           TextButton(
             onPressed: () {
-              ref.read(localModeProvider.notifier).state = false;
+              ref.read(localModeProvider.notifier).set(false);
               ref.read(authProvider.notifier).reset();
               Navigator.pop(context);
               context.go('/login');

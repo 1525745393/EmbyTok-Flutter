@@ -156,6 +156,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       // 分桶为唯一持久化恢复来源；桶为空即视为未登录。
       await _restoreFromBuckets(prefs);
+      // 上次以本地媒体库模式使用：重启后注入本地 mock 会话，免登录恢复。
+      if (prefs.getBool(kStorageKeyLocalMode) ?? false) {
+        enterLocalMode();
+      }
       if (_sessions.isNotEmpty) {
         AppLogger.info('分桶会话恢复成功', data: {'count': _sessions.length});
       }

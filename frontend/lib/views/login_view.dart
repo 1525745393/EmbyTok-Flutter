@@ -549,7 +549,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
   /// 进入本地媒体库模式（P0）：无需服务器，直接管理手机本地视频
   void _enterLocalMode(BuildContext context, WidgetRef ref) {
     // ignore: invalid_use_of_protected_member
-    ref.read(localModeProvider.notifier).state = true;
+    ref.read(localModeProvider.notifier).set(true);
     // 注入 mock 登录状态，让路由守卫/顶栏正常工作
     ref.read(authProvider.notifier).enterLocalMode();
     AppLogger.info('进入本地媒体库模式');
@@ -1148,6 +1148,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
       } else {
         await ref.read(authProvider.notifier).login(server, username, password);
       }
+      // 选择服务器登录：清除本地模式标记，避免下次重启又回退到本地库
+      await ref.read(localModeProvider.notifier).set(false);
       await _saveServerHistory(server);
       // 凭据按服务器 id 分桶写入注册表/账号列表（见 _saveToRegistry 与桥接），
       // 不再写旧版本遗留单槽。

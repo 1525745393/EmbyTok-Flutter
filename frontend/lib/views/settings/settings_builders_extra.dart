@@ -253,7 +253,7 @@ extension _SettingsBuilders2 on SettingsView {
             ),
           ),
           onPressed: () {
-            ref.read(localModeProvider.notifier).state = false;
+            ref.read(localModeProvider.notifier).set(false);
             ref.read(authProvider.notifier).reset();
             context.go('/login');
           },

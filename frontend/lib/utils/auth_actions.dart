@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/local_mode_provider.dart';
 import '../providers/providers.dart';
 import '../providers/service_mode_provider.dart';
 import '../utils/logger.dart';
@@ -29,6 +30,8 @@ Future<void> logoutAllAccounts(WidgetRef ref) async {
   }
   await ref.read(synologyAuthProvider.notifier).logout();
   await ref.read(authProvider.notifier).logout();
+  // 退出全部账号一并清除本地模式标记，避免重启后又自动回到本地库
+  await ref.read(localModeProvider.notifier).set(false);
   // 清空音乐库内存列表，避免上一账号歌曲/专辑等残留被其他页面读到
   ref.read(synologyMusicProvider.notifier).reset();
   await _clearLegacyCredentialSlots(ref);

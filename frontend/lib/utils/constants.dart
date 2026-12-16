@@ -144,6 +144,9 @@ const String kStorageKeyRecommendScrollOffset =
 const String kStorageKeyServerHistory = 'embytok_server_history';
 const String kStorageKeySavedCredentials = 'embytok_saved_credentials';
 
+/// 本地媒体库模式开关：true 表示上次以本地库模式使用，重启后免登录恢复
+const String kStorageKeyLocalMode = 'embytok_local_mode';
+
 // 多会话分桶持久化（阶段 1 批次 2）：会话元信息按槽 key 存 prefs，token 按槽 key 存 secure。
 // 槽 key 优先注册表条目 id，回退归一化服务器地址；分桶为唯一持久化来源。
 const String kStorageKeySessionPrefix = 'embytok_session_';
