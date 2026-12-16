@@ -254,15 +254,11 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
-                                child: s?.posterPath != null
-                                    ? CachedNetworkImage(
-                                        imageUrl: TmdbService.posterUrl(
-                                            s!.posterPath!),
-                                        fit: BoxFit.cover)
-                                    : Container(
-                                        color: Colors.grey[800],
-                                        child: const Icon(Icons.tv,
-                                            size: 32, color: Colors.white24)),
+                                child: LocalVideoThumbnail(
+                                  item: eps.first,
+                                  scraped: s,
+                                  fallbackIcon: Icons.tv,
+                                ),
                               ),
                               Positioned(
                                 top: 6,
@@ -592,13 +588,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
                 child: SizedBox(
                   width: 48,
                   height: 72,
-                  child: s?.posterPath != null
-                      ? CachedNetworkImage(
-                          imageUrl: TmdbService.posterUrl(s!.posterPath!),
-                          fit: BoxFit.cover)
-                      : Container(
-                          color: Colors.grey[800],
-                          child: const Icon(Icons.movie, size: 20)),
+                  child: LocalVideoThumbnail(item: first, scraped: s),
                 ),
               ),
               title: Text(s?.title ?? first.name,
@@ -677,13 +667,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
             child: SizedBox(
               width: 48,
               height: 72,
-              child: s?.posterPath != null
-                  ? CachedNetworkImage(
-                      imageUrl: TmdbService.posterUrl(s!.posterPath!),
-                      fit: BoxFit.cover)
-                  : Container(
-                      color: Colors.grey[800],
-                      child: const Icon(Icons.movie, size: 20)),
+              child: LocalVideoThumbnail(item: it, scraped: s),
             ),
           ),
           title: Text(s?.title ?? it.name,
@@ -780,16 +764,11 @@ class _GridPosterCard extends ConsumerWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: s?.posterPath != null
-                  ? CachedNetworkImage(
-                      imageUrl: TmdbService.posterUrl(s!.posterPath!),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                    )
-                  : Container(
-                      color: Colors.grey[800],
-                      child: const Icon(Icons.movie, color: Colors.white30),
-                    ),
+              child: LocalVideoThumbnail(
+                item: item,
+                scraped: s,
+                fallbackIcon: Icons.movie,
+              ),
             ),
           ),
           const SizedBox(height: 6),

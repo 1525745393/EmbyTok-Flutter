@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'local_detail_view.dart';
 import 'person_detail_view.dart';
 import '../../widgets/local/local_images.dart';
+import '../../widgets/local/local_video_thumbnail.dart';
 
 import '../../models/local_video_item.dart';
 import '../../providers/app_preferences_providers.dart';
@@ -581,19 +582,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
   /// 剧集海报：取第一部集的刮削海报
   Widget _buildSeriesPoster(LocalVideoItem first, LocalVideoState state) {
     final s = state.scrapedMap[first.pathHash];
-    if (s?.posterPath != null) {
-      return LocalPosterImage(
-          item: first,
-          posterPath: s!.posterPath,
-          placeholder: _posterPlaceholder());
-    }
-    return _posterPlaceholder();
+    return LocalVideoThumbnail(item: first, scraped: s, fallbackIcon: Icons.tv);
   }
-
-  Widget _posterPlaceholder() => Container(
-        color: Colors.grey[800],
-        child: const Icon(Icons.tv, color: Colors.white24, size: 32),
-      );
 
   /// 分区海报卡片
   Widget _buildPosterCard(
@@ -625,12 +615,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    scraped?.posterPath != null
-                        ? LocalPosterImage(
-                            item: item,
-                            posterPath: scraped!.posterPath,
-                            placeholder: _thumbPlaceholder(item))
-                        : _thumbPlaceholder(item),
+                    LocalVideoThumbnail(item: item, scraped: scraped),
                     // 刮削状态角标：完整=绿勾，不完整=黄感叹号，未刮削不显示（P3）
                     if (scraped != null &&
                         ScrapeService.statusOf(scraped) ==
@@ -730,10 +715,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                           leading: SizedBox(
                             width: 40,
                             height: 60,
-                            child: s?.posterPath != null
-                                ? LocalPosterImage(
-                                    item: it, posterPath: s!.posterPath)
-                                : const Icon(Icons.movie),
+                            child: LocalVideoThumbnail(item: it, scraped: s),
                           ),
                           title: Text(s?.title ?? it.name, maxLines: 1),
                           onTap: () {
@@ -933,8 +915,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                         child: SizedBox(
                           width: 88,
                           height: 118,
-                          child: _VideoThumbnail(
-                            assetId: item.assetId,
+                          child: LocalVideoThumbnail(
+                            item: item,
                             width: 88,
                             height: 118,
                             scraped: scraped,
@@ -994,8 +976,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                       // 左侧缩略图
                       SizedBox(
                         width: 80,
-                        child: _VideoThumbnail(
-                          assetId: item.assetId,
+                        child: LocalVideoThumbnail(
+                          item: item,
                           width: 80,
                           height: 72,
                           scraped: scraped,
@@ -1065,8 +1047,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
               fit: StackFit.expand,
               children: [
                 // 背景缩略图
-                _VideoThumbnail(
-                  assetId: firstItem.assetId,
+                LocalVideoThumbnail(
+                  item: firstItem,
                   width: double.infinity,
                   height: double.infinity,
                   scraped: scraped,
@@ -1651,31 +1633,6 @@ class _GridCard extends StatefulWidget {
 }
 
 class _GridCardState extends State<_GridCard> {
-  Uint8List? _thumb;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadThumb();
-  }
-
-  Future<void> _loadThumb() async {
-    if (widget.item.assetId == null) return;
-    try {
-      final asset = AssetEntity(
-        id: widget.item.assetId!,
-        typeInt: 1, // video
-        width: widget.item.width,
-        height: widget.item.height,
-        duration: widget.item.duration.inSeconds,
-      );
-      final data = await asset.thumbnailDataWithSize(
-        const ThumbnailSize.square(200),
-      );
-      if (mounted && data != null) setState(() => _thumb = data);
-    } catch (e) { AppLogger.warn('缩略图加载失败', data: {'error': e.toString()}); }
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1692,16 +1649,10 @@ class _GridCardState extends State<_GridCard> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: widget.scraped?.posterPath != null
-                      ? LocalPosterImage(
-                          item: widget.item,
-                          posterPath: widget.scraped!.posterPath)
-                      : _thumb != null
-                          ? Image.memory(_thumb!, fit: BoxFit.cover)
-                          : Container(
-                              color: scheme.surfaceContainerHighest,
-                              child: const Icon(Icons.movie, size: 32),
-                            ),
+                  child: LocalVideoThumbnail(
+                    item: widget.item,
+                    scraped: widget.scraped,
+                  ),
                 ),
                 // P2#2 lowConfidence 角标
                 if (widget.scraped?.lowConfidence == true)
@@ -1932,101 +1883,6 @@ class _ResumeProgressState extends State<_ResumeProgress> {
   }
 }
 
-/// 公共视频缩略图组件（带内存缓存）
-class _VideoThumbnail extends StatefulWidget {
-  // 刮削海报优先
-
-  const _VideoThumbnail({
-    required this.assetId,
-    required this.width,
-    required this.height,
-    this.scraped,
-  });
-  final String? assetId;
-  final double width;
-  final double height;
-  final ScrapedMedia? scraped;
-
-  /// 静态内存缓存：assetId → thumb bytes
-  /// batch53-F3：加 FIFO 容量上限，大媒体库滚动时不再无限驻留内存
-  static final Map<String, Uint8List> _cache = {};
-  static const int _maxCacheEntries = 200;
-
-  static void _cachePut(String key, Uint8List bytes) {
-    if (_cache.length >= _maxCacheEntries) {
-      _cache.remove(_cache.keys.first); // 淘汰最旧
-    }
-    _cache[key] = bytes;
-  }
-
-  @override
-  State<_VideoThumbnail> createState() => _VideoThumbnailState();
-}
-
-class _VideoThumbnailState extends State<_VideoThumbnail> {
-  Uint8List? _thumb;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    // 刮削有海报优先
-    if (widget.scraped?.posterPath != null) return;
-    final aid = widget.assetId;
-    if (aid == null) return;
-    final cached = _VideoThumbnail._cache[aid];
-    if (cached != null) {
-      if (mounted) setState(() => _thumb = cached);
-      return;
-    }
-    try {
-      final entity = AssetEntity(
-        id: aid,
-        typeInt: 1,
-        width: 0,
-        height: 0,
-        duration: 0,
-      );
-      final data = await entity.thumbnailDataWithSize(
-        const ThumbnailSize.square(200),
-      );
-      if (data != null) {
-        _VideoThumbnail._cachePut(aid, data);
-        if (mounted) setState(() => _thumb = data);
-      }
-    } catch (e) { AppLogger.warn('缩略图加载失败', data: {'error': e.toString()}); }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: widget.scraped?.posterPath != null
-            ? CachedNetworkImage(
-                imageUrl: TmdbService.posterUrl(widget.scraped!.posterPath!),
-                fit: BoxFit.cover,
-                errorWidget: (_, __, ___) => _fallback(scheme),
-              )
-            : (_thumb != null
-                ? Image.memory(_thumb!, fit: BoxFit.cover)
-                : _fallback(scheme)),
-      ),
-    );
-  }
-
-  Widget _fallback(ColorScheme scheme) => Container(
-        color: scheme.surfaceContainerHighest,
-        child: const Icon(Icons.movie, size: 20),
-      );
-}
-
 class _ListTileItem extends StatelessWidget {
   const _ListTileItem({
     required this.item,
@@ -2049,8 +1905,8 @@ class _ListTileItem extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       onLongPress: onLongPress,
-      leading: _VideoThumbnail(
-        assetId: item.assetId,
+      leading: LocalVideoThumbnail(
+        item: item,
         width: 64,
         height: 40,
         scraped: scraped,
