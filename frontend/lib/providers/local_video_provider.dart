@@ -447,8 +447,11 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
   /// 后台刮削未缓存的文件（P0）
   Future<void> scrapeMissing() async {
     if (_scrapingActive) return;
+    // 短视频源条目不参与自动刮削（与 scrapeFile 的 short 兜底一致）
     final todo = state.items
-        .where((e) => !state.scrapedMap.containsKey(e.pathHash))
+        .where((e) =>
+            !state.scrapedMap.containsKey(e.pathHash) &&
+            e.mediaType != 'short')
         .toList();
     if (todo.isEmpty) return;
     _scrapingActive = true;
@@ -477,10 +480,6 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
         final idx = i++;
         final item = todo[idx];
         try {
-          if (item.mediaType == 'short') {
-            done++;
-            continue;
-          }
           final m = await ScrapeService.scrapeFile(
             item.pathHash,
             item.name,
@@ -542,7 +541,9 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     _scrapingActive = true;
     var done = 0, ok = 0, fail = 0;
     try {
-    final todo = state.items.where((e) => hashes.contains(e.pathHash)).toList();
+    final todo = state.items
+        .where((e) => hashes.contains(e.pathHash) && e.mediaType != 'short')
+        .toList();
     state = state.copyWith(
       scraping: true,
       scrapeDone: 0,

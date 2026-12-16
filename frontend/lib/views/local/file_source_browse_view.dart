@@ -193,6 +193,14 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   /// 对当前列表中未刮削的视频调用 TMDB 刮削
   Future<void> _scrapeAll() async {
     if (_items.isEmpty || _scraping) return;
+    // 短视频源不参与批量刮削：scrapeFile 虽会返 null，避免落入失败历史/移入失败清单
+    if (widget.source.config['mediaType'] == 'short') {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('短视频源不参与刮削')));
+      }
+      return;
+    }
 
     // 检查"所有文件访问"权限——写 .nfo/海报到视频旁需要
     final hasPerm = await LocalVideoService.hasManageExternalStorage();
@@ -712,6 +720,14 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
   /// 刮削某部剧的所有集（TMDB 只搜一次）
   Future<void> _scrapeGroup(String seriesName, List<LocalVideoItem> eps) async {
+    // 短视频源不参与整剧刮削
+    if (widget.source.config['mediaType'] == 'short') {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('短视频源不参与刮削')));
+      }
+      return;
+    }
     // 与 _scrapeAll 共用本 State 的 _scraping 互斥：整库刮削进行中时
     // 再点「刮削本剧」会并发执行、互相覆写进度（批次A-F4）
     if (_scraping) {

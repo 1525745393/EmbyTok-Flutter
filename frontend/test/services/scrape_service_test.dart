@@ -128,4 +128,15 @@ void main() {
       expect(ep.episodeTitle, isNull);
     });
   });
+
+  group('短视频类型不刮削', () {
+    test('mediaTypeHint=short 时 scrapeFile 直接返回 null，不发起 TMDB 查询', () async {
+      final m = await ScrapeService.scrapeFile(
+        'hash-short',
+        '随手拍.mp4',
+        mediaTypeHint: 'short',
+      );
+      expect(m, isNull);
+    });
+  });
 }
