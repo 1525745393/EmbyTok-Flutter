@@ -1,3 +1,10 @@
+## [2.411.32](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.31...v2.411.32) (2026-12-16)
+
+
+### Bug Fixes
+
+* 短视频类型条目不参与自动与批量刮削 ([386fe92](https://github.com/1525745393/EmbyTok-Flutter/commit/386fe92f66bef3e15728dce2354983b46b81cba0))
+
 ## [2.411.31](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.30...v2.411.31) (2026-12-16)
 
 
