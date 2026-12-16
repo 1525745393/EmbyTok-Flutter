@@ -1,3 +1,10 @@
+# [2.412.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.33...v2.412.0) (2026-12-16)
+
+
+### Features
+
+* localDir 本地视频首帧缩略图兜底并统一本地缩略图渲染链路 ([4e6cfdf](https://github.com/1525745393/EmbyTok-Flutter/commit/4e6cfdffad1ab2dc6747a86bb4fe8428075aa238))
+
 ## [2.411.33](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.32...v2.411.33) (2026-12-16)
 
 
