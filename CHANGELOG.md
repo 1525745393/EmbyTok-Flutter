@@ -1,3 +1,10 @@
+## [2.411.31](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.30...v2.411.31) (2026-12-16)
+
+
+### Bug Fixes
+
+* 本地库删除缓存持久化/扩展名集合收敛/表单与扫描异常兜底 ([22bc269](https://github.com/1525745393/EmbyTok-Flutter/commit/22bc269de853cf32316fae7b746e8db408ee1c5d))
+
 ## [2.411.30](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.29...v2.411.30) (2026-12-15)
 
 
