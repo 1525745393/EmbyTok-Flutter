@@ -1,3 +1,10 @@
+## [2.412.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.0...v2.412.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* 修复音乐冷启动空转、登出队列残留与加载失败误报 ([0981a24](https://github.com/1525745393/EmbyTok-Flutter/commit/0981a246ebe68c8cded8fbe876f43c31b7fe2430))
+
 # [2.412.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.33...v2.412.0) (2026-12-16)
 
 
