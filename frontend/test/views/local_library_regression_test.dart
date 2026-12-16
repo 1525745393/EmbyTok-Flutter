@@ -31,6 +31,12 @@ class _FakeLocalVideoNotifier extends LocalVideoNotifier {
   }
 }
 
+/// 替身服务：删除恒成功，不触碰真实文件/媒体库
+class _FakeDeleteService extends LocalVideoService {
+  @override
+  Future<bool> delete(LocalVideoItem item) async => true;
+}
+
 LocalVideoItem _item(String id, String name, {String sourceId = 'local_default'}) =>
     LocalVideoItem(
       id: id,
@@ -182,5 +188,35 @@ void main() {
     expect(sp.containsKey('local_resume_$oldHash'), isFalse);
     expect(sp.containsKey('local_resume_time_$oldHash'), isFalse);
     expect(sp.containsKey('local_favorite_$oldHash'), isFalse);
+  });
+
+  test('deleteByIds 删除后把缩减列表持久化，重启不把已删项带回', () async {
+    SharedPreferences.setMockInitialValues({});
+    _mockSecureStorage();
+    final a = _item('a', 'A');
+    final b = _item('b', 'B');
+    // 预热缓存，避免 provider 异步 _init 读空覆盖初始 items
+    final seed = await SharedPreferences.getInstance();
+    await seed.setString(
+      'local_video_cache_v1',
+      jsonEncode([a.toJson(), b.toJson()]),
+    );
+
+    final container = ProviderContainer(overrides: [
+      localVideoServiceProvider.overrideWith((_) => _FakeDeleteService()),
+      localVideoProvider.overrideWith(
+          (ref) => _FakeLocalVideoNotifier(ref, [a, b])),
+    ]);
+    addTearDown(container.dispose);
+
+    final notifier = container.read(localVideoProvider.notifier);
+    await notifier.deleteByIds({a.id});
+
+    expect(container.read(localVideoProvider).items.map((e) => e.id), [b.id]);
+    final sp = await SharedPreferences.getInstance();
+    final persisted = (json.decode(sp.getString('local_video_cache_v1')!) as List)
+        .map((e) => LocalVideoItem.fromJson(e as Map<String, dynamic>).id)
+        .toList();
+    expect(persisted, [b.id]);
   });
 }

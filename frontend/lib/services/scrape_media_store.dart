@@ -534,25 +534,12 @@ class ScrapeMediaStore {
   static Future<void> migrateDir(String oldDir, String newDir) async {
     if (oldDir == newDir || oldDir.isEmpty || newDir.isEmpty) return;
     try {
-      const videoExt = {
-        '.mp4',
-        '.mkv',
-        '.avi',
-        '.mov',
-        '.webm',
-        '.flv',
-        '.ts',
-        '.m2ts',
-        '.3gp',
-        '.wmv',
-        '.m4v',
-      };
       final dir = Directory(newDir);
       if (!await dir.exists()) return;
       await for (final e in dir.list(recursive: true)) {
         if (e is! File) continue;
         final lower = e.path.toLowerCase();
-        if (!videoExt.any(lower.endsWith)) continue;
+        if (!kLocalVideoExts.any(lower.endsWith)) continue;
         final rel =
             e.path.substring(newDir.length).replaceFirst(RegExp(r'^/+'), '');
         final oldHash = 'localdir:$oldDir/$rel';

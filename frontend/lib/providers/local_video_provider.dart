@@ -799,11 +799,20 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       }));
     }
     if (ok > 0) {
-      state = state.copyWith(
-        items: state.items.where((e) => !deletedIds.contains(e.id)).toList(),
-        selected: {},
-        selecting: false,
-      );
+      final remaining =
+          state.items.where((e) => !deletedIds.contains(e.id)).toList();
+      state = state.copyWith(items: remaining, selected: {}, selecting: false);
+      // 持久化缩减后的列表缓存，避免重启 loadCache 把已删项带回（对齐 removeByPathHash）
+      try {
+        final sp = await SharedPreferences.getInstance();
+        await sp.setString(
+          'local_video_cache_v1',
+          jsonEncode(remaining.map((e) => e.toJson()).toList()),
+        );
+      } catch (e) {
+        AppLogger.warn('本地视频删除后缓存持久化失败',
+            data: {'error': e.toString()});
+      }
     }
     return ok;
   }
@@ -830,19 +839,27 @@ class LocalFeedSourceIdNotifier extends StateNotifier<String?> {
   static const _key = 'local_feed_source_id';
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final v = prefs.getString(_key);
-    // 区分 null（未设置/走 Emby）与 ''（全部本地）
-    state = v;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString(_key);
+      // 区分 null（未设置/走 Emby）与 ''（全部本地）
+      state = v;
+    } catch (e) {
+      AppLogger.warn('本地流选中源读取失败', data: {'error': e.toString()});
+    }
   }
 
   Future<void> set(String? value) async {
     state = value;
-    final prefs = await SharedPreferences.getInstance();
-    if (value == null) {
-      await prefs.remove(_key);
-    } else {
-      await prefs.setString(_key, value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == null) {
+        await prefs.remove(_key);
+      } else {
+        await prefs.setString(_key, value);
+      }
+    } catch (e) {
+      AppLogger.warn('本地流选中源持久化失败', data: {'error': e.toString()});
     }
   }
 }

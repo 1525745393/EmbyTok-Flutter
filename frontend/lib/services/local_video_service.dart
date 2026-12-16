@@ -125,7 +125,9 @@ class LocalVideoService {
             // 扫描同目录下同名字幕文件（.srt/.ass/.vtt）
             final subtitlePaths = <String>[];
             final dirName = entity.parent.path;
-            final baseName = entity.path.split('/').last.replaceAll(ext, '');
+            final fileName = entity.path.split('/').last;
+            final dot = fileName.lastIndexOf('.');
+            final baseName = dot < 0 ? fileName : fileName.substring(0, dot);
             try {
               final dirEntities = dirCache.putIfAbsent(
                   dirName, () => Directory(dirName).listSync());
@@ -133,7 +135,11 @@ class LocalVideoService {
                 if (e is! File) continue;
                 final se = _ext(e.path);
                 if (!_subtitleExt.contains(se)) continue;
-                final sBase = e.path.split('/').last.replaceAll(se, '');
+                final subName = e.path.split('/').last;
+                final subDot = subName.lastIndexOf('.');
+                final sBase = subDot < 0
+                    ? subName
+                    : subName.substring(0, subDot);
                 // 匹配 "视频名" 或 "视频名.zh" / "视频名.en" 等
                 if (sBase == baseName || sBase.startsWith('$baseName.')) {
                   subtitlePaths.add(e.path);

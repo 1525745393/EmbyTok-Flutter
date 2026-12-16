@@ -53,25 +53,6 @@ class LocalDirectoryBrowserView extends StatefulWidget {
 class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
   // Android 外部存储根目录
   static const String _rootPath = '/storage/emulated/0';
-  // 视频扩展名
-  static const _videoExts = {
-    '.mp4',
-    '.mkv',
-    '.avi',
-    '.mov',
-    '.wmv',
-    '.flv',
-    '.ts',
-    '.m2ts',
-    '.webm',
-    '.m4v',
-    '.mpg',
-    '.mpeg',
-    '.3gp',
-    '.rmvb',
-    '.rm',
-    '.asf',
-  };
 
   String _currentPath = _rootPath;
   List<_DirEntry> _entries = [];
@@ -156,7 +137,7 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
                 modifiedAt: stat.modified,
               ));
             } else if (stat.type == FileSystemEntityType.file) {
-              if (_videoExts.contains(_extOf(name))) {
+              if (kLocalVideoExts.contains(_extOf(name))) {
                 videos.add(_DirEntry(
                   name: name,
                   path: entity.path,

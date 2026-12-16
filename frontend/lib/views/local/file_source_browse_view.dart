@@ -164,11 +164,13 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       });
     } catch (e, st) {
       if (!mounted || seq != _scanSeq) return;
+      AppLogger.error('文件源扫描失败', error: e, stackTrace: st);
       ref
           .read(fileSourcesProvider.notifier)
           .updateScanStatus(widget.source.id, FileSourceStatus.failed);
       setState(() {
-        _error = '$e\n$st';
+        // 界面只展示可读的异常文本，堆栈留在日志，不裸露给用户
+        _error = e.toString();
         _loading = false;
       });
     }

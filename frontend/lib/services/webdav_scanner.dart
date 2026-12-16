@@ -8,11 +8,6 @@ import '../models/local_video_item.dart';
 ///
 /// 用 PROPFIND 遍历目录，收集视频文件列表。
 class WebdavScanner {
-  static const _videoExts = {
-    '.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv',
-    '.ts', '.m2ts', '.webm', '.m4v', '.mpg', '.mpeg',
-  };
-
   /// 扫描 WebDAV 源，返回视频项列表
   Future<List<LocalVideoItem>> scan(FileSource source) async {
     final baseUrl = source.config['url'] ?? '';
@@ -76,7 +71,7 @@ class WebdavScanner {
             // 从 href 路径取 basename 判断扩展名
             final basename = Uri.decodeComponent(href.split('/').last);
             final lower = basename.toLowerCase();
-            if (_videoExts.any(lower.endsWith)) {
+            if (kLocalVideoExts.any(lower.endsWith)) {
               final fileUrl = _joinUrl(url, href);
               // batch65-F2：解析 getlastmodified（RFC1123）回填修改时间——
               // 否则恒为扫描时刻，WebDAV 源"最近修改"排序失真且随扫描漂移

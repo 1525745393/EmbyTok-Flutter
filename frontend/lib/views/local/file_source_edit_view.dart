@@ -179,7 +179,7 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     // 校验必填字段
     if (_name.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请输入名称')));
@@ -210,19 +210,28 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     cfg['password'] = _password.text;
 
     final notifier = ref.read(fileSourcesProvider.notifier);
-    if (widget.existing != null) {
-      notifier.update(widget.existing!.copyWith(
-        name: _name.text.trim().isEmpty ? widget.existing!.name : _name.text.trim(),
-        config: cfg,
-      ));
-    } else {
-      notifier.add(FileSource(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        type: _type,
-        name: _name.text.trim().isEmpty ? '未命名源' : _name.text.trim(),
-        config: cfg,
-      ));
+    try {
+      if (widget.existing != null) {
+        await notifier.update(widget.existing!.copyWith(
+          name: _name.text.trim().isEmpty ? widget.existing!.name : _name.text.trim(),
+          config: cfg,
+        ));
+      } else {
+        await notifier.add(FileSource(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          type: _type,
+          name: _name.text.trim().isEmpty ? '未命名源' : _name.text.trim(),
+          config: cfg,
+        ));
+      }
+    } catch (e) {
+      // 持久化（安全存储/SP）失败：停留在表单并提示，避免弹窗已退、内存与落盘不一致
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('保存失败: $e')));
+      }
+      return;
     }
-    Navigator.pop(context);
+    if (mounted) Navigator.pop(context);
   }
 }
