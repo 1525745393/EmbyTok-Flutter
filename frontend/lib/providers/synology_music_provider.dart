@@ -509,17 +509,23 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   /// 加载失败时异常上抛，由调用方弹失败提示。
   Future<List<AudioSong>> loadGenreSongs(String genreName) async {
     if (!_isLoggedIn) return const [];
-    final all = <AudioSong>[];
-    var offset = 0;
-    while (true) {
-      final page = await _api.getSongs(
-          genre: genreName, offset: offset, limit: _pageSize);
-      if (page.isEmpty) break;
-      all.addAll(page);
-      if (page.length < _pageSize) break;
-      offset += _pageSize;
+    try {
+      final all = <AudioSong>[];
+      var offset = 0;
+      while (true) {
+        final page = await _api.getSongs(
+            genre: genreName, offset: offset, limit: _pageSize);
+        if (page.isEmpty) break;
+        all.addAll(page);
+        if (page.length < _pageSize) break;
+        offset += _pageSize;
+      }
+      return all;
+    } catch (e, st) {
+      AppLogger.error('加载流派歌曲失败',
+          data: {'genre': genreName}, error: e, stackTrace: st);
+      rethrow;
     }
-    return all;
   }
 
   /// 搜索请求序号：快速连续搜索时丢弃过期响应，避免乱序覆盖

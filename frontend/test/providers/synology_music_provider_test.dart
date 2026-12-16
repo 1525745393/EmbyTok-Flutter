@@ -303,6 +303,24 @@ void main() {
         throwsA(isA<Exception>()),
       );
     });
+
+    test('流派歌曲加载失败：异常上抛，不吞成空列表', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: const [],
+        playlistPages: const [],
+        throwError: Exception('网络错误'),
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+
+      expect(
+        () => container
+            .read(synologyMusicProvider.notifier)
+            .loadGenreSongs('流行'),
+        throwsA(isA<Exception>()),
+      );
+    });
   });
 
   group('loadGenreSongs 流派拉全量（M-3）', () {

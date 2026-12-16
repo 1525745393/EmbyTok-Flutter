@@ -294,8 +294,17 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
   }
 
   /// 暂停 / 继续
+  ///
+  /// 冷启动 `restorePlayback()` 只重建队列/进度状态，控制器尚未创建；
+  /// 此时若有曲目，点播放应按当前曲目重建控制器并续播（保留待 seek 进度），
+  /// 而不是控制器为空时静默返回。
   Future<void> togglePlay() async {
-    if (_controller == null || !_controller!.value.isInitialized) return;
+    final song = state.currentSong;
+    if (_controller == null || !_controller!.value.isInitialized) {
+      if (song == null) return;
+      await _playSong(song);
+      return;
+    }
     if (state.isPlaying) {
       await _controller!.pause();
       state = state.copyWith(isPlaying: false);
@@ -315,11 +324,16 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
   }
 
   Future<void> resume() async {
+    final song = state.currentSong;
     if (_controller != null && _controller!.value.isInitialized) {
       await _controller!.play();
       state = state.copyWith(isPlaying: true);
       _syncMediaSession(isPlaying: true, position: state.position);
+      return;
     }
+    // 控制器未创建（冷启动恢复后）：按当前曲目重建并续播。
+    if (song == null) return;
+    await _playSong(song);
   }
 
   /// 下一首（按播放模式：列表循环 / 随机 / 单曲）
@@ -390,6 +404,14 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
     // 同步清除持久化的睡眠定时器，避免冷启动 restore 恢复一个本应已
     // 随停止而取消的未过期定时器。
     await _persistSleepTimer();
+    // 一并清掉持久化队列/进度：停止（登出 / 切账号 / 手动停止）后，
+    // 冷启动 restore 不应复活上一账号或上一次会话的曲目。
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_persistKey);
+    } catch (e) {
+      AppLogger.warn('清除持久化播放队列失败', data: {'error': e.toString()});
+    }
     // 移除通知栏媒体控制
     try {
       _ref.read(audioHandlerProvider).clearMusicSession();
@@ -638,19 +660,28 @@ class SynologyPlaybackNotifier extends StateNotifier<SynologyPlaybackState> {
 
   Future<void> _loadLyrics(AudioSong song) async {
     state = state.copyWith(isLoadingLyrics: true, lyrics: null);
-    final api = _ref.read(synologyAuthProvider.notifier).api;
-    var lyrics = await lyricsEditStore.read(song.id);
-    lyrics ??= await api.getLyrics(song.id);
-    if ((lyrics == null || lyrics.trim().isEmpty)) {
-      lyrics = await lrclibService.fetchLyrics(
-        artist: song.artistDisplay,
-        title: song.title,
-        album: song.albumDisplay,
-        durationSec: song.audio?.duration,
-      );
-    }
-    if (!_disposed && state.currentSong?.id == song.id) {
-      state = state.copyWith(isLoadingLyrics: false, lyrics: lyrics);
+    try {
+      final api = _ref.read(synologyAuthProvider.notifier).api;
+      var lyrics = await lyricsEditStore.read(song.id);
+      lyrics ??= await api.getLyrics(song.id);
+      if (lyrics == null || lyrics.trim().isEmpty) {
+        lyrics = await lrclibService.fetchLyrics(
+          artist: song.artistDisplay,
+          title: song.title,
+          album: song.albumDisplay,
+          durationSec: song.audio?.duration,
+        );
+      }
+      if (!_disposed && state.currentSong?.id == song.id) {
+        state = state.copyWith(isLoadingLyrics: false, lyrics: lyrics);
+      }
+    } catch (e, st) {
+      AppLogger.error('加载歌词失败',
+          data: {'song': song.title}, error: e, stackTrace: st);
+      // 兜底复位加载态，避免歌词圈一直转圈；失败按无歌词处理。
+      if (!_disposed && state.currentSong?.id == song.id) {
+        state = state.copyWith(isLoadingLyrics: false, lyrics: null);
+      }
     }
   }
 

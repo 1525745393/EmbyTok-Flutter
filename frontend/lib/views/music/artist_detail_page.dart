@@ -885,6 +885,13 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
       );
       return;
     }
+    // 加载失败与"空歌单"区分：失败不应误报暂无歌曲。
+    if (songsAsync.hasError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('歌曲加载失败，请稍后重试')),
+      );
+      return;
+    }
     final songs = songsAsync.value ?? [];
     if (songs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
