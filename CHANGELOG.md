@@ -1,3 +1,10 @@
+## [2.411.33](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.32...v2.411.33) (2026-12-16)
+
+
+### Bug Fixes
+
+* 本地媒体库模式持久化，重启后免登录恢复 ([52479ad](https://github.com/1525745393/EmbyTok-Flutter/commit/52479ade65e2ded7f499698bd97c43fb2ec23b83))
+
 ## [2.411.32](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.411.31...v2.411.32) (2026-12-16)
 
 
