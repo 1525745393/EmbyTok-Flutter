@@ -1,3 +1,10 @@
+## [2.412.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.2...v2.412.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* 账号切换挂 id 槽、续期槽账号校验、编辑去重与激活指针同步 ([5949f36](https://github.com/1525745393/EmbyTok-Flutter/commit/5949f360e023d83a7f19aecb9e821f1744676ac9))
+
 ## [2.412.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.1...v2.412.2) (2026-12-17)
 
 
