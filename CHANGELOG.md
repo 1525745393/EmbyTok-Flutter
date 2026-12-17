@@ -1,3 +1,10 @@
+## [2.412.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.5...v2.412.6) (2026-12-17)
+
+
+### Bug Fixes
+
+* 账号登出防重入、注册表失败回滚会话槽与全退历史残留清理 ([ff7210a](https://github.com/1525745393/EmbyTok-Flutter/commit/ff7210abc25814b8d37df3040c4f1e6e6afc960d))
+
 ## [2.412.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.4...v2.412.5) (2026-12-17)
 
 
