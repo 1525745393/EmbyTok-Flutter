@@ -578,6 +578,24 @@ void main() {
       expect(await mockStorage.read(key: _sidKey(k2)), 'sid-music');
     });
 
+    test('全局 logout 防重入：并发触发只登出一次', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://nas.test:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+
+      // 并发重复触发：第一次置位防重入标志，第二次直接返回，不重复调 API 登出
+      await Future.wait([auth.logout(), auth.logout()]);
+
+      expect(fakeApi.logoutCount, 1, reason: '并发重复 logout 只应调一次 API 登出');
+      expect(container.read(synologyAuthProvider).isLoggedIn, isFalse);
+    });
+
     test('device_id 随桶持久化：写入桶 JSON，恢复后回填 API 槽 did', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

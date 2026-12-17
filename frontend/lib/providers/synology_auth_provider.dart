@@ -105,6 +105,10 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   bool _isLoading = false;
   String? _error;
 
+  /// 全局登出防重入：并发 401 / 续期回调 / 退出操作可能重复触发 logout，
+  /// 第二次直接返回，避免重复清桶与解除 API 绑定。与视频侧 `_loggingOut` 对齐。
+  bool _loggingOut = false;
+
   SynologyAudioApi get api => _api;
 
   /// 由当前激活会话槽派生对外状态；isLoading/error 为跨槽瞬态字段。
@@ -407,24 +411,31 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
 
   /// 退出登录（全局清空所有槽）
   Future<void> logout() async {
+    // 防重入：并发多个回调 / 退出操作重复触发时，登出只需执行一次。
+    if (_loggingOut) return;
+    _loggingOut = true;
     try {
-      await _api.logout();
-    } catch (_) {
-      // 存储操作失败不影响主流程，静默处理
+      try {
+        await _api.logout();
+      } catch (_) {
+        // 存储操作失败不影响主流程，静默处理
+      }
+      await _deleteAllSessionBuckets();
+      // 全局登出：清空内存所有会话（按单台登出走 logoutSession）。
+      _sessions.clear();
+      _currentId = null;
+      _isLoading = false;
+      _error = null;
+      state = _derive();
+      // 解除群晖当前账号指针（含持久化 current key），避免 accountScopedKey
+      // 按陈旧账号分桶；已保存的账号列表与密码保留，不在登出时清除。
+      await _ref.read(synoAccountsProvider.notifier).clearCurrent();
+      // 音乐服务模式依赖群晖账号：登出后同步回退视频模式，
+      // 否则后续登录其他模式（Emby/本地）后首页仍按音乐模式渲染（异常）
+      await _ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.video);
+    } finally {
+      _loggingOut = false;
     }
-    await _deleteAllSessionBuckets();
-    // 全局登出：清空内存所有会话（按单台登出走 logoutSession）。
-    _sessions.clear();
-    _currentId = null;
-    _isLoading = false;
-    _error = null;
-    state = _derive();
-    // 解除群晖当前账号指针（含持久化 current key），避免 accountScopedKey
-    // 按陈旧账号分桶；已保存的账号列表与密码保留，不在登出时清除。
-    await _ref.read(synoAccountsProvider.notifier).clearCurrent();
-    // 音乐服务模式依赖群晖账号：登出后同步回退视频模式，
-    // 否则后续登录其他模式（Emby/本地）后首页仍按音乐模式渲染（异常）
-    await _ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.video);
   }
 
   /// 会话过期自动续期（PRD #30）：用当前账号保存的密码重新登录拿新 sid。

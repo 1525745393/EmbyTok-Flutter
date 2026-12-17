@@ -169,11 +169,16 @@ class _AccountSheet extends ConsumerWidget {
           password: pwd,
         );
         final currentKey = synoNotifier.activeSessionId;
-        if (profile != null && currentKey != null) {
+        if (profile == null) {
+          // 注册表写失败：回滚刚登录的槽，避免「会话在线但注册表无条目」不一致态
+          if (currentKey != null) await synoNotifier.logoutSession(currentKey);
+          throw StateError('服务器配置保存失败，请重试或在服务器管理中手动添加');
+        }
+        if (currentKey != null) {
           await synoNotifier.rekeySession(currentKey, profile.id);
         }
         final sid = ref.read(synologyAuthProvider).sid;
-        if (profile != null && sid != null && sid.isNotEmpty) {
+        if (sid != null && sid.isNotEmpty) {
           await ref
               .read(serverRegistryProvider.notifier)
               .update(profile, synoSid: sid);
@@ -313,7 +318,15 @@ class _AccountSheet extends ConsumerWidget {
       );
       final synoNotifier = ref.read(synologyAuthProvider.notifier);
       final currentKey = synoNotifier.activeSessionId;
-      if (profile != null && currentKey != null) {
+      if (profile == null) {
+        // 注册表写失败：回滚刚登录的槽与已入列凭据，避免会话在线但注册表无条目
+        if (currentKey != null) await synoNotifier.logoutSession(currentKey);
+        await ref
+            .read(synoAccountsProvider.notifier)
+            .remove(account.accountId, bypassGuard: true);
+        throw StateError('服务器配置保存失败，请重试或在服务器管理中手动添加');
+      }
+      if (currentKey != null) {
         await synoNotifier.rekeySession(currentKey, profile.id);
       }
       await ref

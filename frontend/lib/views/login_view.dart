@@ -1234,10 +1234,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
       if (mounted) {
         setState(() {
           _errorMessage = _friendlyError(e);
-          // 两步验证开启：显示 OTP 输入框
-          if (e is SynologyOtpRequiredException) {
-            _otpRequired = true;
-          }
+          // 两步验证开启：显示 OTP 输入框；非 OTP 异常复位，避免上一台账号的
+          // OTP 框残留阻塞本次登录。
+          final otpRequired = e is SynologyOtpRequiredException;
+          _otpRequired = otpRequired;
+          if (!otpRequired) _otpController.clear();
         });
       }
     } finally {

@@ -13,6 +13,7 @@ import '../providers/synology_playback_provider.dart';
 import 'account_switch_sheet.dart';
 import '../utils/constants.dart';
 import '../utils/auth_actions.dart';
+import '../utils/logger.dart';
 
 class ProfileView extends ConsumerWidget {
   const ProfileView({super.key, this.showBackButton = true});
@@ -294,12 +295,22 @@ class ProfileView extends ConsumerWidget {
             child: const Text('取消'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              // 退出全部账号（群晖 + Emby）：历史实现只退群晖后 go('/login')，
-              // 若 Emby 仍登录会被路由守卫拦回首页，表现为「点了退出却还在 App 里」。
-              // 统一走 logoutAllAccounts，全部登出后守卫自动重定向 /login。
-              logoutAllAccounts(ref);
+              // 退出全部账号（群晖 + Emby）：await 确保完成后守卫才跳转，
+              // 失败给出反馈，与设置页退出口径一致。
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await logoutAllAccounts(ref);
+                if (context.mounted) {
+                  messenger.showSnackBar(const SnackBar(content: Text('已退出登录')));
+                }
+              } catch (e) {
+                AppLogger.error('退出登录失败', error: e);
+                if (context.mounted) {
+                  messenger.showSnackBar(SnackBar(content: Text('退出失败：$e')));
+                }
+              }
             },
             child: Text('退出',
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
