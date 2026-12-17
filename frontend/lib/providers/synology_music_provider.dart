@@ -498,8 +498,9 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       final all = <AudioSong>[];
       var offset = 0;
       while (true) {
-        final page = await _api.getSongs(
-            album: album.name, offset: offset, limit: _pageSize);
+        final page = await _withRenewal(
+            () => _api.getSongs(
+            album: album.name, offset: offset, limit: _pageSize));
         if (page.isEmpty) break;
         all.addAll(page);
         if (page.length < _pageSize) break;
@@ -519,7 +520,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
   Future<List<AudioSong>> loadPlaylistSongs(String playlistId) async {
     if (!_isLoggedIn) return const [];
     try {
-      return await _api.getPlaylistSongs(playlistId);
+      return await _withRenewal(() => _api.getPlaylistSongs(playlistId));
     } catch (e, st) {
       AppLogger.error('加载歌单歌曲失败', error: e, stackTrace: st);
       rethrow;
@@ -537,8 +538,9 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
       final all = <AudioSong>[];
       var offset = 0;
       while (true) {
-        final page = await _api.getSongs(
-            genre: genreName, offset: offset, limit: _pageSize);
+        final page = await _withRenewal(
+            () => _api.getSongs(
+            genre: genreName, offset: offset, limit: _pageSize));
         if (page.isEmpty) break;
         all.addAll(page);
         if (page.length < _pageSize) break;
@@ -568,7 +570,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     final seq = ++_searchSeq;
     state = state.copyWith(isSearching: true, searchKeyword: kw, isLoading: true, error: null);
     try {
-      final result = await _api.search(kw);
+      final result = await _withRenewal(() => _api.search(kw));
       // 期间用户又输入了新的关键词：本响应已过期，丢弃
       if (seq != _searchSeq) return;
       state = state.copyWith(isLoading: false, searchResult: result);

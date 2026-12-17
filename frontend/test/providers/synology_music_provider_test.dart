@@ -17,6 +17,7 @@ import 'package:embytok_flutter/models/audio_models.dart';
 import 'package:embytok_flutter/providers/auth_provider.dart'
     show secureStorageProvider;
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
+import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 import 'package:embytok_flutter/providers/synology_music_provider.dart';
 import 'package:embytok_flutter/services/synology_audio_api.dart';
 
@@ -29,6 +30,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     required this.playlistPages,
     this.throwError,
     this.failOnOffset = false,
+    this.expireOnce = false,
   });
 
   /// 每个元素代表一页（limit=200 语义）
@@ -41,8 +43,14 @@ class _FakeSynologyApi implements SynologyAudioApi {
   /// offset>0 的分页请求抛错（模拟触底加载更多失败）
   final bool failOnOffset;
 
+  /// 首次查询抛 105 会话过期，续期后第二次成功（模拟自动续期重试）
+  final bool expireOnce;
+
   final List<int> songOffsets = [];
   final List<int> playlistOffsets = [];
+  int loginCount = 0;
+  int searchCall = 0;
+  bool _expiredOnce = false;
 
   @override
   String? serverUrl;
@@ -67,6 +75,34 @@ class _FakeSynologyApi implements SynologyAudioApi {
   }
 
   @override
+  Future<String> login({
+    required String serverUrl,
+    required String account,
+    required String password,
+    String? otpCode,
+    String? deviceId,
+  }) async {
+    this.serverUrl = serverUrl;
+    this.account = account;
+    sid = 'sid-$account';
+    loginCount++;
+    return sid!;
+  }
+
+  @override
+  Future<void> logout() async {
+    sid = null;
+  }
+
+  /// 首次查询抛 105，续期重试后不再抛
+  void _checkExpire() {
+    if (expireOnce && !_expiredOnce) {
+      _expiredOnce = true;
+      throw SynologySessionExpiredException();
+    }
+  }
+
+  @override
   Future<List<AudioSong>> getSongs({
     String? album,
     String? artist,
@@ -74,6 +110,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
     int offset = 0,
     int limit = 200,
   }) async {
+    _checkExpire();
     if (throwError != null) throw throwError!;
     if (failOnOffset && offset > 0) throw Exception('分页请求失败');
     songOffsets.add(offset);
@@ -83,6 +120,7 @@ class _FakeSynologyApi implements SynologyAudioApi {
 
   @override
   Future<List<AudioSong>> getPlaylistSongs(String playlistId) async {
+    _checkExpire();
     if (throwError != null) throw throwError!;
     return const [];
   }
@@ -96,6 +134,13 @@ class _FakeSynologyApi implements SynologyAudioApi {
     playlistOffsets.add(offset);
     final idx = offset ~/ limit;
     return idx < playlistPages.length ? playlistPages[idx] : const [];
+  }
+
+  @override
+  Future<AudioSearchResult> search(String keyword) async {
+    _checkExpire();
+    searchCall++;
+    return AudioSearchResult(songs: [_song(1)]);
   }
 
   @override
@@ -470,6 +515,77 @@ void main() {
       final state = container.read(synologyMusicProvider);
       expect(state.loadMoreFailedSongs, isFalse);
       expect(state.songs, hasLength(200));
+    });
+  });
+
+  /// 给当前在线槽配保存凭据，使 renewSession 可凭密码重登成功
+  Future<void> bindCredentials(ProviderContainer container) async {
+    final accounts = container.read(synoAccountsProvider.notifier);
+    final account = await accounts.addAccount(
+      serverUrl: 'http://192.168.1.100:5000',
+      username: 'music',
+      password: 'pw',
+    );
+    await accounts.setCurrent(account.accountId);
+  }
+
+  group('二级页面自动续期重试（105）', () {
+    test('专辑歌曲首次过期：自动续期一次后重试成功', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(2, (i) => _song(i))],
+        playlistPages: const [],
+        expireOnce: true,
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+      await bindCredentials(container);
+
+      final songs = await container
+          .read(synologyMusicProvider.notifier)
+          .loadAlbumSongs(_album(1));
+
+      expect(songs, hasLength(2));
+      expect(fakeApi.loginCount, 1, reason: '续期重登一次');
+      expect(fakeApi.songOffsets, [0]);
+    });
+
+    test('搜索首次过期：自动续期一次后重试成功', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: const [],
+        playlistPages: const [],
+        expireOnce: true,
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+      await bindCredentials(container);
+
+      await container.read(synologyMusicProvider.notifier).search('周杰伦');
+      final state = container.read(synologyMusicProvider);
+      expect(state.searchResult?.songs, hasLength(1));
+      expect(fakeApi.loginCount, 1);
+      expect(fakeApi.searchCall, 1);
+    });
+
+    test('续期失败：105 异常原样上抛，不吞成空列表', () async {
+      fakeApi = _FakeSynologyApi(
+        songPages: [List.generate(2, (i) => _song(i))],
+        playlistPages: const [],
+        expireOnce: true,
+      );
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      await login(container);
+      // 不配凭据：renewSession 返回 false，105 原样上抛
+
+      expect(
+        () => container
+            .read(synologyMusicProvider.notifier)
+            .loadAlbumSongs(_album(1)),
+        throwsA(isA<SynologySessionExpiredException>()),
+      );
+      expect(fakeApi.loginCount, 0, reason: '无凭据不发起重登');
     });
   });
 }
