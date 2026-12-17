@@ -1,5 +1,6 @@
 // 认证状态管理：用户登录状态、Token、服务地址等
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,17 +108,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // 的凭证校验失败（密码错/账号不存在），不是会话失效——此时若旧服务器仍
     // 处于已登录态，无条件 logout() 会把原服务器会话一起清掉（切换服务器
     // 失败反被登出）。用 _loggingIn 标志排除这段窗口。
-    // 测试环境 mock service 的 apiClient 可能为 null，防御性跳过。
-    final apiClient = _service.apiClient;
-    if (apiClient != null) {
-      apiClient.onUnauthorized = () {
-        if (_loggingIn) return;
-        if (state.isAuthenticated) {
-          // 仅失效当前槽，不清其他在线会话；fire-and-forget 与原 logout 一致。
-          _expireCurrentSession();
-        }
-      };
-    }
+    // 测试环境 mock service 也可通过 apiClient 桩替换；回调按请求端点定位
+    // 失效槽，避免旧台迟到 401 误清其他并行在线槽。
+    _service.apiClient.onUnauthorized = (String? baseUrl) {
+      if (_loggingIn) return;
+      if (!state.isAuthenticated) return;
+      // 按请求端点定位失效槽；端点匹配不到再回退当前槽。
+      unawaited(_expireSessionByEndpoint(baseUrl));
+    };
     _loadFromStorage();
   }
   final Ref _ref;
@@ -433,6 +431,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     await _invalidateMemoryCaches();
     state = _derive();
+  }
+
+  /// 401 失效：优先按请求端点定位对应会话槽按槽登出；端点匹配不到（旧 url 槽 /
+  /// 归一化差异）时回退失效当前激活槽，避免旧台迟到 401 误清其他并行在线槽。
+  Future<void> _expireSessionByEndpoint(String? baseUrl) async {
+    if (baseUrl != null && baseUrl.isNotEmpty) {
+      for (final entry in _sessions.entries) {
+        if (sameEndpoint(entry.value.embyServerUrl, baseUrl)) {
+          await logoutSession(entry.key);
+          return;
+        }
+      }
+    }
+    await _expireCurrentSession();
   }
 
   /// 进入本地媒体库模式：注入 mock 登录状态

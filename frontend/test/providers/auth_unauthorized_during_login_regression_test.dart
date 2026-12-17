@@ -77,7 +77,7 @@ void main() {
       await pumpEventQueue();
 
       // 新服务器返回 401 → ApiClient 触发全局 onUnauthorized
-      sharedApiClient.onUnauthorized?.call();
+      sharedApiClient.onUnauthorized?.call(null);
       await pumpEventQueue();
 
       expect(
@@ -108,7 +108,7 @@ void main() {
       expect(container.read(authProvider).isAuthenticated, isTrue);
 
       // 没有进行中的登录：会话过期的 401 应清空登录态
-      sharedApiClient.onUnauthorized?.call();
+      sharedApiClient.onUnauthorized?.call(null);
       await pumpEventQueue();
 
       expect(container.read(authProvider).isAuthenticated, isFalse);

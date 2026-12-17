@@ -188,7 +188,7 @@ void main() {
       expect(container.read(authProvider).isAuthenticated, true);
 
       // 模拟 Emby API 返回 401 → 自动登出
-      apiClient.onUnauthorized?.call();
+      apiClient.onUnauthorized?.call(null);
       await Future.delayed(const Duration(milliseconds: 50));
 
       expect(container.read(authProvider).isAuthenticated, false,
@@ -204,7 +204,7 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 100));
 
       // 未登录（登录页密码错误等 401 场景）时回调不应清空状态
-      apiClient.onUnauthorized?.call();
+      apiClient.onUnauthorized?.call(null);
       await Future.delayed(const Duration(milliseconds: 50));
 
       expect(container.read(authProvider).isAuthenticated, false);
@@ -442,7 +442,7 @@ void main() {
       expect(notifier.activeSessionId, 'srv-b');
 
       // 当前台 B 触发 401
-      sharedApiClient.onUnauthorized?.call();
+      sharedApiClient.onUnauthorized?.call(null);
       await Future.delayed(const Duration(milliseconds: 50));
 
       // 失效台被移除，剩余 A 槽提升为当前，不落在未登录态。
@@ -451,6 +451,33 @@ void main() {
       expect(notifier.activeSessionId, 'srv-a');
       // 另一台 A 槽不受影响
       expect(notifier.isSessionOnline('srv-a'), isTrue);
+    });
+
+    test('旧台迟到 401 按端点只失效旧台，当前台保留', () async {
+      final sharedApiClient = ApiClient(baseUrl: 'http://server-a.example.com');
+      when(mockService.apiClient).thenReturn(sharedApiClient);
+      const a = User(id: 'ua', name: 'user-a', accessToken: 'tok-a');
+      const b = User(id: 'ub', name: 'user-b', accessToken: 'tok-b');
+      stubLoginFor('http://a.example.com', a);
+      stubLoginFor('http://b.example.com', b);
+
+      container = createContainer();
+      await Future.delayed(const Duration(milliseconds: 50));
+      final notifier = container.read(authProvider.notifier);
+      await notifier.login('http://a.example.com', 'user-a', 'pw',
+          serverId: 'srv-a');
+      await notifier.login('http://b.example.com', 'user-b', 'pw',
+          serverId: 'srv-b');
+      expect(notifier.activeSessionId, 'srv-b');
+
+      // 旧台 A 的迟到 401，带上 A 端点；只应失效 A 槽，当前 B 槽保留。
+      sharedApiClient.onUnauthorized?.call('http://a.example.com');
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(notifier.isSessionOnline('srv-a'), isFalse);
+      expect(notifier.isSessionOnline('srv-b'), isTrue);
+      expect(container.read(authProvider).isAuthenticated, isTrue);
+      expect(notifier.activeSessionId, 'srv-b');
     });
 
     test('槽定位按登录名匹配：User.name 为显示名时仍能命中在线槽', () async {

@@ -250,10 +250,10 @@ void main() {
         expect(err.message, 'Token 已过期');
       });
 
-      test('401 触发 onUnauthorized 回调（移动端专项 #2）', () async {
+      test('401 触发 onUnauthorized 回调并带上 baseUrl（移动端专项 #2）', () async {
         dioAdapter.onGet('/unauthorized-cb', (server) => server.reply(401, {}));
-        var fired = 0;
-        apiClient.onUnauthorized = () => fired++;
+        String? cbBaseUrl;
+        apiClient.onUnauthorized = (String? baseUrl) => cbBaseUrl = baseUrl;
 
         Object? caught;
         try {
@@ -263,13 +263,14 @@ void main() {
           caught = e;
         }
         expect(caught, isA<AppError>());
-        expect(fired, 1, reason: '401 应触发一次登出回调');
+        expect(cbBaseUrl, 'http://test.example.com',
+            reason: '回调应带上本次请求 baseUrl');
       });
 
       test('非 401 错误不触发 onUnauthorized 回调（防误登出）', () async {
         dioAdapter.onGet('/forbidden-no-cb', (server) => server.reply(403, {}));
         var fired = 0;
-        apiClient.onUnauthorized = () => fired++;
+        apiClient.onUnauthorized = (String? _) => fired++;
 
         try {
           await apiClient.get('/forbidden-no-cb');

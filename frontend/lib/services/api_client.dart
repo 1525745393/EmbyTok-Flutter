@@ -50,9 +50,10 @@ class ApiClient {
 
   /// 收到 401 时回调（由持有者注入，如 auth 层登出）。
   ///
-  /// 注意：登录页服务器探测等临时 ApiClient 实例不注入此回调，
-  /// 避免「未登录访问受保护接口」被误判为登出事件。
-  void Function()? onUnauthorized;
+  /// 回调携带本次失败请求的 baseUrl，持有者据此定位失效的目标会话槽，
+  /// 避免旧台迟到的 401 误失效当前激活台。登录页服务器探测等临时 ApiClient
+  /// 实例不注入此回调，避免「未登录访问受保护接口」被误判为登出事件。
+  void Function(String? baseUrl)? onUnauthorized;
 
   /// 全局配置：是否允许自签名证书（在 App 启动时加载）
   ///
@@ -271,7 +272,8 @@ class ApiClient {
     if (status == 401) {
       // 触发全局登出回调（如 token 过期自动回登录页）；回调由持有者
       // 保证幂等（AuthNotifier.logout 有防重入），多次 401 并发安全。
-      onUnauthorized?.call();
+      // 带上本次请求 baseUrl，供持有者按端点定位失效槽。
+      onUnauthorized?.call(e.requestOptions.baseUrl);
       return AppError(
         type: ErrorType.unauthorized,
         message: detail.isNotEmpty ? detail : '登录已失效，请重新登录',
