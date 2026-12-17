@@ -45,7 +45,8 @@ Future<void> bridgeRegistryToAccounts(
 /// 群晖账号 → 注册表同步。
 ///
 /// 按 kind=群晖 + 用户名 + host+端口匹配现有注册表条目：命中则更新，否则新增。
-Future<void> bridgeAccountToRegistry(
+/// 成功返回落定的条目（含条目 id）；失败返回 null，供调用方把会话临时槽 rekey 到条目 id。
+Future<ServerProfile?> bridgeAccountToRegistry(
   WidgetRef ref, {
   required String serverUrl,
   required String username,
@@ -81,8 +82,10 @@ Future<void> bridgeAccountToRegistry(
     } else {
       await registry.add(profile, password: password);
     }
+    return profile;
   } catch (e) {
     AppLogger.warn('群晖账号同步服务器注册表失败', data: {'error': e.toString()});
+    return null;
   }
 }
 

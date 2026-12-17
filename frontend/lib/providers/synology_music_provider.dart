@@ -172,6 +172,20 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
 
   bool get _isLoggedIn => _ref.read(synologyAuthProvider).isLoggedIn;
 
+  /// 会话过期（105）时先用保存密码自动续期一次并重试；续期失败或非过期异常
+  /// 原样上抛。供直抛异常的列表/分页路径复用，避免过期即卡死报错。
+  /// 首页 `_loadHomeOnce` 内部按模块聚合吞错，不走此 helper（见其续期分支）。
+  Future<T> _withRenewal<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on SynologySessionExpiredException {
+      final renewed =
+          await _ref.read(synologyAuthProvider.notifier).renewSession();
+      if (!renewed) rethrow;
+      return await action();
+    }
+  }
+
   /// 按需加载指定分类数据（已加载则跳过；下拉刷新时 force=true）。
   /// 在途请求复用同一 future，避免快速切 Tab / 重复触发并发拉取同一分类。
   Future<void> loadTab(SynologyMusicTab tab, {bool force = false}) async {
@@ -199,7 +213,8 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
           state = state.copyWith(isLoading: false);
           break;
         case SynologyMusicTab.songs:
-          final songs = await _api.getSongs(offset: 0, limit: _pageSize);
+          final songs = await _withRenewal(
+              () => _api.getSongs(offset: 0, limit: _pageSize));
           state = state.copyWith(
             isLoading: false,
             songs: songs,
@@ -208,7 +223,8 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
             loadMoreFailedSongs: false,
           );
         case SynologyMusicTab.albums:
-          final albums = await _api.getAlbums(offset: 0, limit: _pageSize);
+          final albums = await _withRenewal(
+              () => _api.getAlbums(offset: 0, limit: _pageSize));
           state = state.copyWith(
             isLoading: false,
             albums: albums,
@@ -217,7 +233,8 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
             loadMoreFailedAlbums: false,
           );
         case SynologyMusicTab.artists:
-          final artists = await _api.getArtists(offset: 0, limit: _pageSize);
+          final artists = await _withRenewal(
+              () => _api.getArtists(offset: 0, limit: _pageSize));
           state = state.copyWith(
             isLoading: false,
             artists: artists,
@@ -232,8 +249,9 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
           final allPlaylists = <AudioPlaylist>[];
           var playlistOffset = 0;
           while (true) {
-            final page = await _api.getPlaylists(
-                offset: playlistOffset, limit: _pageSize);
+            final page = await _withRenewal(
+                () => _api.getPlaylists(
+                    offset: playlistOffset, limit: _pageSize));
             if (page.isEmpty) break;
             allPlaylists.addAll(page);
             if (page.length < _pageSize) break;
@@ -360,9 +378,11 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     state = state.copyWith(
         isLoadingMoreSongs: true, error: null, loadMoreFailedSongs: false);
     try {
-      final more = await _api.getSongs(
-        offset: state.songs.length,
-        limit: _pageSize,
+      final more = await _withRenewal(
+        () => _api.getSongs(
+          offset: state.songs.length,
+          limit: _pageSize,
+        ),
       );
       if (more.isEmpty) {
         state = state.copyWith(
@@ -397,9 +417,11 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
         error: null,
         loadMoreFailedAlbums: false);
     try {
-      final more = await _api.getAlbums(
-        offset: state.albums.length,
-        limit: _pageSize,
+      final more = await _withRenewal(
+        () => _api.getAlbums(
+          offset: state.albums.length,
+          limit: _pageSize,
+        ),
       );
       if (more.isEmpty) {
         state = state.copyWith(
@@ -434,9 +456,11 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
         error: null,
         loadMoreFailedArtists: false);
     try {
-      final more = await _api.getArtists(
-        offset: state.artists.length,
-        limit: _pageSize,
+      final more = await _withRenewal(
+        () => _api.getArtists(
+          offset: state.artists.length,
+          limit: _pageSize,
+        ),
       );
       if (more.isEmpty) {
         state = state.copyWith(

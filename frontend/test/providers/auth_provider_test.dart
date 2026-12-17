@@ -392,14 +392,16 @@ void main() {
       expect(state.embyServerUrl, 'http://b.example.com');
     });
 
-    test('logoutSession 移除当前台后回到未登录，其余槽保留', () async {
+    test('logoutSession 移除当前台后自动提升剩余在线台', () async {
       final notifier = await loginTwoServers();
 
       await notifier.logoutSession('srv-b');
 
-      expect(container.read(authProvider).isAuthenticated, isFalse);
-      expect(notifier.activeSessionId, isNull);
+      // 剩余 srv-a 被提升为当前槽，不应落在未登录态。
       expect(notifier.isSessionOnline('srv-a'), isTrue);
+      expect(container.read(authProvider).isAuthenticated, isTrue);
+      expect(notifier.activeSessionId, 'srv-a');
+      expect(container.read(authProvider).embyServerUrl, 'http://a.example.com');
     });
 
     test('switchTo 切回已在线台并恢复其凭据', () async {
@@ -443,9 +445,10 @@ void main() {
       sharedApiClient.onUnauthorized?.call();
       await Future.delayed(const Duration(milliseconds: 50));
 
-      // 失效台被移除，当前回到未登录
+      // 失效台被移除，剩余 A 槽提升为当前，不落在未登录态。
       expect(notifier.isSessionOnline('srv-b'), isFalse);
-      expect(container.read(authProvider).isAuthenticated, isFalse);
+      expect(container.read(authProvider).isAuthenticated, isTrue);
+      expect(notifier.activeSessionId, 'srv-a');
       // 另一台 A 槽不受影响
       expect(notifier.isSessionOnline('srv-a'), isTrue);
     });

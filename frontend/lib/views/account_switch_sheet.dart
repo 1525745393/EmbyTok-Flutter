@@ -203,10 +203,17 @@ class _AccountSheet extends ConsumerWidget {
     if (ok == true) {
       final removed =
           await ref.read(synoAccountsProvider.notifier).remove(a.accountId);
-      // 仅在账号确实被删除时同步注册表；当前账号被守卫拒绝时不动注册表
-      if (removed) {
-        await bridgeRemoveAccountToRegistry(ref, a);
+      // 当前账号被守卫拒绝时不动会话与注册表。
+      if (!removed) return;
+      // 账号已删：先清其在线会话槽（内存 + 分桶），避免残留 sid 在重启后
+      // 恢复已删账号；再联动删除注册表条目，与服务器管理页删除路径对齐。
+      final synoNotifier = ref.read(synologyAuthProvider.notifier);
+      final onlineKey = synoNotifier.findOnlineSession(
+          serverUrl: a.serverUrl, account: a.username);
+      if (onlineKey != null) {
+        await synoNotifier.logoutSession(onlineKey);
       }
+      await bridgeRemoveAccountToRegistry(ref, a);
     }
   }
 
@@ -265,13 +272,19 @@ class _AccountSheet extends ConsumerWidget {
             username: username,
             password: password,
           );
-      // 同步到服务器注册表，保持双存储一致
-      await bridgeAccountToRegistry(
+      // 同步到服务器注册表，保持双存储一致；拿到落定条目 id 后把 url 临时槽
+      // rekey 到条目 id，避免同一会话遗留 url 键副本。
+      final profile = await bridgeAccountToRegistry(
         ref,
         serverUrl: serverUrl,
         username: username,
         password: password,
       );
+      final synoNotifier = ref.read(synologyAuthProvider.notifier);
+      final currentKey = synoNotifier.activeSessionId;
+      if (profile != null && currentKey != null) {
+        await synoNotifier.rekeySession(currentKey, profile.id);
+      }
       await ref
           .read(synoAccountsProvider.notifier)
           .setCurrent(account.accountId);

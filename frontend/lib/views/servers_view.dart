@@ -345,8 +345,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               ? t
                               : 'http://$t';
                         }
+                        final existing = isEdit
+                            ? null
+                            : registry.findExisting(
+                                kind: kind,
+                                username: username,
+                                url: norm(url),
+                              );
                         final profile = ServerProfile(
                           id: server?.id ??
+                              existing?.id ??
                               'srv_${DateTime.now().microsecondsSinceEpoch}',
                           kind: kind,
                           name: name,
@@ -359,13 +367,18 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               : norm(externalCtrl.text),
                           username: username,
                           networkMode: networkMode,
-                          isDefault: server?.isDefault ?? false,
-                          lastUsed: server?.lastUsed ?? DateTime.now(),
+                          isDefault: server?.isDefault ??
+                              existing?.isDefault ??
+                              false,
+                          lastUsed:
+                              server?.lastUsed ?? existing?.lastUsed ?? DateTime.now(),
                           // P3 修复（登录界面复审）：update 按 id 整体替换，
-                          // 编辑保存必须带上原有 libraryIds，否则媒体库记忆被清空
-                          libraryIds: server?.libraryIds ?? const <String>[],
+                          // 编辑/查重命中保存必须带上原有 libraryIds，否则媒体库记忆被清空
+                          libraryIds: server?.libraryIds ??
+                              existing?.libraryIds ??
+                              const <String>[],
                         );
-                        if (isEdit) {
+                        if (isEdit || existing != null) {
                           await registry.update(
                             profile,
                             password: password.isEmpty ? null : password,

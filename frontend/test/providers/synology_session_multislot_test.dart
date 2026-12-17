@@ -392,6 +392,36 @@ void main() {
       // 剩余 music 槽仍是当前激活槽，deviceId 保持 did-music 不被连带清空。
       expect(fakeApi.deviceId, 'did-music');
     });
+
+    test('登出当前槽后，剩余在线槽自动提升为当前并回填 API', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+      await auth.login(
+        serverUrl: 'http://10.0.0.8:5000',
+        account: 'music',
+        password: 'pw',
+      );
+      final musicKey = auth.onlineSessionIds().firstWhere(
+          (k) => k.contains('music') || k.contains('10.0.0.8'));
+
+      await auth.logoutSession(musicKey);
+
+      expect(auth.onlineSessionIds().length, 1);
+      final state = container.read(synologyAuthProvider);
+      expect(state.isLoggedIn, isTrue,
+          reason: '剩余在线槽存在时不应对外误报全退');
+      expect(state.account, 'admin');
+      expect(auth.activeSessionId, isNotNull);
+      expect(fakeApi.lastRestoredAccount, 'admin',
+          reason: '提升剩余槽应回填 API 单例');
+    });
   });
 
   group('群晖分桶持久化（A2）', () {
@@ -532,6 +562,32 @@ void main() {
       await container2.read(synologyAuthProvider.notifier).reloadSid();
       expect(fakeApi.lastRestoredDeviceId, 'did-admin');
       expect(fakeApi.deviceId, 'did-admin');
+    });
+
+    test('恢复选槽：同用户名不同端点按端点匹配，不挂错台', () async {
+      const urlA = 'http://192.168.1.6:5000';
+      const urlB = 'http://10.0.0.9:5000';
+      final kA = _slotKey(urlA, 'admin');
+      final kB = _slotKey(urlB, 'admin');
+      SharedPreferences.setMockInitialValues({
+        _prefKey(kA): json.encode({'server_url': urlA, 'account': 'admin'}),
+        _prefKey(kB): json.encode({'server_url': urlB, 'account': 'admin'}),
+      });
+      mockStorage.setValue(_sidKey(kA), 'sid-a');
+      mockStorage.setValue(_sidKey(kB), 'sid-b');
+
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final accounts = container.read(synoAccountsProvider.notifier);
+      final account = await accounts.addAccount(
+          serverUrl: urlA, username: 'admin', password: 'pw');
+      await accounts.setCurrent(account.accountId);
+
+      await container.read(synologyAuthProvider.notifier).reloadSid();
+      final auth = container.read(synologyAuthProvider.notifier);
+      expect(auth.activeSessionId, kA,
+          reason: 'current 端点与 A 一致，应挂 A 槽而非同用户名的 B 槽');
+      expect(container.read(synologyAuthProvider).serverUrl, urlA);
     });
   });
 }

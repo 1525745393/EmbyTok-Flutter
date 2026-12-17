@@ -206,7 +206,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
     }
     try {
       await _secure.delete(key: _pwdKey(accountId));
-    } catch (e) { AppLogger.warn('读取 Synology 账号失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('删除账号保存密码失败', data: {'error': e.toString()}); }
     state = SynoAccountsState(
       accounts: state.accounts.where((a) => a.accountId != accountId).toList(),
       currentAccountId: removingCurrent ? null : state.currentAccountId,

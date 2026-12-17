@@ -168,6 +168,38 @@ void main() {
       expect(container.read(activeServerIdProvider), isNull);
     });
 
+    test('findExisting 按类型+用户名+端点查重，任一不符返回 null', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(serverRegistryProvider.notifier);
+      await notifier.add(profile());
+
+      final hit = notifier.findExisting(
+        kind: ServerKind.emby,
+        username: 'user',
+        url: 'http://192.168.1.10:8096/',
+      );
+      expect(hit?.id, 'srv_1', reason: '尾斜杠归一化后应命中');
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.emby, username: 'other', url: 'http://192.168.1.10:8096'),
+        isNull,
+        reason: '用户名不符不应命中',
+      );
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.emby, username: 'user', url: 'http://192.168.1.11:8096'),
+        isNull,
+        reason: '端点不符不应命中',
+      );
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.synology, username: 'user', url: 'http://192.168.1.10:8096'),
+        isNull,
+        reason: '类型不符不应命中',
+      );
+    });
+
     test('setDefault 保证唯一默认', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

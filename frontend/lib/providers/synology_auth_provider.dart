@@ -183,7 +183,9 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     final cur = _ref.read(synoAccountsProvider).current;
     if (cur != null) {
       for (final s in _sessions.values) {
-        if (s.account == cur.username) {
+        // 同时比对账号与端点：同用户名两台 NAS 不能只凭用户名挂错槽。
+        if (s.account == cur.username &&
+            sameEndpoint(s.serverUrl, cur.serverUrl)) {
           _currentId = s.id;
           break;
         }
@@ -398,6 +400,8 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     _currentId = null;
     _isLoading = false;
     _error = null;
+    // 仍有其他在线槽时提升最近使用槽为当前。
+    await _promoteRemainingSession();
     state = _derive();
   }
 
@@ -457,6 +461,27 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 指定槽是否处于在线状态（内存会话存在）。
   bool isSessionOnline(String key) => _sessions.containsKey(key);
 
+  /// 当前槽被移除后，若仍有剩余在线槽，提升最近使用的剩余槽为当前并回填
+  /// API 单例；无剩余槽时保持未登录。避免多槽并行时当前台失效后对外误报全退。
+  Future<void> _promoteRemainingSession() async {
+    if (_currentId != null || _sessions.isEmpty) return;
+    String? nextId;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      nextId = _pickMostRecentSynoSession(prefs);
+    } catch (_) {
+      nextId = null;
+    }
+    nextId ??= _sessions.keys.first;
+    final s = _sessions[nextId]!;
+    _currentId = nextId;
+    _api.restoreSession(
+        serverUrl: s.serverUrl,
+        sid: s.sid,
+        account: s.account,
+        deviceId: s.deviceId);
+  }
+
   /// 按服务器地址 + 账号查找在线槽键；尾斜杠归一化后比对，未命中返回 null。
   ///
   /// 供凭据层账号切换在无注册表 id 的情况下定位已有在线会话，避免二次密码重登。
@@ -499,6 +524,8 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
       _currentId = null;
       _isLoading = false;
       _error = null;
+      // 仍有其他在线槽时提升最近使用槽为当前，避免对外误报全退。
+      await _promoteRemainingSession();
     }
     state = _derive();
   }

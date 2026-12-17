@@ -294,24 +294,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// 清空所有会话分桶（全局登出 / 重置用）。
+  ///
+  /// 不依赖 secure 全量遍历（readAll 在未注入存储的测试环境会挂起）：
+  /// 桶键由 prefs 元信息桶前缀推导，再按键删对应 secure token（与群晖侧口径一致）。
   Future<void> _deleteAllSessionBuckets() async {
+    final keys = <String>[];
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final k in prefs.getKeys().toList()) {
-        if (k.startsWith(kStorageKeySessionPrefix)) await prefs.remove(k);
-      }
-    } catch (_) {
-      // 存储失败静默处理
-    }
-    try {
-      final all = await _secureStorage.readAll();
-      for (final k in all.keys) {
-        if (k.startsWith(kStorageKeyAccessTokenPrefix)) {
-          await _secureStorage.delete(key: k);
+        if (k.startsWith(kStorageKeySessionPrefix)) {
+          keys.add(k.substring(kStorageKeySessionPrefix.length));
+          await prefs.remove(k);
         }
       }
     } catch (_) {
       // 存储失败静默处理
+    }
+    for (final key in keys) {
+      try {
+        await _secureStorage.delete(key: sessionTokenKey(key));
+      } catch (_) {
+        // 单个桶删除失败跳过，不影响其他桶
+      }
     }
   }
 
@@ -410,6 +414,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _currentId = null;
       _isLoading = false;
       _error = null;
+      // 仍有其他在线槽时提升最近使用槽为当前。
+      await _promoteRemainingSession();
     }
     await _invalidateMemoryCaches();
     state = _derive();
@@ -468,6 +474,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = _derive();
   }
 
+  /// 当前槽被移除后，若仍有剩余在线槽，提升最近使用的剩余槽为当前；
+  /// 无剩余槽时保持未登录。避免多槽并行时当前台失效后对外误报全退。
+  Future<void> _promoteRemainingSession() async {
+    if (_currentId != null || _sessions.isEmpty) return;
+    String? nextId;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      nextId = _pickMostRecentVideoSession(prefs);
+    } catch (_) {
+      nextId = null;
+    }
+    nextId ??= _sessions.keys.first;
+    _currentId = nextId;
+  }
+
   /// 按槽登出：仅移除目标会话，不影响其他在线会话。
   ///
   /// 删除目标分桶；目标为当前激活槽时清空当前槽指向，避免残留指向已登出台。
@@ -488,6 +509,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _currentId = null;
       _isLoading = false;
       _error = null;
+      // 仍有其他在线槽时提升最近使用槽为当前，避免对外误报全退。
+      await _promoteRemainingSession();
       state = _derive();
     }
   }

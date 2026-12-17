@@ -282,6 +282,22 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
     }
   }
 
+  /// 按类型 + 用户名 + 端点查重；命中返回既有条目，否则 null。
+  ServerProfile? findExisting({
+    required ServerKind kind,
+    required String username,
+    required String url,
+  }) {
+    for (final s in state) {
+      if (s.kind == kind &&
+          s.username == username &&
+          sameEndpoint(s.url, url)) {
+        return s;
+      }
+    }
+    return null;
+  }
+
   /// 添加服务器（密码可选：记住密码时写入安全存储）
   Future<void> add(ServerProfile profile, {String? password, String? synoSid}) async {
     final next = [...state, profile];
