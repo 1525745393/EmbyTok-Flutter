@@ -142,7 +142,6 @@ const String kStorageKeyRecommendScrollOffset =
 
 // 登录页：服务器历史 & 记住凭据
 const String kStorageKeyServerHistory = 'embytok_server_history';
-const String kStorageKeySavedCredentials = 'embytok_saved_credentials';
 
 /// 本地媒体库模式开关：true 表示上次以本地库模式使用，重启后免登录恢复
 const String kStorageKeyLocalMode = 'embytok_local_mode';

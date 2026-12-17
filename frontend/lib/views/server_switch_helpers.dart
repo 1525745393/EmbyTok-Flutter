@@ -194,18 +194,23 @@ String hostOf(String url) {
   }
 }
 
-/// 删除注册表服务器前，若它对应在线会话则登出对应认证 Provider。
+/// 按注册表条目登出对应在线会话槽（删除条目前 / 取消在线勾选共用）。
 ///
-/// 优先按端点 + 用户名定位已有在线槽，按槽登出、保留其他并行在线槽；
-/// 定位不到时回退当前激活槽 host 匹配，按槽登出当前槽（不全局清桶）；
+/// 统一三层定位，均按槽登出、不全局清桶、不影响其他并行在线槽：
+/// 1. 条目 id 命中在线槽 → 登出该 id 槽；
+/// 2. id 未命中（旧 url 槽 / 历史数据），按端点 + 用户名/账号定位在线槽；
+/// 3. 仍定位不到，按当前激活槽 host（群晖再加账号）匹配兜底登出当前槽；
 /// 不匹配或未登录时不动会话。
-Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
+Future<void> _logoutByServer(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
     case ServerKind.jellyfin:
     case ServerKind.plex:
       final videoNotifier = ref.read(authProvider.notifier);
-      // 优先按端点 + 用户名定位在线槽，按槽登出，保留其他并行视频槽。
+      if (videoNotifier.isSessionOnline(server.id)) {
+        await videoNotifier.logoutSession(server.id);
+        return;
+      }
       final matchedKey = videoNotifier.findOnlineSession(
           serverUrl: server.url, username: server.username);
       if (matchedKey != null) {
@@ -224,6 +229,11 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
       }
     case ServerKind.synology:
       final synoNotifier = ref.read(synologyAuthProvider.notifier);
+      if (synoNotifier.isSessionOnline(server.id)) {
+        await synoNotifier.logoutSession(server.id);
+        return;
+      }
+      // 旧 url 槽 / 历史数据：id 槽未命中，按 host + 账号定位在线槽。
       final matchedKey = synoNotifier.findOnlineSession(
           serverUrl: server.url, account: server.username);
       if (matchedKey != null) {
@@ -243,6 +253,19 @@ Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) async {
       }
   }
 }
+
+/// 删除注册表服务器前，若它对应在线会话则登出对应认证 Provider。
+///
+/// 定位口径与 [logoutRegistrySession] 一致，统一见 [_logoutByServer]。
+Future<void> logoutMatchingSession(WidgetRef ref, ServerProfile server) =>
+    _logoutByServer(ref, server);
+
+/// 取消在线勾选：登出对应会话（仅清会话 token/sid，不删除注册表保存的
+/// 密码/sid；凭据保留以便下次凭保存凭据恢复）。
+///
+/// 定位口径与 [logoutMatchingSession] 一致，统一见 [_logoutByServer]。
+Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) =>
+    _logoutByServer(ref, server);
 
 /// 判断注册表条目当前是否处于在线（已登录）状态。
 ///
@@ -285,59 +308,6 @@ List<ServerProfile> sortServersByOnline(
     ..sort((a, b) => b.lastUsed.compareTo(a.lastUsed));
   final offline = servers.where((s) => !isOnline(s)).toList();
   return [...online, ...offline];
-}
-
-/// 取消在线勾选：登出对应会话（仅清会话 token/sid，不删除注册表保存的
-/// 密码/sid；凭据保留以便下次凭保存凭据恢复）。
-///
-/// - 视频类：按条目 id 定位会话槽登出，不影响其他在线槽；id 槽未命中时
-///   兜底登出 host 匹配的当前激活槽；
-/// - 群晖：先按条目 id 命中在线槽；未命中再按 host + 账号定位在线槽按槽登出，
-///   定位不到才按 host + 账号匹配兜底登出当前激活槽；均不全局清桶、不影响其他并行在线槽。
-Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) async {
-  switch (server.kind) {
-    case ServerKind.emby:
-    case ServerKind.jellyfin:
-    case ServerKind.plex:
-      final notifier = ref.read(authProvider.notifier);
-      if (notifier.isSessionOnline(server.id)) {
-        await notifier.logoutSession(server.id);
-        return;
-      }
-      final auth = ref.read(authProvider);
-      final current = notifier.activeSessionId;
-      if (current != null &&
-          auth.isAuthenticated &&
-          auth.embyServerUrl != null &&
-          hostOf(auth.embyServerUrl!) == hostOf(server.url)) {
-        await notifier.logoutSession(current);
-      }
-    case ServerKind.synology:
-      final synoNotifier = ref.read(synologyAuthProvider.notifier);
-      if (synoNotifier.isSessionOnline(server.id)) {
-        await synoNotifier.logoutSession(server.id);
-        return;
-      }
-      // 旧 url 槽 / 历史数据：id 槽未命中，按 host + 账号定位在线槽，按槽登出，
-      // 避免全局 logout 连带清掉其他并行在线群晖槽。
-      final matchedKey = synoNotifier.findOnlineSession(
-          serverUrl: server.url, account: server.username);
-      if (matchedKey != null) {
-        await synoNotifier.logoutSession(matchedKey);
-        return;
-      }
-      // 兜底：无槽可定位时，按当前激活槽 host + 账号匹配，按槽登出当前槽；
-      // 不调全局 logout，避免连带清掉其他并行在线群晖槽。
-      final current = synoNotifier.activeSessionId;
-      final syno = ref.read(synologyAuthProvider);
-      if (current != null &&
-          syno.isLoggedIn &&
-          syno.serverUrl != null &&
-          hostOf(syno.serverUrl!) == hostOf(server.url) &&
-          (syno.account == null || syno.account == server.username)) {
-        await synoNotifier.logoutSession(current);
-      }
-  }
 }
 
 /// 注册表服务器切换结果
