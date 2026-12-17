@@ -14,6 +14,7 @@ import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../providers/synology_music_provider.dart';
 import '../providers/synology_playback_provider.dart';
+import '../providers/server_registry_provider.dart';
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
 import 'account_bridge.dart';
@@ -159,6 +160,24 @@ class _AccountSheet extends ConsumerWidget {
           password: pwd,
           requestOtp: () => showSynologyOtpDialog(context),
         );
+        // 注册表条目已存在（双存储）：bridge 查重拿落定 id，把 url 临时槽
+        // rekey 到 id 槽，并回写新 sid，避免遗留副本槽与过期 sid。
+        final profile = await bridgeAccountToRegistry(
+          ref,
+          serverUrl: a.serverUrl,
+          username: a.username,
+          password: pwd,
+        );
+        final currentKey = synoNotifier.activeSessionId;
+        if (profile != null && currentKey != null) {
+          await synoNotifier.rekeySession(currentKey, profile.id);
+        }
+        final sid = ref.read(synologyAuthProvider).sid;
+        if (profile != null && sid != null && sid.isNotEmpty) {
+          await ref
+              .read(serverRegistryProvider.notifier)
+              .update(profile, synoSid: sid);
+        }
       } else {
         synoNotifier.switchTo(onlineKey);
       }
@@ -214,6 +233,12 @@ class _AccountSheet extends ConsumerWidget {
         await synoNotifier.logoutSession(onlineKey);
       }
       await bridgeRemoveAccountToRegistry(ref, a);
+      // 按账号隔离：重载当前剩余槽的音乐库/历史/统计/歌单，避免被删账号
+      // 的内存缓存残留被其他页面读到。
+      await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
+      await ref.read(recentPlaybacksProvider.notifier).reload();
+      await ref.read(playEventsProvider.notifier).reload();
+      await ref.read(playlistsProvider.notifier).reload();
     }
   }
 

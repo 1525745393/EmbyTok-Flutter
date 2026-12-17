@@ -345,13 +345,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               ? t
                               : 'http://$t';
                         }
-                        final existing = isEdit
-                            ? null
-                            : registry.findExisting(
-                                kind: kind,
-                                username: username,
-                                url: norm(url),
-                              );
+                        final matched = registry.findExisting(
+                          kind: kind,
+                          username: username,
+                          url: norm(url),
+                        );
+                        // 编辑场景命中自身条目不算重复；其余命中视为查重复用。
+                        final existing = (matched != null &&
+                                (!isEdit || matched.id != server.id))
+                            ? matched
+                            : null;
                         final profile = ServerProfile(
                           id: server?.id ??
                               existing?.id ??
@@ -391,6 +394,13 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         }
                         // 群晖条目同步到账号列表，保持双存储一致
                         if (profile.kind == ServerKind.synology) {
+                          // 编辑且用户名/端点变化：先移除旧凭据，避免改名改
+                          // 地址后账号列表残留指向旧台的孤儿凭据。
+                          if (isEdit &&
+                              (server.username != username ||
+                                  !sameEndpoint(server.url, norm(url)))) {
+                            await bridgeRemoveRegistryToAccounts(ref, server);
+                          }
                           await bridgeRegistryToAccounts(
                               ref, profile, password.isEmpty ? null : password);
                         }

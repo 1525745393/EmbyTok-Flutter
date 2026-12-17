@@ -13,7 +13,10 @@ import '../utils/logger.dart';
 import 'cache_providers.dart';
 import 'embytok_service_provider.dart';
 import 'server_registry_provider.dart'
-    show kStorageKeyServerRegistry, kStorageKeyActiveServerId, sameEndpoint;
+    show kStorageKeyServerRegistry,
+        kStorageKeyActiveServerId,
+        activeServerIdProvider,
+        sameEndpoint;
 
 // 认证状态类
 class AuthState {
@@ -73,12 +76,17 @@ class _VideoSession {
     this.backendUrl,
     this.user,
     this.token,
+    this.loginName,
   });
   final String id;
   final String embyServerUrl;
   final String? backendUrl;
   final User? user;
   final String? token;
+
+  /// 登录时输入的账号名（登录名）。Emby 返回的 [User.name] 可能是显示名，
+  /// 与登录名不一致；槽定位/注册表匹配优先用登录名，缺失时回退显示名。
+  final String? loginName;
 }
 
 /// 安全存储 Provider：提供 FlutterSecureStorage 实例
@@ -198,6 +206,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           backendUrl: map['backend_url'] as String?,
           user: user,
           token: token,
+          loginName: map['login_name'] as String?,
         );
       } catch (_) {
         // 损坏 JSON 桶跳过
@@ -237,7 +246,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         final pUser = p['username'] as String? ?? '';
         final matches = pId == s.id ||
             (pUser.isNotEmpty &&
-                pUser == s.user?.name &&
+                pUser == (s.loginName ?? s.user?.name) &&
                 sameEndpoint(pUrl, s.embyServerUrl));
         if (!matches) continue;
         final lastUsed = DateTime.tryParse(p['lastUsed'] as String? ?? '');
@@ -258,6 +267,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         'backend_url': s.backendUrl,
         'user_id': s.user?.id,
         'user_name': s.user?.name,
+        if (s.loginName != null) 'login_name': s.loginName,
       };
 
   /// 写会话分桶：prefs 元信息 + secure token。存储失败静默，不影响内存态。
@@ -353,9 +363,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
         backendUrl: backendUrl,
         user: user,
         token: user.accessToken,
+        loginName: username,
       );
       _sessions[session.id] = session;
       _currentId = session.id;
+      _persistActiveId(session.id);
       await _persistSessionBucket(session);
       _isLoading = false;
       state = _derive();
@@ -383,6 +395,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // logout 为全局清空（按 id 单台登出走 logoutSession）。
       _sessions.clear();
       _currentId = null;
+      _persistActiveId(null);
       _isLoading = false;
       _error = null;
       state = _derive();
@@ -416,6 +429,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _error = null;
       // 仍有其他在线槽时提升最近使用槽为当前。
       await _promoteRemainingSession();
+      if (_currentId == null) _persistActiveId(null);
     }
     await _invalidateMemoryCaches();
     state = _derive();
@@ -438,6 +452,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   void reset() {
     _sessions.clear();
     _currentId = null;
+    _persistActiveId(null);
     _isLoading = false;
     _error = null;
     state = _derive();
@@ -445,6 +460,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// 当前激活会话槽标识；未登录为 null。供切换、在线态展示与失效定位使用。
   String? get activeSessionId => _currentId;
+
+  /// 同步持久化激活指针：切槽 / 提升剩余槽 / 登出后刷新注册表 active id，
+  /// 避免重启恢复时指针陈旧指向已失效槽。存储失败静默，不影响内存态。
+  void _persistActiveId(String? id) {
+    try {
+      _ref.read(activeServerIdProvider.notifier).setActive(id);
+    } catch (_) {
+      // 注册表未就绪 / 存储失败不影响内存会话态
+    }
+  }
 
   /// 指定槽是否处于在线状态（内存会话存在）。
   bool isSessionOnline(String key) => _sessions.containsKey(key);
@@ -460,7 +485,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       {required String serverUrl, required String username}) {
     for (final s in _sessions.values) {
       if (sameEndpoint(s.embyServerUrl, serverUrl) &&
-          s.user?.name == username) {
+          (s.loginName ?? s.user?.name) == username) {
         return s.id;
       }
     }
@@ -471,6 +496,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   void switchTo(String key) {
     if (!_sessions.containsKey(key)) return;
     _currentId = key;
+    _persistActiveId(key);
     state = _derive();
   }
 
@@ -487,6 +513,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     nextId ??= _sessions.keys.first;
     _currentId = nextId;
+    _persistActiveId(nextId);
   }
 
   /// 按槽登出：仅移除目标会话，不影响其他在线会话。
@@ -511,6 +538,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _error = null;
       // 仍有其他在线槽时提升最近使用槽为当前，避免对外误报全退。
       await _promoteRemainingSession();
+      // 无剩余槽时提升不会执行，指针需清空；有剩余槽已在提升内持久化。
+      if (_currentId == null) _persistActiveId(null);
       state = _derive();
     }
   }
@@ -527,6 +556,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       backendUrl: s.backendUrl,
       user: s.user,
       token: s.token,
+      loginName: s.loginName,
     );
     _sessions[newId] = rekeyed;
     if (_currentId == oldKey) _currentId = newId;

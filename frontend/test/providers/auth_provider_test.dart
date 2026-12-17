@@ -452,6 +452,49 @@ void main() {
       // 另一台 A 槽不受影响
       expect(notifier.isSessionOnline('srv-a'), isTrue);
     });
+
+    test('槽定位按登录名匹配：User.name 为显示名时仍能命中在线槽', () async {
+      // 登录返回的 User.name 是 Emby 显示名，与登录名不一致；槽定位应优先
+      // 用登录名（loginName），不能只比显示名导致按槽定位失败。
+      const user = User(id: 'ua', name: '显示名A', accessToken: 'tok-a');
+      stubLoginFor('http://a.example.com', user);
+
+      container = createContainer();
+      await Future.delayed(const Duration(milliseconds: 50));
+      final notifier = container.read(authProvider.notifier);
+      await notifier.login('http://a.example.com', 'login-a', 'pw',
+          serverId: 'srv-a');
+
+      expect(
+        notifier.findOnlineSession(
+            serverUrl: 'http://a.example.com', username: 'login-a'),
+        'srv-a',
+        reason: '登录名应能命中在线槽',
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final bucket = json.decode(prefs.getString(sessionPrefKey('srv-a'))!)
+          as Map<String, dynamic>;
+      expect(bucket['login_name'], 'login-a');
+    });
+
+    test('切槽/登出后激活指针 activeServerId 同步持久化', () async {
+      final notifier = await loginTwoServers();
+
+      // 登录第二台后指针指向当前台 srv-b
+      expect(container.read(activeServerIdProvider), 'srv-b');
+
+      notifier.switchTo('srv-a');
+      expect(container.read(activeServerIdProvider), 'srv-a',
+          reason: '切槽后指针应跟随到目标槽');
+
+      await notifier.logoutSession('srv-b');
+      expect(container.read(activeServerIdProvider), 'srv-a',
+          reason: '登出当前台提升剩余槽后指针指向提升槽');
+
+      await notifier.logout();
+      expect(container.read(activeServerIdProvider), isNull,
+          reason: '全退后指针应清空');
+    });
   });
 
   group('分桶持久化（阶段 1 批次 2）', () {

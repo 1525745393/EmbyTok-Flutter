@@ -436,6 +436,19 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
       final accounts = _ref.read(synoAccountsProvider);
       final cur = accounts.current;
       if (cur == null) return false;
+      // 续期前校验当前槽与凭据 current 同账号同端点：并行多台 current 与
+      // 当前槽错位时，不能用错账号密码覆盖目标槽，直接放弃续期。
+      final current = _sessions[_currentId];
+      if (current != null &&
+          (!sameEndpoint(current.serverUrl, cur.serverUrl) ||
+              current.account != cur.username)) {
+        AppLogger.warn('续期跳过：当前槽与凭据当前账号不一致', data: {
+          'slot': _currentId,
+          'slotAccount': current.account,
+          'currentAccount': cur.username,
+        });
+        return false;
+      }
       final pwd = await _ref
           .read(synoAccountsProvider.notifier)
           .readPassword(cur.accountId);

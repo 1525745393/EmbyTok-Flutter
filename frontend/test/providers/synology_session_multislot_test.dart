@@ -38,6 +38,7 @@ class _FakeSynoApi implements SynologyAudioApi {
   String? _deviceId;
   String? lastRestoredDeviceId;
   int logoutCount = 0;
+  int loginCount = 0;
   bool failNextLogin = false;
 
   @override
@@ -62,6 +63,7 @@ class _FakeSynoApi implements SynologyAudioApi {
     this.account = account;
     sid = 'sid-$account';
     _deviceId = 'did-$account';
+    loginCount++;
     return sid!;
   }
 
@@ -421,6 +423,43 @@ void main() {
       expect(auth.activeSessionId, isNotNull);
       expect(fakeApi.lastRestoredAccount, 'admin',
           reason: '提升剩余槽应回填 API 单例');
+    });
+
+    test('续期跳过：当前槽与凭据 current 账号/端点不一致时不覆盖目标槽',
+        () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+      await auth.login(
+        serverUrl: 'http://10.0.0.8:5000',
+        account: 'music',
+        password: 'pw',
+      );
+
+      final accounts = container.read(synoAccountsProvider.notifier);
+      final accAdmin = await accounts.addAccount(
+          serverUrl: 'http://192.168.1.6:5000', username: 'admin', password: 'pw');
+      await accounts.addAccount(
+          serverUrl: 'http://10.0.0.8:5000', username: 'music', password: 'pw');
+      await accounts.setCurrent(accAdmin.accountId);
+
+      // 当前槽切到 music（B 台），与凭据 current（A 台 admin）错位。
+      final musicKey = auth.onlineSessionIds().firstWhere(
+          (k) => k.contains('music') || k.contains('10.0.0.8'));
+      auth.switchTo(musicKey);
+
+      final loginBefore = fakeApi.loginCount;
+      final renewed = await auth.renewSession();
+
+      expect(renewed, isFalse);
+      expect(fakeApi.loginCount, loginBefore,
+          reason: '槽与 current 错位时不应调用登录覆盖目标槽');
     });
   });
 
