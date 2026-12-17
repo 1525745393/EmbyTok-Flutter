@@ -1,3 +1,11 @@
+## [2.412.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.3...v2.412.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* 401 回调按请求端点定位失效会话槽 ([3350482](https://github.com/1525745393/EmbyTok-Flutter/commit/33504827782045999e76b932fc57871b8d1153ce))
+* 音乐二级页面纳入会话过期自动续期重试 ([d826dd2](https://github.com/1525745393/EmbyTok-Flutter/commit/d826dd292217446216704ed52809dd585e91c34f))
+
 ## [2.412.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.2...v2.412.3) (2026-12-17)
 
 
