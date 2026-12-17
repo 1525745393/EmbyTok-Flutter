@@ -152,6 +152,21 @@ void main() {
       expect(await mockStorage.read(key: 'server_password_srv_1'), 'new-pw');
     });
 
+    test('更新时 clearSynoSid 清除残留会话 sid', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(serverRegistryProvider.notifier);
+      await notifier.add(profile(), synoSid: 'sid-old');
+
+      await notifier.update(
+        profile(name: '改名改端点'),
+        clearSynoSid: true,
+      );
+
+      expect(await mockStorage.read(key: 'server_syno_sid_srv_1'), isNull,
+          reason: '身份/端点变化后旧 sid 不应残留');
+    });
+
     test('删除服务器清理密码、sid 与激活状态', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

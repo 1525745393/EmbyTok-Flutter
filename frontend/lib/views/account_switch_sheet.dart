@@ -180,6 +180,12 @@ class _AccountSheet extends ConsumerWidget {
         }
       } else {
         synoNotifier.switchTo(onlineKey);
+        // 与注册表切换口径一致：在线直切也刷新最近使用时间，避免重启兜底
+        // 按 lastUsed 选槽时选中旧台。
+        final reg = ref.read(serverRegistryProvider.notifier);
+        final matched = reg.findExisting(
+            kind: ServerKind.synology, username: a.username, url: a.serverUrl);
+        if (matched != null) await reg.touch(matched.id);
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);

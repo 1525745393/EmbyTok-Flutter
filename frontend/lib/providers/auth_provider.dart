@@ -411,10 +411,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  /// 401 会话失效：仅移除当前激活槽，其他在线槽保留。
+  /// 401 会话失效回退路径：端点匹配不到目标槽时，移除当前激活槽，其他在线槽保留。
   ///
-  /// ApiClient 单例回调不带会话标识，故按 [_currentId] 定位失效条目；
-  /// 失效台分桶一并清理，其他在线槽分桶保留。
+  /// 失效台分桶一并清理，其他在线槽分桶保留。按端点定位优先走
+  /// [_expireSessionByEndpoint]，本方法仅在端点归一化差异等匹配不到时兜底。
   Future<void> _expireCurrentSession() async {
     final expiredId = _currentId;
     if (expiredId != null) {
@@ -571,7 +571,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       loginName: s.loginName,
     );
     _sessions[newId] = rekeyed;
-    if (_currentId == oldKey) _currentId = newId;
+    if (_currentId == oldKey) {
+      _currentId = newId;
+      // 同步持久化激活指针到条目 id，避免重启后指针仍指向已删除的 url 临时槽
+      _persistActiveId(newId);
+    }
     state = _derive();
     await _deleteSessionBucket(oldKey);
     await _persistSessionBucket(rekeyed);

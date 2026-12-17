@@ -381,10 +381,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               existing?.libraryIds ??
                               const <String>[],
                         );
+                        // 编辑且用户名/端点变化：旧 sid 属于旧身份/旧台，先清掉
+                        // 残留会话凭据，避免下次切换拿失效 sid 走一次无效恢复校验。
+                        final metaChanged = isEdit &&
+                            (server.username != username ||
+                                !sameEndpoint(server.url, norm(url)));
                         if (isEdit || existing != null) {
                           await registry.update(
                             profile,
                             password: password.isEmpty ? null : password,
+                            clearSynoSid: metaChanged,
                           );
                         } else {
                           await registry.add(
@@ -396,9 +402,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         if (profile.kind == ServerKind.synology) {
                           // 编辑且用户名/端点变化：先移除旧凭据，避免改名改
                           // 地址后账号列表残留指向旧台的孤儿凭据。
-                          if (isEdit &&
-                              (server.username != username ||
-                                  !sameEndpoint(server.url, norm(url)))) {
+                          if (metaChanged) {
                             await bridgeRemoveRegistryToAccounts(ref, server);
                           }
                           await bridgeRegistryToAccounts(

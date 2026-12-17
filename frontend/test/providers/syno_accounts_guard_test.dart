@@ -128,4 +128,33 @@ void main() {
     expect(after.accounts, isNotEmpty,
         reason: '登出仅解除当前指针，已保存的账号列表保留');
   });
+
+  test('空密码（未记住）不写入安全存储，避免残留空键', () async {
+    final storage = MockFlutterSecureStorage();
+    final container = buildContainer(storage);
+    await warmUp(container);
+    final notifier = container.read(synoAccountsProvider.notifier);
+
+    final a1 = await notifier.addAccount(
+        serverUrl: 'http://nas1.test:5000', username: 'alice', password: '');
+
+    expect(container.read(synoAccountsProvider).accounts, hasLength(1));
+    expect(await storage.read(key: 'syno_pwd_${a1.accountId}'), isNull,
+        reason: '空密码不应落安全存储键');
+  });
+
+  test('既有账号空密码不覆盖已存凭据', () async {
+    final storage = MockFlutterSecureStorage();
+    final container = buildContainer(storage);
+    await warmUp(container);
+    final notifier = container.read(synoAccountsProvider.notifier);
+
+    final a1 = await notifier.addAccount(
+        serverUrl: 'http://nas1.test:5000', username: 'alice', password: 'p1');
+    await notifier.addAccount(
+        serverUrl: 'http://nas1.test:5000', username: 'alice', password: '');
+
+    expect(await storage.read(key: 'syno_pwd_${a1.accountId}'), 'p1',
+        reason: '空密码回写不应清掉已存密码');
+  });
 }

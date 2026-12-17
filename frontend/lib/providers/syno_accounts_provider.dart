@@ -132,13 +132,15 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
             a.username == username && sameEndpoint(a.serverUrl, serverUrl))
         .toList();
     if (existing.isNotEmpty) {
-      // 更新密码（可能改了密码），并切为当前
-      try {
-        await _secure.write(
-            key: _pwdKey(existing.first.accountId), value: password);
-      } catch (e) {
-        // 密码写入失败：账号仍可登录（密码将走重新输入），记录失败供排查
-        AppLogger.warn('更新账号密码写入安全存储失败', data: {'error': e.toString()});
+      // 更新密码（可能改了密码），并切为当前；空密码表示未记住，不覆盖已存凭据
+      if (password.isNotEmpty) {
+        try {
+          await _secure.write(
+              key: _pwdKey(existing.first.accountId), value: password);
+        } catch (e) {
+          // 密码写入失败：账号仍可登录（密码将走重新输入），记录失败供排查
+          AppLogger.warn('更新账号密码写入安全存储失败', data: {'error': e.toString()});
+        }
       }
       await setCurrent(existing.first.accountId);
       return existing.first;
@@ -151,12 +153,14 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
       username: username,
       lastUsedAtMs: DateTime.now().millisecondsSinceEpoch,
     );
-    // 密码存安全存储
-    try {
-      await _secure.write(key: _pwdKey(id), value: password);
-    } catch (e) {
-      // 密码写入失败：账号仍入列表，但后续自动登录会缺少凭据，记录失败供排查
-      AppLogger.warn('新账号密码写入安全存储失败', data: {'error': e.toString()});
+    // 密码存安全存储；空密码（未记住）不写空键
+    if (password.isNotEmpty) {
+      try {
+        await _secure.write(key: _pwdKey(id), value: password);
+      } catch (e) {
+        // 密码写入失败：账号仍入列表，但后续自动登录会缺少凭据，记录失败供排查
+        AppLogger.warn('新账号密码写入安全存储失败', data: {'error': e.toString()});
+      }
     }
     state = SynoAccountsState(
       accounts: [...state.accounts, account],

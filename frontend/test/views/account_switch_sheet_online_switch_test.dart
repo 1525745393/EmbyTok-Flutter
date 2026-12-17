@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/providers/auth_provider.dart'
     show secureStorageProvider;
+import 'package:embytok_flutter/providers/server_registry_provider.dart';
 import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
 import 'package:embytok_flutter/providers/synology_music_provider.dart';
@@ -135,6 +136,17 @@ void main() {
         serverUrl: 'http://nas2.test:5000', username: 'bob', password: 'p2');
     await accounts.setCurrent(a1.accountId);
 
+    // 注册表预置 a2 对应条目（固定初始时间，便于断言在线直切刷新 lastUsed）。
+    final registry = capturedRef.read(serverRegistryProvider.notifier);
+    await registry.add(ServerProfile(
+      id: 'reg-a2',
+      kind: ServerKind.synology,
+      name: 'nas2',
+      url: a2.serverUrl,
+      username: a2.username,
+      lastUsed: DateTime(2026, 1, 1),
+    ));
+
     // 预置 a2 已有在线会话槽（按注册表 id 入槽）。
     await auth.restoreSession(
       serverUrl: a2.serverUrl,
@@ -155,6 +167,11 @@ void main() {
     expect(fakeApi.loginCalls, 0, reason: '命中在线槽应直切，不再读密码 / 二次登录');
     expect(auth.activeSessionId, 'sid-a2', reason: '当前槽应切到 a2 在线槽');
     expect(music.loadHomeCalls, greaterThan(0), reason: '切换后应重载音乐库');
+    final regEntry = capturedRef
+        .read(serverRegistryProvider)
+        .firstWhere((s) => s.id == 'reg-a2');
+    expect(regEntry.lastUsed.isAfter(DateTime(2026, 1, 1)), isTrue,
+        reason: '在线直切也应刷新注册表 lastUsed，避免重启兜底选槽选中旧台');
   });
 
   testWidgets('未在线：回退保存密码登录，落目标账号槽', (tester) async {

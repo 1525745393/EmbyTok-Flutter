@@ -722,6 +722,8 @@ void main() {
       await notifier.rekeySession(notifier.activeSessionId!, 'srv-abc');
 
       expect(notifier.activeSessionId, 'srv-abc');
+      // 激活指针同步重挂到条目 id，避免重启后指针仍指向已删除的 url 临时槽
+      expect(container.read(activeServerIdProvider), 'srv-abc');
       final prefs = await SharedPreferences.getInstance();
       expect(
           prefs.containsKey(sessionPrefKey('http://emby.example.com')), false);
