@@ -1,3 +1,10 @@
+## [2.412.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.1...v2.412.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* 账号删除联动清会话槽，当前槽失效后提升剩余在线槽并修复多槽链路 ([2d13352](https://github.com/1525745393/EmbyTok-Flutter/commit/2d133528fcdab06b66c969901c2e0e349e305a39))
+
 ## [2.412.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.0...v2.412.1) (2026-12-16)
 
 
