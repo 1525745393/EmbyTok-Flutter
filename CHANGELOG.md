@@ -1,3 +1,10 @@
+## [2.412.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.4...v2.412.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* 账号多槽切换与凭据一致性收口 ([ae717bb](https://github.com/1525745393/EmbyTok-Flutter/commit/ae717bb0b4fa2376d1df0c0f2d4068a991fcd686))
+
 ## [2.412.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.3...v2.412.4) (2026-12-17)
 
 
