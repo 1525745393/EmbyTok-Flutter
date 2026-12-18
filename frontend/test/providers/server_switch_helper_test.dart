@@ -268,6 +268,21 @@ class _NoopMusicNotifier extends SynologyMusicNotifier {
   Future<void> loadHomeData({bool force = false}) async {}
 }
 
+/// 记录 reset / loadHomeData 调用次序的音乐桩，用于校验删除清理先 reset 再重载。
+class _RecordingMusicNotifier extends SynologyMusicNotifier {
+  _RecordingMusicNotifier(super.ref);
+
+  final List<String> callOrder = <String>[];
+
+  @override
+  void reset() => callOrder.add('reset');
+
+  @override
+  Future<void> loadHomeData({bool force = false}) async {
+    callOrder.add('loadHomeData');
+  }
+}
+
 ServerProfile _profile({
   required String id,
   required ServerKind kind,
@@ -290,6 +305,7 @@ void main() {
   late WidgetRef capturedRef;
   _FakeEmbyAuth? embyAuth;
   _FakeSynoAuth? synoAuth;
+  _RecordingMusicNotifier? musicRecording;
 
   Widget buildHost({
     required _FakeSecureStorage storage,
@@ -297,6 +313,7 @@ void main() {
     bool withSyno = false,
     bool withSynoApi = false,
     bool withMusicNoop = false,
+    bool withMusicRecording = false,
     MockEmbytokService? mockService,
     SynologyAudioApi? synoApi,
   }) {
@@ -311,6 +328,11 @@ void main() {
         if (withSynoApi)
           synologyAudioApiProvider
               .overrideWith((ref) => synoApi ?? _FakeSynoAudioApi()),
+        if (withMusicRecording)
+          synologyMusicProvider.overrideWith((ref) {
+            musicRecording = _RecordingMusicNotifier(ref);
+            return musicRecording!;
+          }),
         if (withMusicNoop)
           synologyMusicProvider.overrideWith((ref) => _NoopMusicNotifier(ref)),
         if (mockService != null)
@@ -933,5 +955,127 @@ void main() {
     // 历史/歌单/事件/发现偏好落到旧账号分桶。
     expect(capturedRef.read(synoAccountsProvider).current?.accountId,
         accountB.accountId);
+  });
+
+  // ---- O-1：兜底登出定位必须含端口，同 host 不同端口不得误登出 ----
+
+  testWidgets('视频兜底：同 host 不同端口不匹配，不误登出当前槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withEmby: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(authProvider);
+    embyAuth!.currentKey = 'srv_emby_c';
+    embyAuth!.state = const AuthState(
+      isAuthenticated: true,
+      embyServerUrl: 'http://emby-c.test:8096',
+      token: 'tok-c',
+    );
+
+    // 同主机、不同端口的条目（另一台视频服务）。
+    final server = _profile(
+      id: 'srv_emby_c',
+      kind: ServerKind.emby,
+      url: 'http://emby-c.test:8097',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(embyAuth!.logoutSessionCalls, 0,
+        reason: '端口不同端点不匹配，兜底不得登出当前槽');
+    expect(capturedRef.read(authProvider).isAuthenticated, isTrue);
+  });
+
+  testWidgets('群晖兜底：同 host 不同端口不匹配，不误登出当前槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withSyno: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+    synoAuth!.currentKey = 'srv_nas_c';
+    synoAuth!.state = const SynologyAuthState(
+      isLoggedIn: true,
+      serverUrl: 'http://nas-c.test:5000',
+      account: 'alice',
+      sid: 'sid-c',
+    );
+
+    // 同主机、不同端口、账号相同的条目（另一台群晖）。
+    final server = _profile(
+      id: 'srv_nas_c',
+      kind: ServerKind.synology,
+      url: 'http://nas-c.test:5001',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(synoAuth!.logoutSessionCalls, 0,
+        reason: '端口不同端点不匹配，兜底不得登出当前槽');
+    expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isTrue);
+  });
+
+  // ---- O-2：切到凭据层无匹配的群晖条目时，清空 current 避免分桶污染 ----
+
+  testWidgets('群晖切换到无匹配凭据账号：current 被清空落默认桶', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(
+      storage: storage,
+      withSyno: true,
+      withSynoApi: true,
+      withMusicNoop: true,
+    ));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+    synoAuth!.onlineKeys.add('srv_nas_b');
+
+    // 凭据层预置账号 A（初始 current）；目标条目 B 不在凭据列表（未记住密码 /
+    // 纯注册表登录）。
+    capturedRef.read(synoAccountsProvider);
+    await tester.pump(const Duration(milliseconds: 10));
+    final accounts = capturedRef.read(synoAccountsProvider.notifier);
+    await accounts.addAccount(
+        serverUrl: 'http://nas-a.test:5000', username: 'alice', password: 'pwd-a');
+    expect(capturedRef.read(synoAccountsProvider).current?.username, 'alice');
+
+    await capturedRef.read(serverRegistryProvider.notifier).add(
+          _profile(
+            id: 'srv_nas_b',
+            kind: ServerKind.synology,
+            url: 'http://nas-b.test:5000',
+            username: 'bob',
+          ),
+        );
+    final target = capturedRef.read(serverRegistryProvider).single;
+
+    final outcome = await switchRegistryServer(capturedRef, target, storage);
+
+    expect(outcome, ServerSwitchOutcome.switched);
+    // 凭据层无 B 匹配：清空 current，避免本次会话历史/事件/歌单写到 A 分桶。
+    expect(capturedRef.read(synoAccountsProvider).currentAccountId, isNull);
+  });
+
+  // ---- O-3：删除清理先 reset 清残留缓存，再重载当前有效会话 ----
+
+  testWidgets('resetSynoMusicAndReload：先 reset 再强制重载', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(
+      storage: storage,
+      withSyno: true,
+      withMusicRecording: true,
+    ));
+    await tester.pumpAndSettle();
+
+    await resetSynoMusicAndReload(capturedRef);
+
+    expect(musicRecording!.callOrder, ['reset', 'loadHomeData'],
+        reason: '删除链路必须先清被删账号残留缓存，再重载当前会话数据');
   });
 }

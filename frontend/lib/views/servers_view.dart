@@ -14,10 +14,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_registry_provider.dart';
 import '../providers/synology_auth_provider.dart';
-import '../providers/synology_music_provider.dart';
-import '../providers/recent_playbacks_provider.dart';
-import '../providers/play_events_provider.dart';
-import '../providers/playlists_provider.dart';
 import '../utils/logger.dart';
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
@@ -494,13 +490,11 @@ class _ServersViewState extends ConsumerState<ServersView> {
     // 群晖条目同步删除账号列表，保持双存储一致
     await bridgeRemoveRegistryToAccounts(ref, server);
     await ref.read(serverRegistryProvider.notifier).remove(server.id);
-    // 删除群晖条目后清空音乐库与账号分桶的内存残留：底层音乐视图实例
+    // 删除群晖条目后清空音乐库内存并按当前有效会话重载；底层音乐视图实例
     // 保留、账号指纹不变，不会自动重载，需显式 reset + 重载历史/事件/歌单。
+    // 口径与账号 sheet 删除链路一致（见 resetSynoMusicAndReload）。
     if (server.kind == ServerKind.synology) {
-      ref.read(synologyMusicProvider.notifier).reset();
-      await ref.read(recentPlaybacksProvider.notifier).reload();
-      await ref.read(playEventsProvider.notifier).reload();
-      await ref.read(playlistsProvider.notifier).reload();
+      await resetSynoMusicAndReload(ref);
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context)

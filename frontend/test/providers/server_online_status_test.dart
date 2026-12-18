@@ -99,6 +99,18 @@ void main() {
         isFalse,
       );
     });
+
+    test('同 host 不同端口判定未登录（端点口径含端口）', () {
+      final server = _p(
+          id: 'srv_emby',
+          kind: ServerKind.emby,
+          url: 'http://192.168.1.20:8097');
+      expect(
+        isRegistryServerOnline(server, auth, (_) => false,
+            const SynologyAuthState()),
+        isFalse,
+      );
+    });
   });
 
   group('isRegistryServerOnline 群晖', () {
@@ -142,6 +154,25 @@ void main() {
         kind: ServerKind.synology,
         url: 'http://192.168.1.30:5000',
         username: 'other',
+      );
+      const syno = SynologyAuthState(
+        isLoggedIn: true,
+        serverUrl: 'http://192.168.1.30:5000',
+        account: 'nas-user',
+      );
+      expect(
+        isRegistryServerOnline(
+            server, const AuthState(), (_) => false, syno),
+        isFalse,
+      );
+    });
+
+    test('同 host 不同端口判定未登录（端点口径含端口）', () {
+      final server = _p(
+        id: 'srv_nas',
+        kind: ServerKind.synology,
+        url: 'http://192.168.1.30:5001',
+        username: 'nas-user',
       );
       const syno = SynologyAuthState(
         isLoggedIn: true,

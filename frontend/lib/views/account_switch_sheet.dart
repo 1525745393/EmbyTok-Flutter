@@ -7,12 +7,8 @@ import 'package:flutter/material.dart';
 import '../utils/logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/recent_playbacks_provider.dart';
-import '../providers/play_events_provider.dart';
-import '../providers/playlists_provider.dart';
 import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
-import '../providers/synology_music_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import '../providers/server_registry_provider.dart'
     show activeServerIdProvider, serverRegistryProvider, ServerKind;
@@ -200,11 +196,8 @@ class _AccountSheet extends ConsumerWidget {
         }
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
-      await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
-      // 按账号隔离：重载该账号的播放历史/统计数据
-      await ref.read(recentPlaybacksProvider.notifier).reload();
-      await ref.read(playEventsProvider.notifier).reload();
-      await ref.read(playlistsProvider.notifier).reload();
+      // 按账号隔离：重载该账号的音乐首页/播放历史/统计数据/歌单
+      await reloadSynoMusicBuckets(ref);
       if (context.mounted) {
         Navigator.pop(context); // 关闭加载对话框
         Navigator.pop(context); // 关闭切换 sheet
@@ -251,12 +244,10 @@ class _AccountSheet extends ConsumerWidget {
         await synoNotifier.logoutSession(onlineKey);
       }
       await bridgeRemoveAccountToRegistry(ref, a);
-      // 按账号隔离：重载当前剩余槽的音乐库/历史/统计/歌单，避免被删账号
-      // 的内存缓存残留被其他页面读到。
-      await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
-      await ref.read(recentPlaybacksProvider.notifier).reload();
-      await ref.read(playEventsProvider.notifier).reload();
-      await ref.read(playlistsProvider.notifier).reload();
+      // 按账号隔离：先 reset 清被删账号残留的歌曲/专辑/歌单缓存，再重载当前剩余
+      // 槽的音乐库/历史/统计/歌单；口径与服务器管理页删除链路一致（见
+      // resetSynoMusicAndReload）。
+      await resetSynoMusicAndReload(ref);
     }
   }
 
@@ -340,10 +331,7 @@ class _AccountSheet extends ConsumerWidget {
       await ref
           .read(synoAccountsProvider.notifier)
           .setCurrent(account.accountId);
-      await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
-      await ref.read(recentPlaybacksProvider.notifier).reload();
-      await ref.read(playEventsProvider.notifier).reload();
-      await ref.read(playlistsProvider.notifier).reload();
+      await reloadSynoMusicBuckets(ref);
       if (context.mounted) Navigator.pop(context);
     } catch (e) {
       if (context.mounted) {

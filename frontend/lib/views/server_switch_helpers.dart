@@ -185,22 +185,13 @@ Future<String?> showSynologyOtpDialog(BuildContext context) async {
   return result.trim();
 }
 
-/// 提取 host 用于登录状态匹配（地址可能带端口/协议差异）。
-String hostOf(String url) {
-  try {
-    return Uri.parse(url).host;
-  } catch (_) {
-    return url;
-  }
-}
-
 /// 按注册表条目登出对应在线会话槽（删除条目前 / 取消在线勾选共用）。
 ///
 /// 统一三层定位，均按槽登出、不全局清桶、不影响其他并行在线槽：
 /// 1. 条目 id 命中在线槽 → 登出该 id 槽；
-/// 2. id 未命中（旧 url 槽 / 历史数据），按端点 + 用户名/账号定位在线槽；
-/// 3. 仍定位不到，按当前激活槽 host（群晖再加账号）匹配兜底登出当前槽；
-/// 不匹配或未登录时不动会话。
+/// 2. id 未命中（旧 url 槽 / 历史数据），按端点（host+端口）+ 用户名/账号定位在线槽；
+/// 3. 仍定位不到，按当前激活槽端点（host+端口，群晖再加账号）匹配兜底登出当前槽；
+/// 不匹配或未登录时不动会话。兜底定位口径与 findOnlineSession 的 sameEndpoint 一致。
 Future<void> _logoutByServer(WidgetRef ref, ServerProfile server) async {
   switch (server.kind) {
     case ServerKind.emby:
@@ -217,14 +208,14 @@ Future<void> _logoutByServer(WidgetRef ref, ServerProfile server) async {
         await videoNotifier.logoutSession(matchedKey);
         return;
       }
-      // 兜底：无槽可定位时，按当前激活槽 host 匹配，按槽登出当前槽；
+      // 兜底：无槽可定位时，按当前激活槽端点（host+端口）匹配，按槽登出当前槽；
       // 不调全局 logout，避免连带清掉其他并行在线视频槽。
       final current = videoNotifier.activeSessionId;
       final auth = ref.read(authProvider);
       if (current != null &&
           auth.isAuthenticated &&
           auth.embyServerUrl != null &&
-          hostOf(auth.embyServerUrl!) == hostOf(server.url)) {
+          sameEndpoint(auth.embyServerUrl!, server.url)) {
         await videoNotifier.logoutSession(current);
       }
     case ServerKind.synology:
@@ -240,14 +231,14 @@ Future<void> _logoutByServer(WidgetRef ref, ServerProfile server) async {
         await synoNotifier.logoutSession(matchedKey);
         return;
       }
-      // 兜底：无槽可定位时，按当前激活槽 host + 账号匹配，按槽登出当前槽；
+      // 兜底：无槽可定位时，按当前激活槽端点（host+端口）+ 账号匹配，按槽登出当前槽；
       // 不调全局 logout，避免连带清掉其他并行在线群晖槽。
       final current = synoNotifier.activeSessionId;
       final syno = ref.read(synologyAuthProvider);
       if (current != null &&
           syno.isLoggedIn &&
           syno.serverUrl != null &&
-          hostOf(syno.serverUrl!) == hostOf(server.url) &&
+          sameEndpoint(syno.serverUrl!, server.url) &&
           (syno.account == null || syno.account == server.username)) {
         await synoNotifier.logoutSession(current);
       }
@@ -270,8 +261,8 @@ Future<void> logoutRegistrySession(WidgetRef ref, ServerProfile server) =>
 /// 判断注册表条目当前是否处于在线（已登录）状态。
 ///
 /// 视频类（Emby/Jellyfin/Plex）：优先按条目 id 命中多会话槽；未命中时回退
-/// 当前激活槽的 host 匹配（兼容旧 url 槽 / 历史数据）。群晖同理：先按条目 id
-/// 命中在线槽，未命中回退当前群晖会话的 host + 账号匹配。
+/// 当前激活槽端点（host+端口）匹配（兼容旧 url 槽 / 历史数据）。群晖同理：先按条目 id
+/// 命中在线槽，未命中回退当前群晖会话的端点（host+端口）+ 账号匹配。
 bool isRegistryServerOnline(
   ServerProfile server,
   AuthState auth,
@@ -286,14 +277,14 @@ bool isRegistryServerOnline(
       if (isVideoSessionOnline(server.id)) return true;
       return auth.isAuthenticated &&
           auth.embyServerUrl != null &&
-          hostOf(auth.embyServerUrl!) == hostOf(server.url);
+          sameEndpoint(auth.embyServerUrl!, server.url);
     case ServerKind.synology:
       if (isSynoSessionOnline != null && isSynoSessionOnline(server.id)) {
         return true;
       }
       return synoAuth.isLoggedIn &&
           synoAuth.serverUrl != null &&
-          hostOf(synoAuth.serverUrl!) == hostOf(server.url) &&
+          sameEndpoint(synoAuth.serverUrl!, server.url) &&
           (synoAuth.account == null || synoAuth.account == server.username);
   }
 }
@@ -393,7 +384,8 @@ Future<ServerSwitchOutcome> switchRegistryServer(
 /// 群晖切台成功后同步凭据层当前账号，并按新账号分桶重载音乐库/历史/事件/歌单。
 ///
 /// 注册表条目 id 与凭据层 accountId 不同源，按端点（host+端口）+ 用户名匹配；
-/// 凭据层无匹配账号（纯注册表登录）时不抢占 current，仅刷新当前会话数据。
+/// 凭据层无匹配账号（未记住密码 / 纯注册表登录）时清空 current，落默认桶，
+/// 避免残留旧账号指针把本次会话数据写到旧账号分桶。
 /// 重载失败静默处理，不阻断已成功的切换结果。
 Future<void> _syncSynoAccountAfterSwitch(
     WidgetRef ref, ServerProfile server) async {
@@ -408,13 +400,29 @@ Future<void> _syncSynoAccountAfterSwitch(
   }
   if (matched != null) {
     await ref.read(synoAccountsProvider.notifier).setCurrent(matched.accountId);
+  } else {
+    await ref.read(synoAccountsProvider.notifier).clearCurrent();
   }
+  await reloadSynoMusicBuckets(ref);
+}
+
+/// 按当前账号分桶重载音乐首页/历史/事件/歌单；重载失败不阻断切换成功态。
+Future<void> reloadSynoMusicBuckets(WidgetRef ref) async {
   try {
     await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
     await ref.read(recentPlaybacksProvider.notifier).reload();
     await ref.read(playEventsProvider.notifier).reload();
     await ref.read(playlistsProvider.notifier).reload();
   } catch (_) {
-    // 重载失败不影响切换成功态
+    // 重载失败不影响切换/删除成功态
   }
+}
+
+/// 删除群晖注册表条目 / 群晖账号后统一清理：先 reset 清掉被删账号残留的
+/// 歌曲/专辑/歌手/歌单/精选缓存与在途标记，再若当前仍有在线群晖会话则强制
+/// 重载；未登录时重载空转、保持清空态。历史/事件/歌单按当前账号分桶 reload。
+/// 注册表删条目与账号 sheet 删账号两条链路共用此口径，避免一侧清空、一侧残留。
+Future<void> resetSynoMusicAndReload(WidgetRef ref) async {
+  ref.read(synologyMusicProvider.notifier).reset();
+  await reloadSynoMusicBuckets(ref);
 }

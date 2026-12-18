@@ -1178,7 +1178,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
       }
       // 群晖登录成功后对齐凭据当前账号：与切换编排/账号 sheet 口径一致，
       // 避免多槽并行下 current 残留指向另一台群晖账号，导致历史分桶/自动
-      // 续期取错账号；凭据列表无本次账号匹配（未记住密码）时不抢占 current。
+      // 续期取错账号；凭据列表无本次账号匹配（未记住密码 / 纯注册表登录）
+      // 时清空 current 落默认桶，避免本次会话数据写到旧账号分桶。
       if (savedProfile != null && _serverType == ServerType.synology) {
         final accountsState = ref.read(synoAccountsProvider);
         SynoAccount? matched;
@@ -1192,6 +1193,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
           await ref
               .read(synoAccountsProvider.notifier)
               .setCurrent(matched.accountId);
+        } else {
+          await ref.read(synoAccountsProvider.notifier).clearCurrent();
         }
       }
       // 视频会话：登录时注册表 id 尚未确定，先用 url 临时槽；条目落定后把当前槽
