@@ -1,3 +1,10 @@
+## [2.412.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.9...v2.412.10) (2026-12-18)
+
+
+### Bug Fixes
+
+* 修复账号切换激活指针同步、槽位端点匹配、凭据加载竞态、改身份残留密码及删账号分桶残留 ([196f7d9](https://github.com/1525745393/EmbyTok-Flutter/commit/196f7d95c2e3f9d36b0265735080ac889e099d4e))
+
 ## [2.412.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.8...v2.412.9) (2026-12-18)
 
 
