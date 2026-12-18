@@ -1,3 +1,10 @@
+## [2.412.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.8...v2.412.9) (2026-12-18)
+
+
+### Bug Fixes
+
+* 群晖登录成功对齐凭据 current，修正退出登录过时注释 ([daa01e8](https://github.com/1525745393/EmbyTok-Flutter/commit/daa01e89f680b579b557933ee714a4071a3aff90))
+
 ## [2.412.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.7...v2.412.8) (2026-12-18)
 
 
