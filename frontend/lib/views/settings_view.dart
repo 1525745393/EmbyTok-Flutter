@@ -371,8 +371,9 @@ class SettingsView extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: kSpacingLg),
-      // batchF3：本地模式用独立的「退出本地模式」按钮（清 localMode + auth，
-      // 守卫才真正放行跳登录页）；主「退出登录」只退 authProvider，本地模式下半退出残留。
+      // 本地模式用独立的「退出本地模式」按钮（清 localMode + auth，守卫才
+      // 真正放行跳登录页）；非本地模式的主「退出登录」走 logoutAllAccounts
+      // 全退群晖 + Emby + 本地模式标记，不再只退单侧 authProvider。
       if (ref.watch(localModeProvider))
         _buildLocalModeExitButton(context, ref)
       else

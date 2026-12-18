@@ -24,6 +24,7 @@ import 'package:mockito/mockito.dart';
 import 'package:embytok_flutter/models/models.dart';
 import 'package:embytok_flutter/providers/auth_provider.dart';
 import 'package:embytok_flutter/providers/server_registry_provider.dart';
+import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 
 import '../mocks/mock_services.dart';
 import '../mocks/mock_secure_storage.dart';
@@ -223,6 +224,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // 等凭据 provider 构造期异步 _load 落定，避免晚到覆盖登录后写入的凭据
+    container.read(synoAccountsProvider);
+    await tester.pump(const Duration(milliseconds: 10));
+
     // 选群晖卡片并填写表单
     await tester.tap(find.text('群晖音乐'));
     await tester.pumpAndSettle();
@@ -230,6 +235,8 @@ void main() {
         find.byType(TextFormField).at(0), 'http://nas.test:5000');
     await tester.enterText(find.byType(TextFormField).at(1), 'tester');
     await tester.enterText(find.byType(TextFormField).at(2), 'pass');
+    // 勾选记住密码：桥接写入凭据列表，登录成功后 current 应对齐本次账号
+    tester.widget<Checkbox>(find.byType(Checkbox)).onChanged!(true);
     await tester.pump();
 
     // 通过密码框键盘 done 触发提交（登录按钮可能被连接测试指示器/表单
@@ -243,6 +250,9 @@ void main() {
         reason: '群晖登录成功应联动切换音乐服务模式（与退出回退 video 对称）');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('首页'), findsOneWidget, reason: '登录成功应重定向回首页');
+    // 凭据 current 对齐到本次登录账号，避免多槽并行残留指向另一台群晖账号
+    expect(container.read(synoAccountsProvider).current?.username, 'tester',
+        reason: '群晖登录成功并记住密码后，凭据 current 应对齐本次账号');
   });
 
   testWidgets('音乐模式下 Emby 登录成功联动切回视频服务模式', (tester) async {

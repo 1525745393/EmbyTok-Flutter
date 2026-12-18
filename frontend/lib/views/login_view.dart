@@ -15,6 +15,7 @@ import '../providers/local_mode_provider.dart';
 import '../providers/providers.dart';
 import '../providers/server_registry_provider.dart';
 import '../providers/service_mode_provider.dart';
+import '../providers/syno_accounts_provider.dart';
 import '../services/services.dart';
 import '../utils/constants.dart';
 import '../utils/logger.dart';
@@ -1174,6 +1175,24 @@ class _LoginViewState extends ConsumerState<LoginView> {
           _serverType == ServerType.synology &&
           _rememberMe) {
         await bridgeRegistryToAccounts(ref, savedProfile, password);
+      }
+      // 群晖登录成功后对齐凭据当前账号：与切换编排/账号 sheet 口径一致，
+      // 避免多槽并行下 current 残留指向另一台群晖账号，导致历史分桶/自动
+      // 续期取错账号；凭据列表无本次账号匹配（未记住密码）时不抢占 current。
+      if (savedProfile != null && _serverType == ServerType.synology) {
+        final accountsState = ref.read(synoAccountsProvider);
+        SynoAccount? matched;
+        for (final a in accountsState.accounts) {
+          if (a.username == username && sameEndpoint(a.serverUrl, server)) {
+            matched = a;
+            break;
+          }
+        }
+        if (matched != null) {
+          await ref
+              .read(synoAccountsProvider.notifier)
+              .setCurrent(matched.accountId);
+        }
       }
       // 视频会话：登录时注册表 id 尚未确定，先用 url 临时槽；条目落定后把当前槽
       // 重挂到条目 id 槽（内存 + 分桶），避免同一会话遗留 url 键副本。
