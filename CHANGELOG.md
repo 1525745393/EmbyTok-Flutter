@@ -1,3 +1,10 @@
+## [2.412.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.6...v2.412.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* 音乐模式未登录放行至未登录兜底页，守卫仅拦截非音乐模式深链 ([40d9c98](https://github.com/1525745393/EmbyTok-Flutter/commit/40d9c980debc58b713eb5e3d9b4f6f4d99c7b3ae))
+
 ## [2.412.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.5...v2.412.6) (2026-12-17)
 
 
