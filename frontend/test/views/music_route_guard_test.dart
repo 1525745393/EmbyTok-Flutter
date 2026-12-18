@@ -176,4 +176,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('音乐模式群晖未登录访问 /music 显示未登录兜底页', (tester) async {
+    SharedPreferences.setMockInitialValues({'app_service_mode': 'music'});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => _FakeEmbyAuth(
+              ref,
+              const AuthState(
+                isAuthenticated: true,
+                user: User(id: 'u1', name: 'tester', accessToken: 'tok'),
+                embyServerUrl: 'http://emby.example.com',
+                token: 'tok',
+              ),
+            ),
+          ),
+          synologyAuthProvider
+              .overrideWith((ref) => _FakeSynoAuthLoggedOut(ref)),
+          synologyMusicProvider.overrideWith((ref) => _FakeMusicNotifier(ref)),
+          synologyPlaybackProvider
+              .overrideWith((ref) => _FakePlaybackNotifier(ref)),
+        ],
+        child: const EmbyTokApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 音乐模式未登录不被守卫弹走，兜底页承接（Emby 已登录仅用于绕过登录守卫）
+    final router = GoRouter.of(tester.element(find.byType(MainView)));
+    router.go('/music');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SynologyMusicView), findsOneWidget);
+    expect(find.text('尚未连接群晖 Audio Station'), findsOneWidget);
+
+    // 清理后台 Timer：卸载 App + 推进虚拟时间（避免 !timersPending）
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump(const Duration(seconds: 30));
+  });
 }

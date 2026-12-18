@@ -150,8 +150,11 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
         // 弹回 /login，该入口与 /servers 整段不可达（实测两个入口均失效）。
         // 与 /login 一样豁免登录守卫；其余页面仍要求已登录。
         final goingToServers = state.matchedLocation == '/servers';
+        // 音乐视图未登录兜底页：未登录访问 /music 不弹登录页，由兜底页承接
+        // （非音乐模式由 _musicRouteRedirect 兜底跳回首页）。
+        final goingToMusic = state.matchedLocation.startsWith('/music');
         // 路由守卫日志：记录重定向决策
-        if (!isLoggedIn && !goingToLogin && !goingToServers) {
+        if (!isLoggedIn && !goingToLogin && !goingToServers && !goingToMusic) {
           AppLogger.debug('路由守卫', data: {
             'from': state.matchedLocation,
             'to': '/login',
@@ -247,19 +250,17 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
   }
 
   /// /music 与 /music/artist/:name 的共享路由守卫：
-  /// 音乐服务仅允许「群晖已登录且音乐模式」访问——视频模式下设置页入口
-  /// 已隐藏，此处兜底深链/直接访问（与登录页账号类型↔模式对称联动一致）
+  /// 视频模式下设置页入口已隐藏，此处兜底深链/直接访问（与登录页账号类型↔模式
+  /// 对称联动一致）。音乐模式下群晖未登录（如 token 被 401 清除、未走全退）不
+  /// 拦截，由音乐视图的「未登录」兜底页承接，提供去登录入口。
   String? _musicRouteRedirect(BuildContext context, GoRouterState state) {
-    final synoLoggedIn = ref.read(
-      synologyAuthProvider.select((s) => s.isLoggedIn),
-    );
     final isMusicMode =
         ref.read(serviceModeProvider) == AppServiceMode.music;
-    if (!synoLoggedIn || !isMusicMode) {
+    if (!isMusicMode) {
       AppLogger.debug('路由守卫', data: {
         'from': state.matchedLocation,
         'to': '/',
-        'reason': '音乐服务仅群晖登录且音乐模式下可访问',
+        'reason': '非音乐模式，兜底拦截音乐深链',
       });
       return '/';
     }
