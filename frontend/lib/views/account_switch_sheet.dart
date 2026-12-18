@@ -14,7 +14,8 @@ import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../providers/synology_music_provider.dart';
 import '../providers/synology_playback_provider.dart';
-import '../providers/server_registry_provider.dart';
+import '../providers/server_registry_provider.dart'
+    show activeServerIdProvider, serverRegistryProvider, ServerKind;
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
 import 'account_bridge.dart';
@@ -183,6 +184,9 @@ class _AccountSheet extends ConsumerWidget {
               .read(serverRegistryProvider.notifier)
               .update(profile, synoSid: sid);
         }
+        // 与注册表切换编排口径一致：同步激活指针，避免服务器管理页/切台清单
+        // 当前台高亮与媒体库记忆按旧台定位。
+        await ref.read(activeServerIdProvider.notifier).setActive(profile.id);
       } else {
         synoNotifier.switchTo(onlineKey);
         // 与注册表切换口径一致：在线直切也刷新最近使用时间，避免重启兜底
@@ -190,7 +194,10 @@ class _AccountSheet extends ConsumerWidget {
         final reg = ref.read(serverRegistryProvider.notifier);
         final matched = reg.findExisting(
             kind: ServerKind.synology, username: a.username, url: a.serverUrl);
-        if (matched != null) await reg.touch(matched.id);
+        if (matched != null) {
+          await reg.touch(matched.id);
+          await ref.read(activeServerIdProvider.notifier).setActive(matched.id);
+        }
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       await ref.read(synologyMusicProvider.notifier).loadHomeData(force: true);
@@ -329,6 +336,7 @@ class _AccountSheet extends ConsumerWidget {
       if (currentKey != null) {
         await synoNotifier.rekeySession(currentKey, profile.id);
       }
+      await ref.read(activeServerIdProvider.notifier).setActive(profile.id);
       await ref
           .read(synoAccountsProvider.notifier)
           .setCurrent(account.accountId);

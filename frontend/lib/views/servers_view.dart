@@ -399,6 +399,10 @@ class _ServersViewState extends ConsumerState<ServersView> {
                           await registry.update(
                             profile,
                             password: password.isEmpty ? null : password,
+                            // 身份（用户名/端点）变更且未填新密码时，清除旧身份
+                            // 残留的密码，避免下次快速切换用旧密码登新账号；
+                            // 填了新密码则由 password 覆盖旧值。
+                            clearPassword: metaChanged && password.isEmpty,
                             clearSynoSid: metaChanged,
                           );
                         } else {

@@ -172,6 +172,8 @@ void main() {
         .firstWhere((s) => s.id == 'reg-a2');
     expect(regEntry.lastUsed.isAfter(DateTime(2026, 1, 1)), isTrue,
         reason: '在线直切也应刷新注册表 lastUsed，避免重启兜底选槽选中旧台');
+    expect(capturedRef.read(activeServerIdProvider), 'reg-a2',
+        reason: '在线直切后应同步激活指针到目标条目，与注册表切换编排口径一致');
   });
 
   testWidgets('未在线：回退保存密码登录，落目标账号槽', (tester) async {
@@ -235,5 +237,13 @@ void main() {
     expect(fakeApi.loginCalls, greaterThan(0), reason: '未在线应读保存密码走登录');
     expect(auth.state.account, a2.username, reason: '当前会话应落到目标账号');
     expect(music.loadHomeCalls, greaterThan(0), reason: '切换后应重载音乐库');
+    final activeId = capturedRef.read(activeServerIdProvider);
+    expect(activeId, isNotNull,
+        reason: '密码登录落定条目后应同步激活指针');
+    expect(
+      capturedRef.read(serverRegistryProvider).any((s) => s.id == activeId),
+      isTrue,
+      reason: '激活指针应指向落定的注册表条目',
+    );
   });
 }

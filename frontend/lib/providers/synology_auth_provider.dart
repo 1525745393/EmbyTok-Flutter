@@ -141,6 +141,9 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   /// 从本地存储恢复群晖会话（分桶为唯一持久化来源）
   Future<void> _restore() async {
     try {
+      // 等待凭据 provider 构造期异步加载落定，避免读到空 current 导致
+      // 启动选槽匹配失败、回退到最近使用槽（启动时序竞态）。
+      await _ref.read(synoAccountsProvider.notifier).ensureLoaded();
       final prefs = await SharedPreferences.getInstance();
       await _restoreFromBuckets(prefs);
       if (_sessions.isNotEmpty) {
@@ -532,14 +535,16 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     }
   }
 
-  /// 按服务器地址 + 账号查找在线槽键；尾斜杠归一化后比对，未命中返回 null。
+  /// 按服务器端点 + 账号查找在线槽键；端点归一化口径与视频侧/编排层一致
+  /// （host+port，忽略协议/尾斜杠），账号精确匹配；未命中返回 null。
   ///
   /// 供凭据层账号切换在无注册表 id 的情况下定位已有在线会话，避免二次密码重登。
   String? findOnlineSession(
       {required String serverUrl, required String account}) {
-    final norm = _sessionKey(serverUrl);
     for (final s in _sessions.values) {
-      if (_sessionKey(s.serverUrl) == norm && s.account == account) return s.id;
+      if (sameEndpoint(s.serverUrl, serverUrl) && s.account == account) {
+        return s.id;
+      }
     }
     return null;
   }

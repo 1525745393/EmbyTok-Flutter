@@ -336,6 +336,27 @@ void main() {
       );
     });
 
+    test('findOnlineSession 跨协议（http/https）同 host+port 命中在线槽',
+        () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000/',
+        account: 'admin',
+        password: 'pw',
+        serverId: 'srv-a',
+      );
+
+      expect(
+        auth.findOnlineSession(
+            serverUrl: 'https://192.168.1.6:5000', account: 'admin'),
+        'srv-a',
+        reason: '协议差异不影响 host+port 端点匹配，不应误走二次密码重登',
+      );
+    });
+
     test('deviceId 随槽归属：两槽 did 互不串，switchTo 回填目标槽 did', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

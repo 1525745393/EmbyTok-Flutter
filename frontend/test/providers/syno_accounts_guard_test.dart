@@ -12,7 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/providers/auth_provider.dart';
 import 'package:embytok_flutter/providers/service_mode_provider.dart';
-import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
+import 'package:embytok_flutter/providers/syno_accounts_provider.dart'
+    show accountScopedKey, synoAccountsProvider;
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
 import 'package:embytok_flutter/providers/synology_playback_provider.dart';
 import 'package:embytok_flutter/services/synology_audio_api.dart';
@@ -156,5 +157,50 @@ void main() {
 
     expect(await storage.read(key: 'syno_pwd_${a1.accountId}'), 'p1',
         reason: '空密码回写不应清掉已存密码');
+  });
+
+  test('P3-5：删除账号清理其分桶残留键，保留 default 桶与其他账号桶', () async {
+    final storage = MockFlutterSecureStorage();
+    final container = buildContainer(storage);
+    await warmUp(container);
+    final notifier = container.read(synoAccountsProvider.notifier);
+    final prefs = await SharedPreferences.getInstance();
+
+    final a1 = await notifier.addAccount(
+        serverUrl: 'http://nas1.test:5000', username: 'alice', password: 'p1');
+    // current=a1，分桶键落到 a1 桶
+    final a1Key = await accountScopedKey('recent_playbacks_v1');
+    await prefs.setString(a1Key, '["h1"]');
+    await prefs.setString('recent_playbacks_v1__default', '["d1"]');
+
+    final a2 = await notifier.addAccount(
+        serverUrl: 'http://nas2.test:5000', username: 'bob', password: 'p2');
+    await notifier.setCurrent(a2.accountId);
+    final a2Key = await accountScopedKey('recent_playbacks_v1');
+    await prefs.setString(a2Key, '["h2"]');
+
+    // a1 非当前账号，remove 守卫放行
+    await notifier.remove(a1.accountId);
+
+    expect(prefs.getString(a1Key), isNull,
+        reason: '被删账号的分桶残留键应一并清理');
+    expect(prefs.getString('recent_playbacks_v1__default'), '["d1"]',
+        reason: 'default 分桶不应被误删');
+    expect(prefs.getString(a2Key), '["h2"]',
+        reason: '其他账号的分桶应保留');
+  });
+
+  test('P3-3：ensureLoaded 等待构造期加载落定后 current 可读', () async {
+    final storage = MockFlutterSecureStorage();
+    final container = buildContainer(storage);
+    // 不做延迟 warmUp，直接 await ensureLoaded
+    await container.read(synoAccountsProvider.notifier).ensureLoaded();
+    final notifier = container.read(synoAccountsProvider.notifier);
+    final a1 = await notifier.addAccount(
+        serverUrl: 'http://nas1.test:5000', username: 'alice', password: 'p1');
+    await notifier.setCurrent(a1.accountId);
+
+    expect(container.read(synoAccountsProvider).current?.username, 'alice',
+        reason: 'ensureLoaded 落定后 current 应可读且不被晚到 _load 覆盖');
   });
 }

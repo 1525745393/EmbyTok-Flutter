@@ -85,10 +85,17 @@ Future<String> accountScopedKey(String base) async {
 class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
   SynoAccountsNotifier(this._ref) : super(const SynoAccountsState()) {
     _secure = _ref.read(secureStorageProvider);
-    _load();
+    _loadFuture = _load();
   }
   final Ref _ref;
   late final dynamic _secure;
+
+  /// 构造期异步加载句柄；启动恢复链路可 await 落定后再读 current，
+  /// 避免晚到的 _load 覆盖内存写入 / 读到空 state。
+  late final Future<void> _loadFuture;
+
+  /// 等待构造期凭据加载落定（未完成时阻塞，已完成时立即返回）。
+  Future<void> ensureLoaded() => _loadFuture;
 
   Future<void> _load() async {
     try {
@@ -211,12 +218,27 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
     try {
       await _secure.delete(key: _pwdKey(accountId));
     } catch (e) { AppLogger.warn('删除账号保存密码失败', data: {'error': e.toString()}); }
+    await _removeScopedBuckets(accountId);
     state = SynoAccountsState(
       accounts: state.accounts.where((a) => a.accountId != accountId).toList(),
       currentAccountId: removingCurrent ? null : state.currentAccountId,
     );
     await _persist();
     return true;
+  }
+
+  /// 清理该账号在各业务 provider 按账号分桶的残留键（历史/事件/歌单/发现等）。
+  /// 分桶键规则为 `{base}__{accountId}`，按后缀精确匹配删除；不碰 `__default` 桶。
+  Future<void> _removeScopedBuckets(String accountId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final suffix = '__$accountId';
+      for (final key in prefs.getKeys().toList()) {
+        if (key.endsWith(suffix)) await prefs.remove(key);
+      }
+    } catch (e) {
+      AppLogger.warn('清理账号分桶数据失败', data: {'error': e.toString()});
+    }
   }
 }
 
