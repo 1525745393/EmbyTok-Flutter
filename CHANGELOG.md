@@ -1,3 +1,10 @@
+## [2.412.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.10...v2.412.11) (2026-12-18)
+
+
+### Bug Fixes
+
+* 兜底定位改端点含端口口径、无匹配凭据清空 current、统一删除链路音乐库清理顺序 ([765e65d](https://github.com/1525745393/EmbyTok-Flutter/commit/765e65dfb4f4d48978f80e87df1e70a99335aa6d))
+
 ## [2.412.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.9...v2.412.10) (2026-12-18)
 
 
