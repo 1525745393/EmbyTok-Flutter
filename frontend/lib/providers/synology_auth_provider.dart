@@ -504,6 +504,32 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         sid: s.sid,
         account: s.account,
         deviceId: s.deviceId);
+    // 提升后的当前槽要与凭据层 current 指针对齐：否则 current 仍指向已失效
+    // 账号，后续历史分桶 / 自动续期会按错账号取值。
+    await _syncCurrentAccountToSession(s);
+  }
+
+  /// 把凭据层当前账号指针对齐到指定会话槽（端点 + 账号匹配）；凭据列表无
+  /// 匹配条目时清空 current，避免指针悬空指向已失效账号。
+  Future<void> _syncCurrentAccountToSession(_SynoSession s) async {
+    try {
+      final accounts = _ref.read(synoAccountsProvider);
+      String? matchedId;
+      for (final a in accounts.accounts) {
+        if (a.username == s.account &&
+            sameEndpoint(a.serverUrl, s.serverUrl)) {
+          matchedId = a.accountId;
+          break;
+        }
+      }
+      if (matchedId != null) {
+        await _ref.read(synoAccountsProvider.notifier).setCurrent(matchedId);
+      } else {
+        await _ref.read(synoAccountsProvider.notifier).clearCurrent();
+      }
+    } catch (_) {
+      // 凭据层未就绪 / 同步失败不影响会话态
+    }
   }
 
   /// 按服务器地址 + 账号查找在线槽键；尾斜杠归一化后比对，未命中返回 null。

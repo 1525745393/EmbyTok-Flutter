@@ -19,6 +19,8 @@ import 'package:go_router/go_router.dart';
 import '../models/audio_models.dart';
 import '../providers/providers.dart';
 import '../providers/recent_playbacks_provider.dart';
+import '../providers/play_events_provider.dart';
+import '../providers/playlists_provider.dart';
 import '../utils/image_cache_manager.dart';
 import '../utils/logger.dart';
 import 'music/equalizer_bars.dart';

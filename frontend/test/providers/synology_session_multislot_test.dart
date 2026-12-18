@@ -596,6 +596,55 @@ void main() {
       expect(container.read(synologyAuthProvider).isLoggedIn, isFalse);
     });
 
+    test('clearInvalidSession 提升剩余槽后，凭据 current 对齐到新当前槽', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(synologyAuthProvider.notifier);
+      // 先等构造期异步 `_load()` 落定，避免回填空 prefs 覆盖后续写入的 state。
+      container.read(synoAccountsProvider);
+      await Future.delayed(const Duration(milliseconds: 10));
+      final accounts = container.read(synoAccountsProvider.notifier);
+
+      final accountA = await accounts.addAccount(
+        serverUrl: 'http://192.168.1.6:5000',
+        username: 'admin',
+        password: 'pw',
+      );
+      final accountB = await accounts.addAccount(
+        serverUrl: 'http://10.0.0.8:5000',
+        username: 'music',
+        password: 'pw',
+      );
+
+      await auth.login(
+        serverUrl: 'http://192.168.1.6:5000',
+        account: 'admin',
+        password: 'pw',
+      );
+      await auth.login(
+        serverUrl: 'http://10.0.0.8:5000',
+        account: 'music',
+        password: 'pw',
+      );
+
+      // 当前槽切到 A，凭据 current 指向 A
+      final aKey = auth
+          .onlineSessionIds()
+          .firstWhere((k) => k.contains('admin'));
+      auth.switchTo(aKey);
+      await accounts.setCurrent(accountA.accountId);
+      expect(container.read(synoAccountsProvider).current?.accountId,
+          accountA.accountId);
+
+      // 清当前槽 A，提升剩余槽 B；凭据 current 应对齐到 B，不悬空指向 A
+      await auth.clearInvalidSession();
+
+      expect(container.read(synologyAuthProvider).account, 'music');
+      expect(container.read(synoAccountsProvider).current?.accountId,
+          accountB.accountId,
+          reason: '提升剩余槽后凭据 current 应对齐到新当前槽');
+    });
+
     test('device_id 随桶持久化：写入桶 JSON，恢复后回填 API 槽 did', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

@@ -293,6 +293,10 @@ extension _MusicSheetsMixin on _SynologyMusicViewState {
       await ref.read(synologyPlaybackProvider.notifier).stop();
       await ref.read(synologyAuthProvider.notifier).logout();
       ref.read(synologyMusicProvider.notifier).reset();
+      // 按已清空的当前账号桶重载历史/事件/歌单，清掉上一账号内存残留
+      await ref.read(recentPlaybacksProvider.notifier).reload();
+      await ref.read(playEventsProvider.notifier).reload();
+      await ref.read(playlistsProvider.notifier).reload();
     }
   }
 }

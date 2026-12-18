@@ -14,6 +14,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_registry_provider.dart';
 import '../providers/synology_auth_provider.dart';
+import '../providers/synology_music_provider.dart';
+import '../providers/recent_playbacks_provider.dart';
+import '../providers/play_events_provider.dart';
+import '../providers/playlists_provider.dart';
 import '../utils/logger.dart';
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
@@ -386,6 +390,11 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         final metaChanged = isEdit &&
                             (server.username != username ||
                                 !sameEndpoint(server.url, norm(url)));
+                        // 编辑且用户名/端点变化：旧身份/旧台在线会话槽先清掉，
+                        // 避免改名改地址后残留指向旧台的孤儿会话槽。
+                        if (metaChanged) {
+                          await logoutMatchingSession(ref, server);
+                        }
                         if (isEdit || existing != null) {
                           await registry.update(
                             profile,
@@ -400,7 +409,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         }
                         // 群晖条目同步到账号列表，保持双存储一致
                         if (profile.kind == ServerKind.synology) {
-                          // 编辑且用户名/端点变化：先移除旧凭据，避免改名改
+                          // 编辑且用户名/端点变化：再移除旧凭据，避免改名改
                           // 地址后账号列表残留指向旧台的孤儿凭据。
                           if (metaChanged) {
                             await bridgeRemoveRegistryToAccounts(ref, server);
@@ -481,6 +490,14 @@ class _ServersViewState extends ConsumerState<ServersView> {
     // 群晖条目同步删除账号列表，保持双存储一致
     await bridgeRemoveRegistryToAccounts(ref, server);
     await ref.read(serverRegistryProvider.notifier).remove(server.id);
+    // 删除群晖条目后清空音乐库与账号分桶的内存残留：底层音乐视图实例
+    // 保留、账号指纹不变，不会自动重载，需显式 reset + 重载历史/事件/歌单。
+    if (server.kind == ServerKind.synology) {
+      ref.read(synologyMusicProvider.notifier).reset();
+      await ref.read(recentPlaybacksProvider.notifier).reload();
+      await ref.read(playEventsProvider.notifier).reload();
+      await ref.read(playlistsProvider.notifier).reload();
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('已删除「${server.name}」')));
