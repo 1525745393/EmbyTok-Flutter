@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/local_mode_provider.dart';
-import '../providers/play_events_provider.dart';
-import '../providers/playlists_provider.dart';
 import '../providers/providers.dart';
-import '../providers/recent_playbacks_provider.dart';
 import '../providers/service_mode_provider.dart';
 import '../utils/logger.dart';
+import '../views/server_switch_helpers.dart';
 
 /// 遗留单槽凭据键（旧版本按「单服务器」存的 server/username/password）。
 ///
@@ -35,12 +33,10 @@ Future<void> logoutAllAccounts(WidgetRef ref) async {
   await ref.read(authProvider.notifier).logout();
   // 退出全部账号一并清除本地模式标记，避免重启后又自动回到本地库
   await ref.read(localModeProvider.notifier).set(false);
-  // 清空音乐库内存列表，避免上一账号歌曲/专辑等残留被其他页面读到
-  ref.read(synologyMusicProvider.notifier).reset();
-  // 按已清空的当前账号桶重载本地历史/事件/歌单，清掉上一账号内存残留
-  await ref.read(recentPlaybacksProvider.notifier).reload();
-  await ref.read(playEventsProvider.notifier).reload();
-  await ref.read(playlistsProvider.notifier).reload();
+  // 清空音乐库内存列表与按账号分桶的历史/事件/歌单，口径同删除链路
+  // （resetSynoMusicAndReload：先 reset 清残留缓存，再按当前账号重载）；
+  // 未登录时重载空转、保持清空态。
+  await resetSynoMusicAndReload(ref);
   await _clearLegacyCredentialSlots(ref);
 }
 

@@ -246,4 +246,48 @@ void main() {
       reason: '激活指针应指向落定的注册表条目',
     );
   });
+
+  testWidgets('添加账号：地址/用户名/密码为空时前置拦截，不发起登录', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+
+    final fakeApi = _FakeSynoApi();
+    late WidgetRef capturedRef;
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
+        synologyAudioApiProvider.overrideWithValue(fakeApi),
+        synologyMusicProvider.overrideWith((ref) => _CountingMusicNotifier(ref)),
+        synologyPlaybackProvider
+            .overrideWith((ref) => _NoopPlaybackNotifier(ref)),
+      ],
+      child: MaterialApp(
+        theme: ThemeData(splashFactory: InkRipple.splashFactory),
+        home: Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) {
+              capturedRef = ref;
+              return ElevatedButton(
+                onPressed: () => showAccountSwitchSheet(context, ref),
+                child: const Text('open'),
+              );
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // 打开 sheet → 添加账号 → 空表单直接点「登录并保存」。
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加账号'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('登录并保存'));
+    await tester.pumpAndSettle();
+
+    expect(fakeApi.loginCalls, 0, reason: '必填项为空不应发起登录请求');
+    expect(capturedRef.read(synoAccountsProvider).accounts, isEmpty,
+        reason: '拦截后不应新增凭据账号');
+  });
 }

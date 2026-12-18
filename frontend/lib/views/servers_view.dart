@@ -205,14 +205,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
   }) async {
     final scheme = Theme.of(context).colorScheme;
     final isEdit = server != null;
-    final nameCtrl = TextEditingController(text: server?.name ?? '');
-    final urlCtrl = TextEditingController(text: server?.url ?? '');
-    final internalCtrl =
-        TextEditingController(text: server?.internalUrl ?? '');
-    final externalCtrl =
-        TextEditingController(text: server?.externalUrl ?? '');
-    final userCtrl = TextEditingController(text: server?.username ?? '');
-    final passCtrl = TextEditingController();
+    // 输入值经 onChanged 收集到局部变量，不创建 TextEditingController——
+    // bottom sheet 在 pop 时即完成 Future，退场动画期间 TextField 仍引用
+    // controller，此时 dispose 会崩溃；无 controller 从根上消除泄漏与时机问题
+    // （口径同账号切换 sheet / OTP 对话框）。
+    var name = server?.name ?? '';
+    var url = server?.url ?? '';
+    var internal = server?.internalUrl ?? '';
+    var external = server?.externalUrl ?? '';
+    var username = server?.username ?? '';
+    var password = '';
     var kind = server?.kind ?? ServerKind.emby;
     var networkMode = server?.networkMode ?? NetworkMode.auto;
 
@@ -266,18 +268,22 @@ class _ServersViewState extends ConsumerState<ServersView> {
                           setSheetState(() => kind = s.first),
                     ),
                   if (!isEdit) const SizedBox(height: 14),
-                  _field(scheme, nameCtrl, '名称（如：家里的 Emby）', Icons.label_outline),
+                  _field(scheme, '名称（如：家里的 Emby）', Icons.label_outline,
+                      initialValue: name, onChanged: (v) => name = v),
                   const SizedBox(height: 10),
-                  _field(scheme, urlCtrl, '服务器地址（必填）', Icons.dns_outlined),
+                  _field(scheme, '服务器地址（必填）', Icons.dns_outlined,
+                      initialValue: url, onChanged: (v) => url = v),
                   const SizedBox(height: 10),
-                  _field(scheme, userCtrl, '用户名（必填）', Icons.person_outline),
+                  _field(scheme, '用户名（必填）', Icons.person_outline,
+                      initialValue: username, onChanged: (v) => username = v),
                   const SizedBox(height: 10),
                   _field(
                     scheme,
-                    passCtrl,
                     isEdit ? '密码（留空则不修改）' : '密码（可选，用于快速切换）',
                     Icons.lock_outline,
+                    initialValue: password,
                     obscure: true,
+                    onChanged: (v) => password = v,
                   ),
                   const SizedBox(height: 14),
                   // 内外网地址与网络模式（智能切换）
@@ -312,21 +318,24 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         setSheetState(() => networkMode = s.first),
                   ),
                   const SizedBox(height: 10),
-                  _field(scheme, internalCtrl, '内网地址（可选，auto 优先）',
-                      Icons.home_outlined),
+                  _field(scheme, '内网地址（可选，auto 优先）', Icons.home_outlined,
+                      initialValue: internal, onChanged: (v) => internal = v),
                   const SizedBox(height: 10),
-                  _field(scheme, externalCtrl, '外网地址（可选）', Icons.public),
+                  _field(scheme, '外网地址（可选）', Icons.public,
+                      initialValue: external, onChanged: (v) => external = v),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () async {
-                        final url = urlCtrl.text.trim();
-                        final name = nameCtrl.text.trim();
-                        final username = userCtrl.text.trim();
+                        final savedUrl = url.trim();
+                        final savedName = name.trim();
+                        final savedUser = username.trim();
                         // 注册表条目均为远端服务（Emby/Jellyfin/Plex/群晖），
                         // 用户名用于快速切换/续期登录，纳入必填校验。
-                        if (url.isEmpty || name.isEmpty || username.isEmpty) {
+                        if (savedUrl.isEmpty ||
+                            savedName.isEmpty ||
+                            savedUser.isEmpty) {
                           ScaffoldMessenger.of(sheetContext).showSnackBar(
                               const SnackBar(
                                   content: Text(
@@ -335,7 +344,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         }
                         final registry =
                             ref.read(serverRegistryProvider.notifier);
-                        final password = passCtrl.text;
+                        final savedPassword = password;
                         // 保存时规范化地址：trim + 补 http:// 协议（端口由 API 层补默认值）
                         String norm(String? v) {
                           if (v == null || v.trim().isEmpty) return '';
@@ -347,8 +356,8 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         }
                         final matched = registry.findExisting(
                           kind: kind,
-                          username: username,
-                          url: norm(url),
+                          username: savedUser,
+                          url: norm(savedUrl),
                         );
                         // 编辑场景命中自身条目不算重复；其余命中视为查重复用。
                         final existing = (matched != null &&
@@ -360,15 +369,15 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               existing?.id ??
                               'srv_${DateTime.now().microsecondsSinceEpoch}',
                           kind: kind,
-                          name: name,
-                          url: norm(url),
-                          internalUrl: norm(internalCtrl.text).isEmpty
+                          name: savedName,
+                          url: norm(savedUrl),
+                          internalUrl: norm(internal).isEmpty
                               ? null
-                              : norm(internalCtrl.text),
-                          externalUrl: norm(externalCtrl.text).isEmpty
+                              : norm(internal),
+                          externalUrl: norm(external).isEmpty
                               ? null
-                              : norm(externalCtrl.text),
-                          username: username,
+                              : norm(external),
+                          username: savedUser,
                           networkMode: networkMode,
                           isDefault: server?.isDefault ??
                               existing?.isDefault ??
@@ -384,8 +393,8 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         // 编辑且用户名/端点变化：旧 sid 属于旧身份/旧台，先清掉
                         // 残留会话凭据，避免下次切换拿失效 sid 走一次无效恢复校验。
                         final metaChanged = isEdit &&
-                            (server.username != username ||
-                                !sameEndpoint(server.url, norm(url)));
+                            (server.username != savedUser ||
+                                !sameEndpoint(server.url, norm(savedUrl)));
                         // 编辑且用户名/端点变化：旧身份/旧台在线会话槽先清掉，
                         // 避免改名改地址后残留指向旧台的孤儿会话槽。
                         if (metaChanged) {
@@ -394,17 +403,17 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         if (isEdit || existing != null) {
                           await registry.update(
                             profile,
-                            password: password.isEmpty ? null : password,
+                            password: savedPassword.isEmpty ? null : savedPassword,
                             // 身份（用户名/端点）变更且未填新密码时，清除旧身份
                             // 残留的密码，避免下次快速切换用旧密码登新账号；
                             // 填了新密码则由 password 覆盖旧值。
-                            clearPassword: metaChanged && password.isEmpty,
+                            clearPassword: metaChanged && savedPassword.isEmpty,
                             clearSynoSid: metaChanged,
                           );
                         } else {
                           await registry.add(
                             profile,
-                            password: password.isEmpty ? null : password,
+                            password: savedPassword.isEmpty ? null : savedPassword,
                           );
                         }
                         // 群晖条目同步到账号列表，保持双存储一致
@@ -415,13 +424,13 @@ class _ServersViewState extends ConsumerState<ServersView> {
                             await bridgeRemoveRegistryToAccounts(ref, server);
                           }
                           await bridgeRegistryToAccounts(
-                              ref, profile, password.isEmpty ? null : password);
+                              ref, profile, savedPassword.isEmpty ? null : savedPassword);
                         }
                         if (sheetContext.mounted) Navigator.pop(sheetContext);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                               content: Text(
-                                  isEdit ? '已保存「$name」' : '已添加「$name」')));
+                                  isEdit ? '已保存「$savedName」' : '已添加「$savedName」')));
                         }
                       },
                       child: Text(isEdit ? '保存' : '添加'),
@@ -438,14 +447,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
 
   Widget _field(
     ColorScheme scheme,
-    TextEditingController controller,
     String label,
     IconData icon, {
+    String? initialValue,
     bool obscure = false,
+    void Function(String)? onChanged,
   }) {
-    return TextField(
-      controller: controller,
+    return TextFormField(
+      initialValue: initialValue,
       obscureText: obscure,
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, size: 18),

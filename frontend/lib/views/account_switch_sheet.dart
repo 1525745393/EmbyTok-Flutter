@@ -194,6 +194,8 @@ class _AccountSheet extends ConsumerWidget {
           await reg.touch(matched.id);
           await ref.read(activeServerIdProvider.notifier).setActive(matched.id);
         }
+        // 无匹配注册表条目（历史断链的在线槽）时不写激活指针：无可指向的
+        // 合法条目，强行绑定不存在的 id 反而会让服务器管理页按旧台定位。
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       // 按账号隔离：重载该账号的音乐首页/播放历史/统计数据/歌单
@@ -292,6 +294,15 @@ class _AccountSheet extends ConsumerWidget {
     if (ok != true) return;
     serverUrl = serverUrl.trim();
     username = username.trim();
+    // 前置必填校验：地址/用户名/密码任一为空不发起登录，避免空 URL 请求靠
+    // 网络报错兜底（口径同服务器管理页表单校验）。
+    if (serverUrl.isEmpty || username.isEmpty || password.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('服务器地址、用户名与密码均为必填项')));
+      }
+      return;
+    }
     if (!context.mounted) return;
     try {
       await loginSynoWithOtp(
