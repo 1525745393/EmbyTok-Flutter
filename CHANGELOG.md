@@ -1,3 +1,10 @@
+## [2.412.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.7...v2.412.8) (2026-12-18)
+
+
+### Bug Fixes
+
+* 账号删改退路径清理会话槽与内存残留，提升槽后同步凭据 current ([90924b4](https://github.com/1525745393/EmbyTok-Flutter/commit/90924b4a496862ee44a723ea501de1253a5aa716))
+
 ## [2.412.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.6...v2.412.7) (2026-12-18)
 
 
