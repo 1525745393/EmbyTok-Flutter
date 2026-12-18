@@ -1,3 +1,10 @@
+## [2.412.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.11...v2.412.12) (2026-12-18)
+
+
+### Bug Fixes
+
+* 服务器表单去除未释放控制器、添加账号空值前置校验、全退清理复用公共口径 ([2d4841e](https://github.com/1525745393/EmbyTok-Flutter/commit/2d4841e7dc36ff92878eeabc504202f845fa6f45))
+
 ## [2.412.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.10...v2.412.11) (2026-12-18)
 
 
