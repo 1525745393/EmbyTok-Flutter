@@ -22,11 +22,6 @@ void main() {
       expect(kStorageKeySubtitle.isNotEmpty, true);
     });
 
-    test('kStorageKeyPlaybackRate 存在且非空', () {
-      expect(kStorageKeyPlaybackRate, isA<String>());
-      expect(kStorageKeyPlaybackRate.isNotEmpty, true);
-    });
-
     test('kStorageKeyIsMuted 存在且非空', () {
       expect(kStorageKeyIsMuted, isA<String>());
       expect(kStorageKeyIsMuted.isNotEmpty, true);
@@ -47,7 +42,6 @@ void main() {
         kStorageKeyHistory,
         kStorageKeySearchHistory,
         kStorageKeySubtitle,
-        kStorageKeyPlaybackRate,
         kStorageKeyIsMuted,
         kStorageKeyIsAutoPlay,
         kStorageKeyAllowSelfSignedCertificate,
@@ -63,7 +57,6 @@ void main() {
         kStorageKeyHistory,
         kStorageKeySearchHistory,
         kStorageKeySubtitle,
-        kStorageKeyPlaybackRate,
       ];
       for (final key in keys) {
         expect(key.contains(' '), false, reason: '存储 Key $key 不应包含空格');

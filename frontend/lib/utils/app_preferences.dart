@@ -136,8 +136,6 @@ class AppPreferences {
     this.fullscreenGestureBackExcluded = true,
     this.hiddenLibraryIds = const <String>{},
     this.defaultPlaybackRate = 1.0,
-    this.defaultSubtitleLanguage = '',
-    this.subtitleSize = 'medium',
     this.feedExcludePlayed = false,
     this.recommendMinRating = 4.0,
     this.recommendExcludePlayed = true,
@@ -185,8 +183,6 @@ class AppPreferences {
   final bool fullscreenGestureBackExcluded;
   final Set<String> hiddenLibraryIds;
   final double defaultPlaybackRate;
-  final String defaultSubtitleLanguage;
-  final String subtitleSize;
   // 视频流排除已观看（默认 false）
   final bool feedExcludePlayed;
   // PR #78：推荐规则偏好
@@ -246,8 +242,6 @@ class AppPreferences {
     bool? fullscreenGestureBackExcluded,
     Set<String>? hiddenLibraryIds,
     double? defaultPlaybackRate,
-    String? defaultSubtitleLanguage,
-    String? subtitleSize,
     bool? feedExcludePlayed,
     double? recommendMinRating,
     bool? recommendExcludePlayed,
@@ -279,9 +273,6 @@ class AppPreferences {
           fullscreenGestureBackExcluded ?? this.fullscreenGestureBackExcluded,
       hiddenLibraryIds: hiddenLibraryIds ?? this.hiddenLibraryIds,
       defaultPlaybackRate: defaultPlaybackRate ?? this.defaultPlaybackRate,
-      defaultSubtitleLanguage:
-          defaultSubtitleLanguage ?? this.defaultSubtitleLanguage,
-      subtitleSize: subtitleSize ?? this.subtitleSize,
       feedExcludePlayed: feedExcludePlayed ?? this.feedExcludePlayed,
       recommendMinRating: recommendMinRating ?? this.recommendMinRating,
       recommendExcludePlayed:
@@ -365,9 +356,6 @@ class AppPreferencesService {
 
     final defaultPlaybackRate =
         prefs.getDouble(kStorageKeyDefaultPlaybackRate) ?? 1.0;
-    final defaultSubtitleLanguage =
-        prefs.getString(kStorageKeyDefaultSubtitleLanguage) ?? '';
-    final subtitleSize = prefs.getString(kStorageKeySubtitleSize) ?? 'medium';
 
     // 视频流排除已观看（默认 false）
     final feedExcludePlayed =
@@ -458,8 +446,6 @@ class AppPreferencesService {
       fullscreenGestureBackExcluded: fullscreenGestureBackExcluded,
       hiddenLibraryIds: hiddenLibraryIds,
       defaultPlaybackRate: defaultPlaybackRate,
-      defaultSubtitleLanguage: defaultSubtitleLanguage,
-      subtitleSize: subtitleSize,
       feedExcludePlayed: feedExcludePlayed,
       recommendMinRating: recommendMinRating,
       recommendExcludePlayed: recommendExcludePlayed,
@@ -502,9 +488,6 @@ class AppPreferencesService {
           json.encode(preferences.hiddenLibraryIds.toList(growable: false))),
       prefs.setDouble(
           kStorageKeyDefaultPlaybackRate, preferences.defaultPlaybackRate),
-      prefs.setString(kStorageKeyDefaultSubtitleLanguage,
-          preferences.defaultSubtitleLanguage),
-      prefs.setString(kStorageKeySubtitleSize, preferences.subtitleSize),
       // 视频流排除已观看
       prefs.setBool(
           kStorageKeyFeedExcludePlayed, preferences.feedExcludePlayed),
@@ -624,6 +607,17 @@ class AppPreferencesService {
       'danmaku_enabled', // 播放-弹幕开关（DanmakuEnabledNotifier._key，batch41-F3 起持久化）
       'playback_info_osd_enabled', // 播放-信息浮层开关（PlaybackInfoOsdNotifier._key，batch41-F3 起持久化）
       'nas_sync_enabled', // 音乐库-NAS 元数据同步开关（ArtistMetadataService，batch41-F4 起持久化）
+      // —— 播放器引擎设置（PlayerEngineSettingsNotifier._key*，私有常量字面量对齐）——
+      'player_default_engine', // 播放器-默认引擎
+      'player_third_party_fallback', // 播放器-第三方兜底开关
+      'player_mpv_hwdec', // 播放器-MPV 解码方式
+      'player_mpv_cache_size', // 播放器-MPV 网络缓存大小
+      'player_mpv_force_ass_style', // 播放器-MPV 强制统一字幕样式
+      // —— 外观 / 音频 / 调试 ——
+      'notchAvoidance', // 外观-避开刘海屏（NotchAvoidanceNotifier）
+      'syno_eq_enabled', // 音乐-均衡器开关（EqualizerService._kEnabled）
+      'syno_eq_levels_mb', // 音乐-均衡器频段增益（EqualizerService._kLevels）
+      'test_mode_proxy', // 调试-测试代理地址（ProxySettingsPage._kProxyKey）
     ];
     await Future.wait(
       keysToRemove.map((key) => prefs.remove(key)),
@@ -677,17 +671,5 @@ class AppPreferencesService {
   Future<void> setDefaultPlaybackRate(double rate) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(kStorageKeyDefaultPlaybackRate, rate);
-  }
-
-  // 单独更新默认字幕语言
-  Future<void> setDefaultSubtitleLanguage(String language) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kStorageKeyDefaultSubtitleLanguage, language);
-  }
-
-  // 单独更新字幕大小
-  Future<void> setSubtitleSize(String size) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kStorageKeySubtitleSize, size);
   }
 }

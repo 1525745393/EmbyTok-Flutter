@@ -33,52 +33,10 @@ final defaultPlaybackRateProvider =
         (ref) => DefaultPlaybackRateNotifier());
 
 // ---------------- 默认字幕语言 ----------------
-
-/// 默认字幕语言：如 'zh-CN'、'en'；空字符串表示关闭
-class DefaultSubtitleLanguageNotifier extends StateNotifier<String> {
-  DefaultSubtitleLanguageNotifier() : super('') {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await const AppPreferencesService().load();
-    state = prefs.defaultSubtitleLanguage;
-  }
-
-  Future<void> set(String lang) async {
-    state = lang;
-    await const AppPreferencesService().setDefaultSubtitleLanguage(lang);
-  }
-}
-
-/// 顶层默认字幕语言 Provider
-final defaultSubtitleLanguageProvider =
-    StateNotifierProvider<DefaultSubtitleLanguageNotifier, String>(
-        (ref) => DefaultSubtitleLanguageNotifier());
+// 字幕语言/字号已并入 subtitleSettingsProvider 单轨（subtitle_settings_provider.dart），
+// 此处不再保留独立 Notifier，避免双写不一致。
 
 // ---------------- 字幕大小 ----------------
-
-/// 字幕大小：如 'small'、'medium'、'large'
-class SubtitleSizeNotifier extends StateNotifier<String> {
-  SubtitleSizeNotifier() : super('medium') {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await const AppPreferencesService().load();
-    state = prefs.subtitleSize;
-  }
-
-  Future<void> set(String size) async {
-    state = size;
-    await const AppPreferencesService().setSubtitleSize(size);
-  }
-}
-
-/// 顶层字幕大小 Provider
-final subtitleSizeProvider =
-    StateNotifierProvider<SubtitleSizeNotifier, String>(
-        (ref) => SubtitleSizeNotifier());
 
 // ---------------- 缓存大小 ----------------
 

@@ -1546,16 +1546,16 @@ class VideoPlayerWidgetState extends ConsumerState<VideoPlayerWidget>
 
     // 用户有偏好语言时，优先匹配
     if (settings.language.isNotEmpty) {
-      final preferred = _normalizeLang(settings.language);
+      final preferred = normalizeSubtitleLang(settings.language);
       // 精确匹配 + 规范化匹配（chi/zho/zh 视为中文）
       matchedTrack = tracks.firstWhere(
         (t) =>
             t.language.toLowerCase() == settings.language.toLowerCase() ||
-            _normalizeLang(t.language) == preferred,
+            normalizeSubtitleLang(t.language) == preferred,
         orElse: () => tracks.first,
       );
       // firstWhere 的 orElse 会返回 first，但需要验证是否真的匹配到了
-      if (_normalizeLang(matchedTrack.language) != preferred) {
+      if (normalizeSubtitleLang(matchedTrack.language) != preferred) {
         matchedTrack = null;
       }
     }
@@ -1573,34 +1573,6 @@ class VideoPlayerWidgetState extends ConsumerState<VideoPlayerWidget>
 
   /// 规范化语言代码，使不同写法能匹配到同一语言
   /// 例如 chi/zho/zh → zh, eng/english → en
-  static String _normalizeLang(String code) {
-    final c = code.toLowerCase().trim();
-    const aliases = {
-      'chi': 'zh',
-      'zho': 'zh',
-      'cn': 'zh',
-      'chs': 'zh',
-      'cht': 'zh',
-      'eng': 'en',
-      'english': 'en',
-      'jpn': 'ja',
-      'jp': 'ja',
-      'kor': 'ko',
-      'kr': 'ko',
-      'fre': 'fr',
-      'fra': 'fr',
-      'french': 'fr',
-      'ger': 'de',
-      'deu': 'de',
-      'german': 'de',
-      'spa': 'es',
-      'esp': 'es',
-      'por': 'pt',
-      'rus': 'ru',
-    };
-    return aliases[c] ?? c;
-  }
-
   void _applyInitialVolume(VideoPlayerController c) {
     final isMuted = ref.read(isMutedProvider);
     try {

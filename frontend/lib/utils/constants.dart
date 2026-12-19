@@ -5,7 +5,6 @@ const String kAppName = 'EmbyTok';
 const String kStorageKeyHistory = 'embytok_history';
 const String kStorageKeySearchHistory = 'embytok_search_history';
 const String kStorageKeySubtitle = 'embytok_subtitle';
-const String kStorageKeyPlaybackRate = 'embytok_playback_rate';
 
 // 设备模式
 const String kDeviceModeTv = 'tv';

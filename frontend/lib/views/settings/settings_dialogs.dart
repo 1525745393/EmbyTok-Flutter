@@ -160,14 +160,14 @@ extension _SettingsDialogs on SettingsView {
         section: '字幕',
         keywords: '字幕 语言 subtitle 中英日韩',
         onTap: (ctx) => _showSubtitleDialog(
-            ctx, ref, ref.read(defaultSubtitleLanguageProvider)),
+            ctx, ref, ref.read(subtitleSettingsProvider).language),
       ),
       _SettingEntry(
         title: '字幕大小',
         section: '字幕',
         keywords: '字幕 大小 size small medium large',
         onTap: (ctx) =>
-            _showSubtitleSizeDialog(ctx, ref, ref.read(subtitleSizeProvider)),
+            _showSubtitleSizeDialog(ctx, ref, ref.read(subtitleSettingsProvider).size),
       ),
       // 外观
       _SettingEntry(
@@ -295,6 +295,7 @@ extension _SettingsDialogs on SettingsView {
           ('1.25x', 1.25),
           ('1.5x', 1.5),
           ('2.0x', 2.0),
+          ('3.0x', 3.0),
         ],
         currentValue: current,
         onSelect: (v) {
@@ -393,7 +394,7 @@ extension _SettingsDialogs on SettingsView {
         ],
         currentValue: current,
         onSelect: (v) {
-          ref.read(defaultSubtitleLanguageProvider.notifier).set(v);
+          ref.read(subtitleSettingsProvider.notifier).setLanguage(v);
         },
       ),
     );
@@ -415,7 +416,7 @@ extension _SettingsDialogs on SettingsView {
         ],
         currentValue: current,
         onSelect: (v) {
-          ref.read(subtitleSizeProvider.notifier).set(v);
+          ref.read(subtitleSettingsProvider.notifier).setSize(v);
         },
       ),
     );

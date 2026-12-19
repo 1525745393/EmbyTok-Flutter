@@ -224,3 +224,33 @@ class SubtitleSettingsNotifier extends StateNotifier<SubtitleSettings> {
 final subtitleSettingsProvider =
     StateNotifierProvider<SubtitleSettingsNotifier, SubtitleSettings>(
         (ref) => SubtitleSettingsNotifier());
+
+/// 字幕语言代码归一化：把 ISO 639-2 / 常见别名映射到统一短码，
+/// 便于「用户偏好语言」与「轨道语言」跨写法匹配（chi/zho/cn/chs/cht → zh）。
+String normalizeSubtitleLang(String code) {
+  final c = code.toLowerCase().trim();
+  const aliases = {
+    'chi': 'zh',
+    'zho': 'zh',
+    'cn': 'zh',
+    'chs': 'zh',
+    'cht': 'zh',
+    'eng': 'en',
+    'english': 'en',
+    'jpn': 'ja',
+    'jp': 'ja',
+    'kor': 'ko',
+    'kr': 'ko',
+    'fre': 'fr',
+    'fra': 'fr',
+    'french': 'fr',
+    'ger': 'de',
+    'deu': 'de',
+    'german': 'de',
+    'spa': 'es',
+    'esp': 'es',
+    'por': 'pt',
+    'rus': 'ru',
+  };
+  return aliases[c] ?? c;
+}

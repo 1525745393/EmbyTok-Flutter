@@ -78,6 +78,10 @@ class PlayerEngineSettingsNotifier
   static const _keyMpvCacheSize = 'player_mpv_cache_size';
   static const _keyMpvForceAss = 'player_mpv_force_ass_style';
 
+  /// MPV 网络缓存可选范围（MB），与设置页选项一致
+  static const int _minCacheMb = 8;
+  static const int _maxCacheMb = 64;
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final engineStr = prefs.getString(_keyDefaultEngine) ?? 'exo';
@@ -90,11 +94,13 @@ class PlayerEngineSettingsNotifier
       (e) => e.name == hwDecStr,
       orElse: () => MpvHwDec.auto,
     );
+    final rawCacheMb = prefs.getInt(_keyMpvCacheSize) ?? 16;
+    final cacheMb = rawCacheMb.clamp(_minCacheMb, _maxCacheMb);
     state = PlayerEngineSettings(
       defaultEngine: engine,
       thirdPartyFallback: prefs.getBool(_keyThirdPartyFallback) ?? true,
       mpvHwDec: hwDec,
-      mpvCacheSizeMb: prefs.getInt(_keyMpvCacheSize) ?? 16,
+      mpvCacheSizeMb: cacheMb,
       mpvForceAssStyle: prefs.getBool(_keyMpvForceAss) ?? false,
     );
   }
@@ -118,9 +124,10 @@ class PlayerEngineSettingsNotifier
   }
 
   Future<void> setMpvCacheSizeMb(int mb) async {
-    state = state.copyWith(mpvCacheSizeMb: mb);
+    final clamped = mb.clamp(_minCacheMb, _maxCacheMb);
+    state = state.copyWith(mpvCacheSizeMb: clamped);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyMpvCacheSize, mb);
+    await prefs.setInt(_keyMpvCacheSize, clamped);
   }
 
   Future<void> setMpvForceAssStyle(bool enabled) async {

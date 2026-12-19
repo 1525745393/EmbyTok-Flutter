@@ -1402,12 +1402,14 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
     SubtitleTrack? matchedTrack;
 
     if (settings.language.isNotEmpty) {
+      final preferred = normalizeSubtitleLang(settings.language);
       matchedTrack = tracks.firstWhere(
-        (t) => t.language.toLowerCase() == settings.language.toLowerCase(),
+        (t) =>
+            t.language.toLowerCase() == settings.language.toLowerCase() ||
+            normalizeSubtitleLang(t.language) == preferred,
         orElse: () => tracks.first,
       );
-      if (matchedTrack.language.toLowerCase() !=
-          settings.language.toLowerCase()) {
+      if (normalizeSubtitleLang(matchedTrack.language) != preferred) {
         matchedTrack = null;
       }
     }

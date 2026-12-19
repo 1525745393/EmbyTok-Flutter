@@ -50,7 +50,7 @@ extension _SettingsBuilders on SettingsView {
         ref.read(fullscreenGestureBackExcludedProvider.notifier).set(value);
       },
       helpText:
-          '全屏播放时，允许通过手势（如右滑/下滑）返回上一页。\n\n· 开启 → 手势返回更顺手\n· 关闭 → 只能用系统返回键退出全屏\n\n避免误触退出全屏时建议关闭。',
+          '开启后，全屏播放时排除系统边缘返回手势，拖动进度不会被系统返回打断。\n\n· 开启 → 拖动进度/手势拖动更稳，不会误退出全屏\n· 关闭 → 保留系统边缘返回手势，可从边缘滑出全屏\n\n拖进度时容易误退全屏时建议开启。',
     );
   }
 
@@ -62,7 +62,7 @@ extension _SettingsBuilders on SettingsView {
       title: _kTitlePlaybackRate,
       subtitle: '${rate.toStringAsFixed(1)}x',
       onTap: () => _showPlaybackRateDialog(context, ref, rate),
-      helpText: '设置视频默认播放倍速。\n\n支持 0.5x–2.0x。播放器播放时会使用该倍速，播放中也可临时调整。',
+      helpText: '设置视频默认播放倍速。\n\n支持 0.5x–3.0x。播放器播放时会使用该倍速，播放中也可临时调整。',
     );
   }
 
@@ -74,12 +74,12 @@ extension _SettingsBuilders on SettingsView {
       subtitle: _kSubtitleGestureControl,
       onTap: () => _showGestureControlDialog(context),
       helpText:
-          '设置视频播放页的手势控制方式。\n\n支持：单击暂停/播放、双击快进快退、左右滑动调节进度、上下滑动调节亮度/音量等。\n\n可在此开关或调整各项手势灵敏度。',
+          '查看视频播放页支持的手势操作：单击切换控制栏、双击左右快进快退/双击中间点赞、长按 2 倍速、上下滑动调亮度/音量、左右滑动拖动进度。',
     );
   }
 
   Widget _buildSubtitleLanguageTile(BuildContext context, WidgetRef ref) {
-    final lang = ref.watch(defaultSubtitleLanguageProvider);
+    final lang = ref.watch(subtitleSettingsProvider).language;
     return settingsTapTile(
       icon: Icons.closed_caption_outlined,
       iconColor: Colors.teal,
@@ -92,7 +92,7 @@ extension _SettingsBuilders on SettingsView {
   }
 
   Widget _buildSubtitleSizeTile(BuildContext context, WidgetRef ref) {
-    final size = ref.watch(subtitleSizeProvider);
+    final size = ref.watch(subtitleSettingsProvider).size;
     return settingsTapTile(
       icon: Icons.format_size_outlined,
       iconColor: Colors.teal,

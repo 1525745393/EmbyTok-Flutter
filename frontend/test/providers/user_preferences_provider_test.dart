@@ -2,8 +2,8 @@
 ///
 /// 重点验证：
 /// - DefaultPlaybackRateNotifier: 倍速设置
-/// - DefaultSubtitleLanguageNotifier: 默认字幕语言
 /// - CacheSizeNotifier: 缓存大小
+/// 字幕语言/字号已并入 subtitleSettingsProvider，见 subtitle_settings 测试。
 library;
 
 import 'dart:io';
@@ -71,38 +71,6 @@ void main() {
       notifier.set(5.0); // 大于 3.0，被拒绝
       final state = container.read(defaultPlaybackRateProvider);
       expect(state, 1.0); // 保持原值
-    });
-  });
-
-  group('DefaultSubtitleLanguageNotifier', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer();
-    });
-
-    tearDown(() {
-      container.dispose();
-    });
-
-    test('初始状态为空字符串', () {
-      final state = container.read(defaultSubtitleLanguageProvider);
-      expect(state, '');
-    });
-
-    test('set 设置默认语言', () {
-      final notifier = container.read(defaultSubtitleLanguageProvider.notifier);
-      notifier.set('chi');
-      final state = container.read(defaultSubtitleLanguageProvider);
-      expect(state, 'chi');
-    });
-
-    test('set 设置为空表示关闭字幕', () {
-      final notifier = container.read(defaultSubtitleLanguageProvider.notifier);
-      notifier.set('eng');
-      notifier.set('');
-      final state = container.read(defaultSubtitleLanguageProvider);
-      expect(state, '');
     });
   });
 
