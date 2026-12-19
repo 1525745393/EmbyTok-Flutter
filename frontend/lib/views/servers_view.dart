@@ -345,19 +345,12 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         final registry =
                             ref.read(serverRegistryProvider.notifier);
                         final savedPassword = password;
-                        // 保存时规范化地址：trim + 补 http:// 协议（端口由 API 层补默认值）
-                        String norm(String? v) {
-                          if (v == null || v.trim().isEmpty) return '';
-                          final t = v.trim();
-                          return (t.startsWith('http://') ||
-                                  t.startsWith('https://'))
-                              ? t
-                              : 'http://$t';
-                        }
+                        // 地址规范化统一走 ServerProfile.ensureScheme（trim + 补
+                        // http:// 协议，端口由 API 层补默认值），与登录页/桥接同一口径。
                         final matched = registry.findExisting(
                           kind: kind,
                           username: savedUser,
-                          url: norm(savedUrl),
+                          url: ServerProfile.ensureScheme(savedUrl),
                         );
                         // 编辑场景命中自身条目不算重复；其余命中视为查重复用。
                         final existing = (matched != null &&
@@ -370,13 +363,13 @@ class _ServersViewState extends ConsumerState<ServersView> {
                               'srv_${DateTime.now().microsecondsSinceEpoch}',
                           kind: kind,
                           name: savedName,
-                          url: norm(savedUrl),
-                          internalUrl: norm(internal).isEmpty
+                          url: ServerProfile.ensureScheme(savedUrl),
+                          internalUrl: ServerProfile.ensureScheme(internal).isEmpty
                               ? null
-                              : norm(internal),
-                          externalUrl: norm(external).isEmpty
+                              : ServerProfile.ensureScheme(internal),
+                          externalUrl: ServerProfile.ensureScheme(external).isEmpty
                               ? null
-                              : norm(external),
+                              : ServerProfile.ensureScheme(external),
                           username: savedUser,
                           networkMode: networkMode,
                           isDefault: server?.isDefault ??
@@ -394,7 +387,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         // 残留会话凭据，避免下次切换拿失效 sid 走一次无效恢复校验。
                         final metaChanged = isEdit &&
                             (server.username != savedUser ||
-                                !sameEndpoint(server.url, norm(savedUrl)));
+                                !sameEndpoint(server.url, ServerProfile.ensureScheme(savedUrl)));
                         // 编辑且用户名/端点变化：旧身份/旧台在线会话槽先清掉，
                         // 避免改名改地址后残留指向旧台的孤儿会话槽。
                         if (metaChanged) {

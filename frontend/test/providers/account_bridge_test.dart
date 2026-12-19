@@ -178,4 +178,51 @@ void main() {
     expect(sameEndpoint('http://nas.test:5000', 'http://nas.test:5001'), isFalse);
     expect(sameEndpoint('http://nas.test:5000', 'http://other.test:5000'), isFalse);
   });
+
+  test('ensureScheme：裸地址补 http://；已带协议保留；空白返回空串', () {
+    expect(ServerProfile.ensureScheme('192.168.1.10:5000'), 'http://192.168.1.10:5000');
+    expect(ServerProfile.ensureScheme('nas.test:5000/'), 'http://nas.test:5000/');
+    expect(ServerProfile.ensureScheme('http://nas.test:5000'), 'http://nas.test:5000');
+    expect(ServerProfile.ensureScheme('https://nas.test:5000/'), 'https://nas.test:5000/');
+    expect(ServerProfile.ensureScheme('  '), '');
+    expect(ServerProfile.ensureScheme(null), '');
+  });
+
+  testWidgets('账号 → 注册表桥接：裸地址落库时补全协议', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+    await tester.pumpWidget(buildHost(storage));
+    await tester.pumpAndSettle();
+    await _warmUp(tester);
+
+    await bridgeAccountToRegistry(
+      capturedRef,
+      serverUrl: '192.168.1.10:5000',
+      username: 'nas-user',
+      password: 'pwd',
+    );
+
+    final servers = capturedRef.read(serverRegistryProvider);
+    expect(servers, hasLength(1));
+    expect(servers.first.url, 'http://192.168.1.10:5000');
+  });
+
+  testWidgets('注册表 → 账号桥接：裸地址条目同步到账号列表时补全协议', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+    await tester.pumpWidget(buildHost(storage));
+    await tester.pumpAndSettle();
+    await _warmUp(tester);
+
+    final profile = _synoProfile(
+      id: 'srv_1',
+      url: '192.168.1.10:5000',
+      username: 'nas-user',
+    );
+    await bridgeRegistryToAccounts(capturedRef, profile, 'pwd');
+
+    final accounts = capturedRef.read(synoAccountsProvider).accounts;
+    expect(accounts, hasLength(1));
+    expect(accounts.first.serverUrl, 'http://192.168.1.10:5000');
+  });
 }

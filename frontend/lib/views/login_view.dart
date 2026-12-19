@@ -1127,7 +1127,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
     if (_isSubmitting) return;
     if (_formKey.currentState?.validate() != true) return;
 
-    final server = _embyController.text.trim().replaceAll(RegExp(r'/+$'), '');
+    // 规范化地址：trim + 去尾斜杠 + 补 http:// 协议（与服务器管理页同一口径），
+    // 后续登录、落注册表、历史、桥接均复用该规范化值，避免裸 IP 条目落库缺协议。
+    final server = ServerProfile.ensureScheme(
+      _embyController.text.trim().replaceAll(RegExp(r'/+$'), ''),
+    );
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
     final otp = _otpController.text.trim();

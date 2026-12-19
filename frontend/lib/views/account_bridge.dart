@@ -33,7 +33,7 @@ Future<void> bridgeRegistryToAccounts(
   if (profile.kind != ServerKind.synology) return;
   try {
     await ref.read(synoAccountsProvider.notifier).addAccount(
-          serverUrl: profile.url,
+          serverUrl: ServerProfile.ensureScheme(profile.url),
           username: profile.username,
           password: password ?? '',
         );
@@ -67,7 +67,7 @@ Future<ServerProfile?> bridgeAccountToRegistry(
     id: existing?.id ?? 'srv_${DateTime.now().microsecondsSinceEpoch}',
     kind: ServerKind.synology,
     name: existing?.name ?? _hostName(serverUrl),
-    url: serverUrl,
+    url: ServerProfile.ensureScheme(serverUrl),
     internalUrl: existing?.internalUrl,
     externalUrl: existing?.externalUrl,
     username: username,

@@ -152,12 +152,17 @@ class ServerProfile {
     return list.toSet().toList();
   }
 
-  /// 无协议前缀时补 http://（端口由各 API 层按类型补默认值）
-  static String _ensureScheme(String url) {
+  /// 无协议前缀时补 http://；空/空白返回空串（端口由各 API 层按类型补默认值）。
+  /// 暴露为静态公共口径，登录页 / 桥接 / 服务器管理页三处落库统一调用，避免
+  /// 同一规范化逻辑各处各写一套导致存储口径不一致。
+  static String ensureScheme(String? url) {
+    if (url == null || url.trim().isEmpty) return '';
     final u = url.trim();
     if (u.startsWith('http://') || u.startsWith('https://')) return u;
     return 'http://$u';
   }
+
+  static String _ensureScheme(String url) => ensureScheme(url);
 
   ServerProfile copyWith({
     String? name,
