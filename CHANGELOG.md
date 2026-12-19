@@ -1,3 +1,10 @@
+## [2.412.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.13...v2.412.14) (2026-12-19)
+
+
+### Bug Fixes
+
+* 登录页本地模式隐藏记住密码、地址补协议口径统一、切类型清凭据残留、合并冗余间距 ([1f416ee](https://github.com/1525745393/EmbyTok-Flutter/commit/1f416ee0f5728ee99cd73996733ccc190ece4e72))
+
 ## [2.412.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.12...v2.412.13) (2026-12-19)
 
 
