@@ -1,3 +1,10 @@
+## [2.412.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.12...v2.412.13) (2026-12-19)
+
+
+### Bug Fixes
+
+* 统一注册表/桥接/登录页服务器地址规范化补协议口径 ([167e97d](https://github.com/1525745393/EmbyTok-Flutter/commit/167e97d6597ef35e340234ef6b6f17e89fb8e327))
+
 ## [2.412.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.11...v2.412.12) (2026-12-18)
 
 
