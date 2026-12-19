@@ -839,18 +839,23 @@ class LocalFeedSourceIdNotifier extends StateNotifier<String?> {
   }
   static const _key = 'local_feed_source_id';
 
+  // 用户是否已主动选择过：启动期 _load() 异步读回未完成前，
+  // 若用户已主动 set，迟到的读回不得再用旧值覆盖当前选择（启动竞态）。
+  bool _settled = false;
+
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final v = prefs.getString(_key);
-      // 区分 null（未设置/走 Emby）与 ''（全部本地）
-      state = v;
+      // 区分 null（未设置/走 Emby）与 ''（全部本地）；已主动选择则保留当前值
+      if (!_settled) state = v;
     } catch (e) {
       AppLogger.warn('本地流选中源读取失败', data: {'error': e.toString()});
     }
   }
 
   Future<void> set(String? value) async {
+    _settled = true;
     state = value;
     try {
       final prefs = await SharedPreferences.getInstance();

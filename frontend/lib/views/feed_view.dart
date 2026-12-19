@@ -194,6 +194,14 @@ class _FeedViewState extends ConsumerState<FeedView>
       }
     });
 
+    // 进入本地流 / 切换本地源：重置本地流播放位置到首页，避免旧页码残留导致
+    // 首项不激活、条目变少后控制器位置越界黑屏。
+    ref.listenManual<String?>(localFeedSourceIdProvider, (prev, next) {
+      if (next != null && mounted) {
+        _jumpToPageWhenReady(0);
+      }
+    });
+
     // 从 build 树移出的副作用：initialItemId 跳转 + 位置恢复 + 首 item 播放初始化
     // F1 修复：三者协调执行，先等位置恢复完成，再决定是否初始化首个视频播放，
     // 避免「先播 index 0 再跳到上次位置」的竞态与完播率统计污染。
@@ -378,9 +386,13 @@ class _FeedViewState extends ConsumerState<FeedView>
     final helpVisible = ref.watch(feedHelpVisibleProvider);
     final scheme = Theme.of(context).colorScheme;
 
-    final isNotAuthenticated = !authState.isAuthenticated ||
-        authState.embyServerUrl == null ||
-        authState.token == null;
+    // 本地流（已选本地文件源）不依赖 Emby 会话：未登 Emby 也应允许进入本地流，
+    // 仅服务器流才需要 Emby/群晖会话槽。
+    final needsEmbySession = !isLocalFeed;
+    final isNotAuthenticated = needsEmbySession &&
+        (!authState.isAuthenticated ||
+            authState.embyServerUrl == null ||
+            authState.token == null);
 
     return Scaffold(
       backgroundColor: scheme.surface,

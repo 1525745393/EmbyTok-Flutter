@@ -39,7 +39,6 @@ class LocalVideoView extends ConsumerStatefulWidget {
 class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
   final _searchCtrl = TextEditingController();
   String? _browsingFolder; // 正在浏览的文件夹名（null = 全部）
-  String? _selectedSourceId; // 选中的文件源 ID（null = 全部）
   /// 多选批量操作进行中：批量重刮/批量重命名期间禁用底部栏按钮，
   /// 防止循环 await 期间重复点击并发执行（批次A-F3/F5）
   bool _batchBusy = false;
@@ -802,17 +801,6 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
       selected: selected,
       onSelected: (_) =>
           ref.read(localVideoProvider.notifier).setTypeFilter(value),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    );
-  }
-
-  /// 文件源（媒体库）筛选 chip
-  Widget _buildSourceChip(String? sourceId, String label) {
-    return FilterChip(
-      label: Text(label, style: const TextStyle(fontSize: 12)),
-      selected: _selectedSourceId == sourceId,
-      onSelected: (_) => setState(() => _selectedSourceId = sourceId),
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );

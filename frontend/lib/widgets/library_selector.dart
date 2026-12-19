@@ -136,6 +136,16 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
     });
   }
 
+  /// 切到本地流前清掉服务器库/收藏夹选择，与确认按钮选服务器库时清本地源对称，
+  /// 避免退出本地流后残留旧的媒体库选中或收藏夹标签。
+  void _clearServerLibrarySelection() {
+    final current = ref.read(feedTypeProvider);
+    if (current == FeedType.favorites) {
+      ref.read(feedTypeProvider.notifier).setType(FeedType.latest);
+    }
+    ref.read(selectedLibraryIdsProvider.notifier).setLibraries([]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -412,8 +422,13 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
               final selectedLocal = ref.watch(localFeedSourceIdProvider);
               final nav = Navigator.of(context);
               // 一次性按 sourceId 分组计数，避免每个源 O(n) 遍历
+              // 计数口径与主 feed 本地流一致：只统计已刮削条目
+              // （未刮削/短视频不进主 feed，避免弹层数量与流内内容对不上）
+              final scrapedItems = localVideos.items
+                  .where((it) => localVideos.scrapedMap.containsKey(it.pathHash))
+                  .toList();
               final countBySource = <String, int>{};
-              for (final it in localVideos.items) {
+              for (final it in scrapedItems) {
                 countBySource[it.sourceId] = (countBySource[it.sourceId] ?? 0) + 1;
               }
               final cards = <Widget>[
@@ -421,10 +436,11 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   scheme: scheme,
                   icon: Icons.smartphone,
                   name: '全部本地视频',
-                  count: localVideos.items.length,
+                  count: scrapedItems.length,
                   isSelected: selectedLocal == '',
                   onTap: () {
                     // 选中后写入 provider，主 feed 切到本地流；不跳页
+                    _clearServerLibrarySelection();
                     ref.read(localFeedSourceIdProvider.notifier).set('');
                     nav.pop();
                   },
@@ -447,6 +463,7 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   onTap: disabled
                       ? null
                       : () {
+                          _clearServerLibrarySelection();
                           ref.read(localFeedSourceIdProvider.notifier).set(src.id);
                           nav.pop();
                         },
