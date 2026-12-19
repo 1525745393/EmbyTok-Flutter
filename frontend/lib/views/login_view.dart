@@ -453,16 +453,19 @@ class _LoginViewState extends ConsumerState<LoginView> {
                   ],
 
                   // 记住密码：整行可点（CheckboxListTile），文字放大时标题自动换行，
-                  // 不再出现「Checkbox + Text + Spacer + 警告」同排不可压缩导致的横向溢出
-                  CheckboxListTile(
-                    value: _rememberMe,
-                    onChanged: (v) => setState(() => _rememberMe = v ?? false),
-                    activeColor: scheme.primary,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    contentPadding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    title: const Text('记住密码'),
-                  ),
+                  // 不再出现「Checkbox + Text + Spacer + 警告」同排不可压缩导致的横向溢出。
+                  // 本地媒体库模式无账号密码可记，整行不渲染，避免勾选无效控件。
+                  if (_serverType != ServerType.local) ...[
+                    CheckboxListTile(
+                      value: _rememberMe,
+                      onChanged: (v) => setState(() => _rememberMe = v ?? false),
+                      activeColor: scheme.primary,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      title: const Text('记住密码'),
+                    ),
+                  ],
 
                   // HTTP 安全提示：独立一行，窄屏/大字体时随可用宽度换行而不撑破页面
                   if (_isHttpWarning())
@@ -515,9 +518,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
                     ),
                   ],
 
-                  const SizedBox(height: kSpacingXl),
-                  // 主操作按钮不在内容流内，固定在底部操作栏（见 _buildActionBar）
-                  const SizedBox(height: kSpacingMd),
+                  // 主操作按钮不在内容流内，固定在底部操作栏（见 _buildActionBar）；
+                  // 内容流到下方「服务器与账户」分组只留一段间距，不叠两层占位。
+                  const SizedBox(height: kSpacingLg),
                   // === 服务器与账户区块（batch126：原设置页「服务器与账户」分区整体迁移） ===
                   // 服务模式 / 服务器管理 / 当前数据源 / 账户快速切换 / 自签名证书
                   // 在登录环节统一管理，设置页不再重复入口。
@@ -1040,7 +1043,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
   /// 测试服务器连接：按服务器类型走不同探测端点；
   /// 请求序号机制：快速切换服务器类型或反复失焦时，后发先至的过期结果被丢弃
   Future<void> _testConnection() async {
-    final url = _embyController.text.trim();
+    final url = ServerProfile.ensureScheme(_embyController.text.trim());
     if (url.isEmpty) return;
 
     final seq = ++_testConnSeq;
@@ -1295,6 +1298,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
       // 切换服务器类型时重置两步验证状态
       _otpRequired = false;
       _otpController.clear();
+      // 清空旧类型残留的用户名/密码，避免切到另一类服务器后把上一类账号
+      // 回填到隐藏字段；凭据本就按服务器分桶持久化，表单不回填。
+      _usernameController.clear();
+      _passwordController.clear();
     });
   }
 
@@ -1658,10 +1665,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
         if (value == null || value.trim().isEmpty) {
           return '请输入服务器地址';
         }
-        if (!value.trim().startsWith('http://') &&
-            !value.trim().startsWith('https://')) {
-          return '地址需以 http:// 或 https:// 开头';
-        }
+        // 裸 IP/主机名不在这里拦截：提交时统一走 ServerProfile.ensureScheme 补
+        // http:// 协议（与注册表/桥接/服务器管理页同一口径），避免手填协议与
+        // 自动补协议两套校验口径互相冲突。
         return null;
       },
       onFieldSubmitted: (_) => _usernameFocusNode.requestFocus(),
@@ -1695,7 +1701,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () {
-                  _embyController.text = entry.url;
+                  _embyController.text = ServerProfile.ensureScheme(entry.url);
                   // P3 修复（登录界面审查 F2）：点历史条目视为显式选择该服务器类型，
                   // 同时置 _typeSelectorExpanded=true——否则 build 中折叠态的
                   // 「表单类型跟随激活服务器」会把刚设的类型回滚，导致连接测试

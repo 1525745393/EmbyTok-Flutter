@@ -676,6 +676,53 @@ void main() {
     expect(find.text('首页'), findsNothing, reason: '写失败不应跳转首页');
     expect(find.text('服务器配置保存失败，请重试或在服务器管理中手动添加'), findsOneWidget);
   });
+
+  testWidgets('本地媒体库模式隐藏记住密码勾选，切回视频模式恢复', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(buildLogin());
+    await tester.pumpAndSettle();
+
+    // 默认 Emby：记住密码勾选可见
+    expect(find.byType(Checkbox), findsOneWidget);
+
+    // 切到本地媒体库：无账号密码可记，勾选行不渲染
+    await tester.ensureVisible(find.text('本地媒体库'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('本地媒体库'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsNothing,
+        reason: '本地媒体库模式不应渲染无效的记住密码勾选');
+
+    // 切回 Emby：勾选行恢复
+    await tester.ensureVisible(find.text('Emby 视频'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Emby 视频'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsOneWidget);
+  });
+
+  testWidgets('切换服务器类型时清空残留的用户名与密码', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(buildLogin());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'tester');
+    await tester.enterText(find.byType(TextFormField).at(2), 'pass');
+    await tester.pump();
+
+    // 切到群晖：旧类型残留的用户名/密码应被清空，不回填到新类型表单
+    await tester.ensureVisible(find.text('群晖音乐'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('群晖音乐'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    final userField =
+        tester.widget<TextFormField>(find.byType(TextFormField).at(1));
+    final passField =
+        tester.widget<TextFormField>(find.byType(TextFormField).at(2));
+    expect(userField.controller!.text, '');
+    expect(passField.controller!.text, '');
+  });
 }
 
 /// 群晖 Audio API 假实现：login 直接返回固定 sid，避免测试环境走真实网络
