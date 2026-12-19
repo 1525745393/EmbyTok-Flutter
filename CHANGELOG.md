@@ -1,3 +1,10 @@
+## [2.412.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.14...v2.412.15) (2026-12-19)
+
+
+### Bug Fixes
+
+* 收口字幕语言/字号单轨并补齐重置设置清单 ([265d70b](https://github.com/1525745393/EmbyTok-Flutter/commit/265d70bfb42e6fb4e5a20dba4707577ade6dd742))
+
 ## [2.412.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.13...v2.412.14) (2026-12-19)
 
 
