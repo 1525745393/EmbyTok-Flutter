@@ -1,3 +1,10 @@
+## [2.412.16](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.15...v2.412.16) (2026-12-19)
+
+
+### Bug Fixes
+
+* 修复本地媒体库视频流选择链路 ([7fe815d](https://github.com/1525745393/EmbyTok-Flutter/commit/7fe815de6d90b75c8176eea25d926b95461d9aa7))
+
 ## [2.412.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.14...v2.412.15) (2026-12-19)
 
 
