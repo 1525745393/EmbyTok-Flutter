@@ -18,7 +18,6 @@ import '../utils/safe_unawaited.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,6 +35,7 @@ import '../widgets/empty_state_card.dart';
 import '../widgets/error_state_card.dart';
 import '../widgets/library_selector.dart';
 import '../widgets/poster_grid_view.dart';
+import '../widgets/local/local_video_thumbnail.dart';
 import '../widgets/video/video_page_item.dart';
 import 'server_switch_sheet.dart';
 part 'feed_parts/feed_actions.dart';
@@ -753,21 +753,11 @@ class _FeedViewState extends ConsumerState<FeedView>
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: (m.imageTags?['Primary'] != null)
-                      ? CachedNetworkImage(
-                          imageUrl: m.imageTags!['Primary']!,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => Container(
-                            color: Colors.grey[900],
-                            child: const Icon(Icons.movie,
-                                color: Colors.white24, size: 40),
-                          ),
-                        )
-                      : Container(
-                          color: Colors.grey[900],
-                          child: const Icon(Icons.movie,
-                              color: Colors.white24, size: 40),
-                        ),
+                  child: LocalVideoThumbnail(
+                    item: items[i],
+                    scraped: localState.scrapedMap[items[i].pathHash],
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
