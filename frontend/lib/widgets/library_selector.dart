@@ -424,13 +424,15 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
               // 回显临时选中的本地源（null=未选，''=全部本地，非空=文件夹源）
               final selectedLocal = _localSelectedSourceId;
               // 一次性按 sourceId 分组计数，避免每个源 O(n) 遍历
-              // 计数口径与主 feed 本地流一致：只统计已刮削条目
-              // （未刮削/短视频不进主 feed，避免弹层数量与流内内容对不上）
-              final scrapedItems = localVideos.items
-                  .where((it) => localVideos.scrapedMap.containsKey(it.pathHash))
+              // 计数口径与主 feed 本地流一致：已刮削条目 + 短视频（短视频不刮削，
+              // 首帧兜底进主流）；其余未刮削不进主 feed，避免数量与流内内容对不上。
+              final feedItems = localVideos.items
+                  .where((it) =>
+                      it.mediaType == 'short' ||
+                      localVideos.scrapedMap.containsKey(it.pathHash))
                   .toList();
               final countBySource = <String, int>{};
-              for (final it in scrapedItems) {
+              for (final it in feedItems) {
                 countBySource[it.sourceId] = (countBySource[it.sourceId] ?? 0) + 1;
               }
               final cards = <Widget>[
@@ -438,7 +440,7 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   scheme: scheme,
                   icon: Icons.smartphone,
                   name: '全部本地视频',
-                  count: scrapedItems.length,
+                  count: feedItems.length,
                   isSelected: selectedLocal == '',
                   onTap: () {
                     // 仅更新临时选中，与收藏夹/服务器库互斥；确认按钮统一落库

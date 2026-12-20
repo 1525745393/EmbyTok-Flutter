@@ -527,9 +527,12 @@ class _FeedViewState extends ConsumerState<FeedView>
   Widget _buildLocalPageView(String localSource) {
     final localState = ref.watch(localVideoProvider);
     var items = List.of(localState.items);
-    // 只显示已刮削的视频（有海报/元数据），未刮削的进本地媒体库页面处理
+    // 只显示已刮削的视频（有海报/元数据）；短视频按设计不参与刮削，
+    // 靠首帧缩略图兜底直接放行，其余未刮削的进本地媒体库页面处理。
     items = items
-        .where((it) => localState.scrapedMap.containsKey(it.pathHash))
+        .where((it) =>
+            it.mediaType == 'short' ||
+            localState.scrapedMap.containsKey(it.pathHash))
         .toList();
     if (localSource.isNotEmpty) {
       items = items.where((it) => it.sourceId == localSource).toList();
@@ -710,8 +713,11 @@ class _FeedViewState extends ConsumerState<FeedView>
   Widget _buildLocalGridPageView(String localSource) {
     final localState = ref.watch(localVideoProvider);
     var items = List.of(localState.items);
+    // 已刮削条目 + 短视频（短视频不刮削，首帧兜底），与 feed 视图口径一致
     items = items
-        .where((it) => localState.scrapedMap.containsKey(it.pathHash))
+        .where((it) =>
+            it.mediaType == 'short' ||
+            localState.scrapedMap.containsKey(it.pathHash))
         .toList();
     if (localSource.isNotEmpty) {
       items = items.where((it) => it.sourceId == localSource).toList();

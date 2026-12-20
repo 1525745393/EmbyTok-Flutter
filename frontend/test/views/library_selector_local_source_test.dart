@@ -4,7 +4,8 @@
 /// 与收藏夹、服务器库互斥；点「确认」统一写入 localFeedSourceIdProvider。
 /// - 文件夹源：写入源 id（非空）
 /// - 全部本地视频：写入空字符串 ''（区别于 null 的未选本地源）
-/// 计数口径（只计已刮削条目）与主 feed 本地流共用同一过滤条件，由既有本地流回归保护。
+/// 计数口径（已刮削条目 + 短视频，短视频不刮削首帧兜底）与主 feed 本地流共用
+/// 同一过滤条件，由既有本地流回归保护。
 library;
 
 import 'package:flutter/material.dart';
@@ -14,9 +15,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/models/file_source.dart';
 import 'package:embytok_flutter/models/library.dart';
+import 'package:embytok_flutter/models/local_video_item.dart';
 import 'package:embytok_flutter/providers/file_sources_provider.dart';
 import 'package:embytok_flutter/providers/library_provider.dart';
 import 'package:embytok_flutter/providers/local_video_provider.dart';
+import 'package:embytok_flutter/services/scrape_service.dart';
 import 'package:embytok_flutter/widgets/library_selector.dart';
 import 'package:embytok_flutter/widgets/tv_focusable.dart';
 
@@ -29,18 +32,26 @@ class _FixedFileSourcesNotifier extends FileSourcesNotifier {
 }
 
 class _FakeLocalVideoNotifier extends LocalVideoNotifier {
-  _FakeLocalVideoNotifier(super.ref) {
-    state = const LocalVideoState();
+  _FakeLocalVideoNotifier(super.ref,
+      {List<LocalVideoItem> items = const [],
+      Map<String, ScrapedMedia> scrapedMap = const {}}) {
+    state = LocalVideoState(items: items, scrapedMap: scrapedMap);
   }
 }
 
-Widget _harness(List<FileSource> sources, {LocalFeedSourceIdNotifier? seed}) {
+Widget _harness(
+  List<FileSource> sources, {
+  LocalFeedSourceIdNotifier? seed,
+  List<LocalVideoItem> items = const [],
+  Map<String, ScrapedMedia> scrapedMap = const {},
+}) {
   return ProviderScope(
     overrides: [
       libraryListProvider.overrideWith((ref) async => const <Library>[]),
       fileSourcesProvider
           .overrideWith((ref) => _FixedFileSourcesNotifier(sources)),
-      localVideoProvider.overrideWith((ref) => _FakeLocalVideoNotifier(ref)),
+      localVideoProvider.overrideWith(
+          (ref) => _FakeLocalVideoNotifier(ref, items: items, scrapedMap: scrapedMap)),
       if (seed != null) localFeedSourceIdProvider.overrideWith((ref) => seed),
     ],
     child: const MaterialApp(
@@ -48,6 +59,22 @@ Widget _harness(List<FileSource> sources, {LocalFeedSourceIdNotifier? seed}) {
     ),
   );
 }
+
+LocalVideoItem _item(String id, {String? sourceId, String? mediaType}) =>
+    LocalVideoItem(
+      id: id,
+      name: id,
+      path: '/$id.mp4',
+      sizeBytes: 0,
+      duration: Duration.zero,
+      width: 0,
+      height: 0,
+      mimeType: 'video/mp4',
+      modifiedAt: DateTime(2024),
+      isAppDirFile: true,
+      sourceId: sourceId ?? 'local_default',
+      mediaType: mediaType,
+    );
 
 IconData _iconOf(WidgetTester tester, TvFocusable focus) {
   final icon = tester.widget<Icon>(
@@ -151,5 +178,24 @@ void main() {
     expect(container.read(localFeedSourceIdProvider), 'folder-kids');
     expect(_confirmEnabled(tester), isTrue,
         reason: '回显已选本地源时确认按钮应可点');
+  });
+
+  testWidgets('计数放行短视频与已刮削，排除其余未刮削', (tester) async {
+    // a：短视频（不刮削，首帧兜底）→ 计入；b：已刮削 → 计入；c：未刮削非短视频 → 排除
+    final items = [
+      _item('a-short', sourceId: 'folder-kids', mediaType: 'short'),
+      _item('b-scraped', sourceId: 'folder-kids'),
+      _item('c-unscraped', sourceId: 'folder-kids'),
+    ];
+    const scrapedMap = {
+      'b-scraped': ScrapedMedia(tmdbId: 1, type: 'movie', title: 'b', scrapedAt: 0),
+    };
+    await tester.pumpWidget(_harness(const [folderSource],
+        items: items, scrapedMap: scrapedMap));
+    await tester.pump();
+
+    // 全部本地视频与文件夹源：a + b = 2；未刮削非短视频 c 不计入
+    expect(find.text('2 个视频'), findsNWidgets(2));
+    expect(find.text('1 个视频'), findsNothing);
   });
 }
