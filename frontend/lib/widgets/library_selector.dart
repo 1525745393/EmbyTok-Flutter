@@ -73,6 +73,9 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
   Set<String> _localSelectedIds = {};
   // 是否选中收藏夹（确认前临时使用）
   bool _localIsFavorites = false;
+  // 本地源临时选中（确认前临时使用）：null=未选本地源；''=全部本地；
+  // 非空=仅该文件夹源 id。与收藏夹/服务器库互斥，确认按钮统一落库。
+  String? _localSelectedSourceId;
   // P3 修复：本地选中只初始化一次——收藏夹模式切换会清空 _localSelectedIds，
   // 切回媒体库模式若再命中补选分支会把原选中静默替换为第一个库
   bool _localInitialized = false;
@@ -80,6 +83,11 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
   @override
   void initState() {
     super.initState();
+    // 本地源选择同步回显：StateNotifierProvider 状态可同步读取，避免首帧 build
+    // 读到 null 被误判为服务器库模式而默认补选第一个服务器库。
+    if (widget.scope == LibraryScope.feed) {
+      _localSelectedSourceId = ref.read(localFeedSourceIdProvider);
+    }
     // PR #67：打开弹窗时强制重载 libraryListProvider
     // 背景：libraryListProvider 之前某次加载失败（网络/401 等）会留下 error 状态
     //       且 Riverpod 不会自动重试 FutureProvider，导致 LibrarySelector
@@ -136,16 +144,6 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
     });
   }
 
-  /// 切到本地流前清掉服务器库/收藏夹选择，与确认按钮选服务器库时清本地源对称，
-  /// 避免退出本地流后残留旧的媒体库选中或收藏夹标签。
-  void _clearServerLibrarySelection() {
-    final current = ref.read(feedTypeProvider);
-    if (current == FeedType.favorites) {
-      ref.read(feedTypeProvider.notifier).setType(FeedType.latest);
-    }
-    ref.read(selectedLibraryIdsProvider.notifier).setLibraries([]);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -157,7 +155,10 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
     // 切回媒体库模式时原选中保持，不被静默替换为第一个库。
     if (!_localInitialized) {
       _localInitialized = true;
-      if (!_localIsFavorites && visibleLibraries.isNotEmpty) {
+      // 未选本地源、非收藏夹时默认选中第一个服务器库；本地流模式下不补选
+      if (!_localIsFavorites &&
+          _localSelectedSourceId == null &&
+          visibleLibraries.isNotEmpty) {
         _localSelectedIds.add(visibleLibraries.first.id);
       }
     }
@@ -363,9 +364,10 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   onTap: () {
                     setState(() {
                       _localIsFavorites = !_localIsFavorites;
-                      // 互斥：选中收藏夹时清空媒体库选中
+                      // 互斥：选中收藏夹时清空媒体库选中与本地源选中
                       if (_localIsFavorites) {
                         _localSelectedIds.clear();
+                        _localSelectedSourceId = null;
                       }
                     });
                   },
@@ -419,8 +421,8 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
             Builder(builder: (_) {
               final localSources = ref.watch(fileSourcesProvider);
               final localVideos = ref.watch(localVideoProvider);
-              final selectedLocal = ref.watch(localFeedSourceIdProvider);
-              final nav = Navigator.of(context);
+              // 回显临时选中的本地源（null=未选，''=全部本地，非空=文件夹源）
+              final selectedLocal = _localSelectedSourceId;
               // 一次性按 sourceId 分组计数，避免每个源 O(n) 遍历
               // 计数口径与主 feed 本地流一致：只统计已刮削条目
               // （未刮削/短视频不进主 feed，避免弹层数量与流内内容对不上）
@@ -439,10 +441,12 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   count: scrapedItems.length,
                   isSelected: selectedLocal == '',
                   onTap: () {
-                    // 选中后写入 provider，主 feed 切到本地流；不跳页
-                    _clearServerLibrarySelection();
-                    ref.read(localFeedSourceIdProvider.notifier).set('');
-                    nav.pop();
+                    // 仅更新临时选中，与收藏夹/服务器库互斥；确认按钮统一落库
+                    setState(() {
+                      _localSelectedSourceId = '';
+                      _localIsFavorites = false;
+                      _localSelectedIds.clear();
+                    });
                   },
                   gradientColors: [
                     Colors.teal.withValues(alpha: 0.6),
@@ -463,9 +467,11 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   onTap: disabled
                       ? null
                       : () {
-                          _clearServerLibrarySelection();
-                          ref.read(localFeedSourceIdProvider.notifier).set(src.id);
-                          nav.pop();
+                          setState(() {
+                            _localSelectedSourceId = src.id;
+                            _localIsFavorites = false;
+                            _localSelectedIds.clear();
+                          });
                         },
                   gradientColors: disabled
                       ? [
@@ -543,8 +549,9 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                         _localSelectedIds.add(lib.id);
                       }
                     } else {
-                      // 点击媒体库时取消收藏夹选中
+                      // 点击媒体库时取消收藏夹选中与本地源选中
                       _localIsFavorites = false;
+                      _localSelectedSourceId = null;
                       _localSelectedIds.add(lib.id);
                     }
                   });
@@ -567,19 +574,38 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
               ),
               const SizedBox(width: 12),
               FilledButton(
-                onPressed: (_localSelectedIds.isEmpty && !_localIsFavorites)
+                onPressed: (_localSelectedIds.isEmpty &&
+                        !_localIsFavorites &&
+                        _localSelectedSourceId == null)
                     ? null
                     : () {
                         // PR #66：根据 scope 写到对应 provider
                         if (widget.scope == LibraryScope.feed) {
-                          // 选了 Emby 收藏夹/服务器库：清掉本地源选择，避免主 feed 仍被本地流拦截
-                          ref.read(localFeedSourceIdProvider.notifier).set(null);
-                          if (_localIsFavorites) {
-                            // 选中收藏夹：设置 feedType 为 favorites
+                          if (_localSelectedSourceId != null) {
+                            // 选本地源：清服务器库/收藏夹选择，写入本地源 id
+                            // （''=全部本地，非空=文件夹源）
+                            ref
+                                .read(feedTypeProvider.notifier)
+                                .setType(FeedType.latest);
+                            ref
+                                .read(selectedLibraryIdsProvider.notifier)
+                                .setLibraries([]);
+                            ref
+                                .read(localFeedSourceIdProvider.notifier)
+                                .set(_localSelectedSourceId);
+                          } else if (_localIsFavorites) {
+                            // 选中收藏夹：清掉本地源选择，设置 feedType 为 favorites
+                            ref
+                                .read(localFeedSourceIdProvider.notifier)
+                                .set(null);
                             ref
                                 .read(feedTypeProvider.notifier)
                                 .setType(FeedType.favorites);
                           } else {
+                            // 选中服务器库：清掉本地源选择，避免主 feed 仍被本地流拦截
+                            ref
+                                .read(localFeedSourceIdProvider.notifier)
+                                .set(null);
                             // 修复：先切换 feedType，再设置媒体库
                             // 避免 selectedLibraryIds 变化时 feedType 还是 favorites 导致状态不一致
                             final currentFeedType = ref.read(feedTypeProvider);
