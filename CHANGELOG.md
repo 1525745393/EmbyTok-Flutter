@@ -1,3 +1,10 @@
+## [2.412.17](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.16...v2.412.17) (2026-12-20)
+
+
+### Bug Fixes
+
+* 本地源选择纳入确认按钮统一落库，修复选后确认按钮灰态不可点 ([8093ae0](https://github.com/1525745393/EmbyTok-Flutter/commit/8093ae0a5b7e51c3a7c3a395dcd2c70c7d7b59f0))
+
 ## [2.412.16](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.15...v2.412.16) (2026-12-19)
 
 
