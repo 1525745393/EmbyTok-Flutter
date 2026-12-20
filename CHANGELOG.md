@@ -1,3 +1,10 @@
+## [2.412.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.18...v2.412.19) (2026-12-20)
+
+
+### Bug Fixes
+
+* 本地流网格复用统一缩略图组件补齐首帧兜底 ([4f8a462](https://github.com/1525745393/EmbyTok-Flutter/commit/4f8a4625219d02e44105aa596bf86630ec0c6d87))
+
 ## [2.412.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.17...v2.412.18) (2026-12-20)
 
 
