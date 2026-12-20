@@ -1,3 +1,10 @@
+## [2.412.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.17...v2.412.18) (2026-12-20)
+
+
+### Bug Fixes
+
+* 短视频被已刮削过滤误排除导致主流与弹层计数为0 ([721189d](https://github.com/1525745393/EmbyTok-Flutter/commit/721189d64113d266c8dec1dc4c52af4b11602669))
+
 ## [2.412.17](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.16...v2.412.17) (2026-12-20)
 
 
