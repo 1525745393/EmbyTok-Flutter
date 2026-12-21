@@ -2203,9 +2203,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     } else if (action == 'rename') {
       if (!mounted) return;
       final ctrl = TextEditingController(text: item.name);
-      final ext = item.path.contains('.')
-          ? item.path.substring(item.path.lastIndexOf('.'))
-          : '';
+      final dot = item.path.lastIndexOf('.');
+      final ext = dot > 0 ? item.path.substring(dot) : '';
       final newName = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(

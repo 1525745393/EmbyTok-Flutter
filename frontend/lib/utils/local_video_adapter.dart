@@ -41,10 +41,10 @@ class LocalVideoAdapter {
       people: people,
       // 本地刮削后：把 TMDB poster URL 放进 imageTags['Primary']，复用现有海报渲染
       imageTags: scraped?.posterPath != null
-          ? {'Primary': 'https://image.tmdb.org/t/p/w500${scraped!.posterPath}'}
+          ? {'Primary': TmdbService.posterUrl(scraped!.posterPath!)}
           : const {},
       backdropImageTags: scraped?.backdropPath != null
-          ? ['https://image.tmdb.org/t/p/w1280${scraped!.backdropPath}']
+          ? [TmdbService.backdropUrl(scraped!.backdropPath!)]
           : const [],
       isLocalFile: true,
       localPath: it.networkUrl != null && it.networkUrl!.isNotEmpty ? null : it.path,
