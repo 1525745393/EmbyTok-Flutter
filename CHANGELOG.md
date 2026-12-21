@@ -1,3 +1,10 @@
+## [2.412.21](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.20...v2.412.21) (2026-12-21)
+
+
+### Bug Fixes
+
+* 修复本地媒体库深挖六项健壮性与缓存清理遗留问题 ([15492ac](https://github.com/1525745393/EmbyTok-Flutter/commit/15492acb7e7048e8ddc3ef7cf72326af0a8e4589))
+
 ## [2.412.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.19...v2.412.20) (2026-12-21)
 
 
