@@ -28,6 +28,21 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
   // 因 isCurrentPage 仍为 true 音频继续在后台响。
   int _currentIndex = 0;
 
+  /// 列表缩表（删除视频 / 切换文件源）后把当前索引钳制到合法范围：
+  /// 旧索引越界时跳回末页，避免当前页 isCurrentPage 无匹配、播放焦点错位。
+  /// 在帧回调里执行，避免 build 期副作用 / setState 告警。
+  void _clampIndex(int len) {
+    if (!mounted) return;
+    if (len == 0) {
+      if (_currentIndex != 0) setState(() => _currentIndex = 0);
+      return;
+    }
+    if (_currentIndex >= len) {
+      setState(() => _currentIndex = len - 1);
+      if (_controller.hasClients) _controller.jumpToPage(_currentIndex);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -54,7 +69,7 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(localVideoProvider);
-    var items = List<LocalVideoItem>.from(state.items);
+    var items = List<LocalVideoItem>.from(state.items); // 可被 sourceId 过滤重赋值
     if (widget.sourceId != null) {
       items = items.where((it) => it.sourceId == widget.sourceId).toList();
     }
@@ -70,6 +85,8 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
         body: const Center(child: Text('暂无本地视频，请先在设置里添加文件源并刮削')),
       );
     }
+    // 缩表后校正当前索引（删除/切源导致列表变短）
+    WidgetsBinding.instance.addPostFrameCallback((_) => _clampIndex(items.length));
     // 嵌入模式：不包 Scaffold，直接返回 PageView，让主 feed 的 Stack 接管 chrome
     final pageView = PageView.builder(
       scrollDirection: Axis.vertical,
@@ -106,9 +123,12 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
           pageView,
           // 独立打开时左上角返回按钮
           Positioned(
+            // 顶部留白已由 Positioned 手动叠加状态栏高度，内层 SafeArea
+            // 不再重复补 top（top:false），避免双重安全区把按钮下压过多。
             top: MediaQuery.of(context).padding.top + 8,
             left: 8,
             child: SafeArea(
+              top: false,
               child: Material(
                 color: Colors.black54,
                 shape: const CircleBorder(),

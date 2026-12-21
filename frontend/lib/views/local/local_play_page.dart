@@ -39,8 +39,12 @@ class _LocalPlayPageState extends ConsumerState<LocalPlayPage> {
   /// 故在 build 里缓存引用，dispose 兜底保存时改用它。
   VideoPlayerController? _activeCtrl;
 
-  List<LocalVideoItem> get _list =>
-      widget.items.isNotEmpty ? widget.items : [widget.item!];
+  List<LocalVideoItem> get _list {
+    if (widget.items.isNotEmpty) return widget.items;
+    final single = widget.item;
+    // 两者皆空时返回空列表，由 build 拦截空态，避免裸空断言抛异常
+    return single == null ? const [] : [single];
+  }
 
   @override
   void initState() {
@@ -85,6 +89,14 @@ class _LocalPlayPageState extends ConsumerState<LocalPlayPage> {
     // 缓存当前页控制器：dispose 阶段无法再 ref.read（见 _activeCtrl 注释）
     _activeCtrl = ref.watch(currentVideoControllerProvider);
     final list = _list;
+    if (list.isEmpty) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Text('无可播放的视频', style: TextStyle(color: Colors.white54)),
+        ),
+      );
+    }
     // 自动连播：监听播放结束触发事件，切到下一集（与在线 PlaybackShell 行为一致，
     // batch 26；VideoPageItem 播放结束时 trigger++ 仅触发一次）
     ref.listen<int>(autoPlayNextTriggerProvider, (prev, next) {

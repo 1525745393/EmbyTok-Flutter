@@ -150,7 +150,14 @@ class LocalVideoState {
     var list = items;
     if (keyword.trim().isNotEmpty) {
       final k = keyword.toLowerCase();
-      list = list.where((e) => e.name.toLowerCase().contains(k)).toList();
+      list = list.where((e) {
+        final s = scrapedMap[e.pathHash];
+        // 除文件名外，并入刮削标题与单集标题，避免改名/外文标题后搜不到
+        final haystack = [e.name, s?.title ?? '', s?.episodeTitle ?? '']
+            .join(' ')
+            .toLowerCase();
+        return haystack.contains(k);
+      }).toList();
     }
     // 类型筛选（P1 #6）
     if (typeFilter != null) {
@@ -418,11 +425,16 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
             start + 16 > pathItems.length ? pathItems.length : start + 16;
         await Future.wait(pathItems.sublist(start, end).map(mergeNfo));
       }
+      // 刷新后剔除已不存在条目的选中态，避免多选残留旧 id（渲染/删除按新列表
+      // 过滤虽不会误删，但残留会让底部操作条保持显示且无可操作项）
+      final validIds = items.map((e) => e.id).toSet();
+      final keptSelected = state.selected.where(validIds.contains).toSet();
       state = state.copyWith(
           items: items,
           recentHashes: recent,
           favoriteHashes: favs,
           scrapedMap: cached,
+          selected: keptSelected,
           loading: false);
       // 更新每个文件源的视频计数
       final sources = _ref.read(fileSourcesProvider);

@@ -1774,8 +1774,9 @@ class _GridCardState extends State<_GridCard> {
                   ),
                 // 多选勾选 / 收藏心形（P3）
                 if (widget.selecting)
+                  // 勾选放在右下（与右下时长角标纵向错开），避免与右上评分角标同位遮挡
                   Positioned(
-                    top: 4,
+                    bottom: 18,
                     right: 4,
                     child: Icon(
                       widget.selected
