@@ -872,14 +872,20 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
         await sheet_utils.showDeleteConfirmDialog(context, widget.item.title);
     if (!confirmed) return;
 
-    // 本地文件：从本地列表移除（不调 Emby 删除接口）
+    // 本地文件：走与详情页一致的全套删除链路（删磁盘文件 + 清旁置/收藏/续播/首帧缓存）
     if (widget.item.isLocalFile) {
       final pathHash = widget.item.id.replaceFirst('local_', '');
-      ref.read(localVideoProvider.notifier).removeByPathHash(pathHash);
-      if (mounted) {
+      final deleted = await ref
+          .read(localVideoProvider.notifier)
+          .deleteByIds({pathHash});
+      if (!mounted) return;
+      if (deleted > 0) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('已从本地列表移除'), duration: _kSnackBarDuration));
+            content: Text('已删除'), duration: _kSnackBarDuration));
         widget.onVideoEnded?.call();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('删除失败'), duration: _kSnackBarDuration));
       }
       return;
     }

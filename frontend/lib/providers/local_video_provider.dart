@@ -669,39 +669,6 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
 
   void setKeyword(String k) => state = state.copyWith(keyword: k);
 
-  /// 从本地列表移除指定 pathHash 的视频（不删文件，仅清缓存记录）
-  Future<void> removeByPathHash(String pathHash) async {
-    final oldItems = List.of(state.items);
-    final removed =
-        oldItems.where((it) => it.pathHash == pathHash).firstOrNull;
-    final items = oldItems
-      ..removeWhere((it) => it.pathHash == pathHash);
-    state = state.copyWith(items: items);
-    // 持久化失败时回滚内存，避免内存与缓存不一致、下次启动又被旧缓存覆盖
-    try {
-      final sp = await SharedPreferences.getInstance();
-      // 必须与 LocalVideoService 缓存格式一致（String JSON 数组）：
-      // setStringList 会改变键类型，loadCache 的 getString 将返回 null 导致列表读空
-      await sp.setString(
-        'local_video_cache_v1',
-        jsonEncode(items.map((e) => e.toJson()).toList()),
-      );
-    } catch (e) {
-      AppLogger.warn('本地视频列表持久化失败，已回滚', data: {'error': e.toString()});
-      state = state.copyWith(items: oldItems);
-      return;
-    }
-    // 同步清理刮削旁置文件与缓存（与 deleteByIds 三步一致），
-    // 否则下次 refresh 扫描重扫磁盘时文件带旧刮削数据回归、旁置 .nfo 成孤儿
-    if (removed != null) {
-      try {
-        await ScrapeMediaStore.delete(removed);
-        final sp = await SharedPreferences.getInstance();
-        await sp.remove('scrape_${removed.pathHash}');
-      } catch (e) { AppLogger.warn('本地视频状态操作失败', data: {'error': e.toString()}); }
-    }
-  }
-
   /// 播放后回填真实时长/分辨率（localDir/App 目录扫描时未取元数据），
   /// 更新内存状态并持久化到缓存；值未变化时直接返回避免无谓写盘。
   Future<void> updateItemMeta(
@@ -815,7 +782,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       final remaining =
           state.items.where((e) => !deletedIds.contains(e.id)).toList();
       state = state.copyWith(items: remaining, selected: {}, selecting: false);
-      // 持久化缩减后的列表缓存，避免重启 loadCache 把已删项带回（对齐 removeByPathHash）
+      // 持久化缩减后的列表缓存，避免重启 loadCache 把已删项带回
       try {
         final sp = await SharedPreferences.getInstance();
         await sp.setString(
