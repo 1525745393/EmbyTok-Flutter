@@ -1,3 +1,10 @@
+## [2.412.25](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.24...v2.412.25) (2026-12-21)
+
+
+### Bug Fixes
+
+* 本地媒体库整剧详情单集容错、重刮反馈与缺集按季分组等口径收口 ([c04e45d](https://github.com/1525745393/EmbyTok-Flutter/commit/c04e45d24453f0445cc102397f367a635fe5b5d1))
+
 ## [2.412.24](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.23...v2.412.24) (2026-12-21)
 
 
