@@ -258,8 +258,8 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       body: _buildBody(),
       floatingActionButton: widget.pickMode
           ? FloatingActionButton.extended(
-              // 列举失败或当前路径受限时禁止选择：选了之后扫描器同样读不到
-              onPressed: _error == null && !_isRestrictedPath(_currentPath)
+              // 列举中、失败或当前路径受限时禁止选择：选了之后扫描器同样读不到
+              onPressed: _error == null && !_loading && !_isRestrictedPath(_currentPath)
                   ? () => Navigator.pop(context, _currentPath)
                   : null,
               icon: const Icon(Icons.check),
