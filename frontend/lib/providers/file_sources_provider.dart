@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/file_source.dart';
+import '../utils/logger.dart';
 
 /// 文件源列表状态（P0 第二批）
 ///
@@ -24,60 +25,60 @@ class FileSourcesNotifier extends StateNotifier<List<FileSource>> {
   /// 密码映射（源 id → 密码）在安全存储中的 key
   static const _pwdKey = 'file_sources_pwd_v1';
 
+  /// 默认本地源（不可删除）
+  static const _defaultLocalSource = FileSource(
+    id: 'local_default',
+    type: FileSourceType.local,
+    name: '手机媒体库',
+  );
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null) {
-      // 默认本地源
-      state = [
-        const FileSource(
-          id: 'local_default',
-          type: FileSourceType.local,
-          name: '手机媒体库',
-        ),
-      ];
+      state = [_defaultLocalSource];
       return;
     }
-    final list = (json.decode(raw) as List)
-        .map((e) => FileSource.fromJson(e as Map<String, dynamic>))
-        .toList();
-    // 确保默认本地源存在
-    if (!list.any((e) => e.id == 'local_default')) {
-      list.insert(
-        0,
-        const FileSource(
-          id: 'local_default',
-          type: FileSourceType.local,
-          name: '手机媒体库',
-        ),
-      );
-    }
-    // batch48-F1：从安全存储按源 id 恢复密码；检测到旧明文（SharedPreferences
-    // 列表里仍含 password 且安全存储无对应值）时触发一次性迁移重存剥离版
-    final pwdMap = await _readPwdMap();
-    var hasLegacy = false;
-    final restored = list.map((s) {
-      final cfg = Map<String, String>.from(s.config);
-      final legacyPwd = cfg['password'];
-      if (legacyPwd != null && legacyPwd.isNotEmpty) {
-        if (pwdMap[s.id] == null) hasLegacy = true;
-        final pwd = pwdMap[s.id] ?? legacyPwd;
-        if (pwd.isNotEmpty) {
-          cfg['password'] = pwd;
-        } else {
-          cfg.remove('password');
-        }
-      } else {
-        final pwd = pwdMap[s.id];
-        if (pwd != null && pwd.isNotEmpty) {
-          cfg['password'] = pwd;
-        }
+    try {
+      final list = (json.decode(raw) as List)
+          .map((e) => FileSource.fromJson(e as Map<String, dynamic>))
+          .toList();
+      // 确保默认本地源存在
+      if (!list.any((e) => e.id == 'local_default')) {
+        list.insert(0, _defaultLocalSource);
       }
-      return s.copyWith(config: cfg);
-    }).toList();
-    state = restored;
-    if (hasLegacy) {
-      await _save();
+      // batch48-F1：从安全存储按源 id 恢复密码；检测到旧明文（SharedPreferences
+      // 列表里仍含 password 且安全存储无对应值）时触发一次性迁移重存剥离版
+      final pwdMap = await _readPwdMap();
+      var hasLegacy = false;
+      final restored = list.map((s) {
+        final cfg = Map<String, String>.from(s.config);
+        final legacyPwd = cfg['password'];
+        if (legacyPwd != null && legacyPwd.isNotEmpty) {
+          if (pwdMap[s.id] == null) hasLegacy = true;
+          final pwd = pwdMap[s.id] ?? legacyPwd;
+          if (pwd.isNotEmpty) {
+            cfg['password'] = pwd;
+          } else {
+            cfg.remove('password');
+          }
+        } else {
+          final pwd = pwdMap[s.id];
+          if (pwd != null && pwd.isNotEmpty) {
+            cfg['password'] = pwd;
+          }
+        }
+        return s.copyWith(config: cfg);
+      }).toList();
+      state = restored;
+      if (hasLegacy) {
+        await _save();
+      }
+    } catch (e) {
+      // 脏 JSON / 版本不匹配：回退默认本地源，避免异常冒泡导致默认源也不插入
+      AppLogger.warn('文件源配置解析失败，回退默认本地源',
+          data: {'error': e.toString()});
+      state = [_defaultLocalSource];
     }
   }
 

@@ -190,19 +190,28 @@ class LocalVideoService {
   Future<List<LocalVideoItem>> scan() async {
     final sp = await SharedPreferences.getInstance();
     final raw = sp.getString('file_sources_v1');
-    final List<Map<String, dynamic>> sources = raw == null
-        ? [
-            // 默认：手机媒体库
-            {
-              'id': 'local_default',
-              'type': 'local',
-              'name': '手机媒体库',
-              'enabled': true
-            }
-          ]
-        : (json.decode(raw) as List)
+    // 默认：手机媒体库
+    final defaultSources = <Map<String, dynamic>>[
+      {
+        'id': 'local_default',
+        'type': 'local',
+        'name': '手机媒体库',
+        'enabled': true
+      }
+    ];
+    var sources = defaultSources;
+    if (raw != null) {
+      try {
+        sources = (json.decode(raw) as List)
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
+      } catch (e) {
+        // 脏 JSON / 版本不匹配：回退默认本地源，避免全量扫描整体失败
+        AppLogger.warn('文件源配置解析失败，回退默认本地源',
+            data: {'error': e.toString()});
+        sources = defaultSources;
+      }
+    }
 
     final all = <LocalVideoItem>[];
     // 同次扫描内多个 local 源复用同一份系统媒体库结果，避免每个源重复全量拉取

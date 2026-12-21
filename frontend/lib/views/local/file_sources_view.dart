@@ -6,6 +6,7 @@ import '../../models/file_source.dart';
 import '../../providers/file_sources_provider.dart';
 import '../../providers/local_video_provider.dart';
 import '../../services/scrape_media_store.dart';
+import '../../services/local_frame_extractor.dart';
 import 'file_source_browse_view.dart';
 import 'file_source_edit_view.dart';
 import 'local_directory_browser_view.dart';
@@ -366,6 +367,8 @@ class FileSourcesView extends ConsumerWidget {
                           await Future.wait(batch.map((v) async {
                             try {
                               await ScrapeMediaStore.delete(v);
+                              // 同步清理该源视频残留的首帧沙箱缓存，避免孤儿帧文件
+                              await LocalFrameExtractor.remove(v.pathHash);
                               // 同步清理该源视频残留的刮削/续播/收藏 SP 键，避免孤儿键
                               final h = v.pathHash;
                               await sp.remove('scrape_$h');

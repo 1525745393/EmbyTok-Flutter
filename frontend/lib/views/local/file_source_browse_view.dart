@@ -160,6 +160,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       setState(() {
         _items = items;
         _scraped = cache;
+        // 重扫后剔除已不存在条目的选中态，避免多选残留旧 id（与 provider 刷新过滤口径一致）
+        final validHashes = items.map((e) => e.pathHash).toSet();
+        _selected.removeWhere((h) => !validHashes.contains(h));
         _loading = false;
       });
     } catch (e, st) {
