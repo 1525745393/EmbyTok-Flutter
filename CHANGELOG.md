@@ -1,3 +1,10 @@
+## [2.412.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.19...v2.412.20) (2026-12-21)
+
+
+### Bug Fixes
+
+* 修复本地媒体库六项界面布局与多选状态遗留问题 ([6fa89e9](https://github.com/1525745393/EmbyTok-Flutter/commit/6fa89e98bf2730790ed62bf9e7fdd52d91c367e4))
+
 ## [2.412.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.18...v2.412.19) (2026-12-20)
 
 
