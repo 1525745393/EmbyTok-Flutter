@@ -1,3 +1,10 @@
+## [2.412.22](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.21...v2.412.22) (2026-12-21)
+
+
+### Bug Fixes
+
+* 修复本地媒体库源配置脏数据兜底、删源清帧缓存与多选残留 ([b3beb3e](https://github.com/1525745393/EmbyTok-Flutter/commit/b3beb3e2188fbc2fd14b52bb71cf73e7cca5c753))
+
 ## [2.412.21](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.20...v2.412.21) (2026-12-21)
 
 
