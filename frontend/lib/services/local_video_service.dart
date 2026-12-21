@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/local_video_item.dart';
 import '../utils/logger.dart';
 import 'local_dir_scanner.dart';
+import 'local_frame_extractor.dart';
 import 'scrape_service.dart' show ScrapedMedia, ScrapeService;
 import 'scrape_media_store.dart';
 
@@ -145,7 +146,7 @@ class LocalVideoService {
                   subtitlePaths.add(e.path);
                 }
               }
-            } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+              } catch (e) { AppLogger.warn('字幕文件解析失败', data: {'error': e.toString()}); }
             result.add(LocalVideoItem(
               id: 'app_$hash',
               name: baseName,
@@ -173,6 +174,12 @@ class LocalVideoService {
   static String _ext(String p) {
     final i = p.lastIndexOf('.');
     return i < 0 ? '' : p.substring(i).toLowerCase();
+  }
+
+  /// 去掉路径末尾扩展名；无扩展名（lastIndexOf('.') < 0）时原样返回，避免 substring 越界
+  static String _stripExt(String p) {
+    final i = p.lastIndexOf('.');
+    return i < 0 ? p : p.substring(0, i);
   }
 
   /// 全量扫描（媒体库 + App 目录），写缓存并返回
@@ -240,7 +247,7 @@ class LocalVideoService {
             break;
           // webdav/smb 源的视频通过文件源浏览页单独管理，不合并到首页
         }
-      } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+      } catch (e) { AppLogger.warn('本地媒体扫描失败', data: {'error': e.toString()}); }
     }
     // App 专属目录始终包含（用户下载的视频）
     all.addAll(await _scanAppDir());
@@ -289,7 +296,9 @@ class LocalVideoService {
       // 清理旁置 .nfo/海报/剧照和中央缓存
       try {
         await ScrapeMediaStore.delete(item);
-      } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+      } catch (e) { AppLogger.warn('清理刮削旁置/中央缓存失败', data: {'error': e.toString()}); }
+      // 清理首帧沙箱缓存（内存 + 帧文件），避免删除条目后孤儿残留
+      await LocalFrameExtractor.remove(item.pathHash);
       // 清理 SharedPreferences：刮削缓存、收藏、续播位置
       try {
         final sp = await SharedPreferences.getInstance();
@@ -297,7 +306,7 @@ class LocalVideoService {
         await sp.remove('local_favorite_${item.pathHash}');
         await sp.remove('local_resume_${item.pathHash}');
         await sp.remove('local_resume_time_${item.pathHash}');
-      } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+      } catch (e) { AppLogger.warn('清理本地状态缓存失败', data: {'error': e.toString()}); }
       return true;
     } catch (e) {
       // 失败原因转 bool 上报调用方（批次Q1：不再静默吞错，保留失败线索）
@@ -400,9 +409,7 @@ class LocalVideoService {
     }
     final oldFile = File(item.path);
     if (!await oldFile.exists()) throw Exception('文件不存在');
-    final ext = item.path.contains('.')
-        ? item.path.substring(item.path.lastIndexOf('.'))
-        : '';
+    final ext = _ext(item.path);
     final parent = item.path.substring(0, item.path.lastIndexOf('/'));
     final newPath = '$parent/$newName$ext';
     final target = File(newPath);
@@ -414,7 +421,7 @@ class LocalVideoService {
     try {
       await ScrapeMediaStore.rename(item.path, newPath,
           pathHash: item.pathHash);
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('迁移刮削旁置文件失败', data: {'error': e.toString()}); }
     // 迁移本地状态：旧 pathHash → 新 pathHash
     // 覆盖刮削缓存、续播位置、续播时间戳、收藏（重命名后用户状态不丢，也不残留脏键）
     // 新键必须与扫描时的 pathHash 一致：App 目录文件 = app_<md5(path)>，localDir = localdir:<path>
@@ -424,7 +431,9 @@ class LocalVideoService {
           ? 'app_${md5.convert(utf8.encode(newPath)).toString()}'
           : 'localdir:$newPath';
       await _migrateStateByHash(sp, item.pathHash, newPathHash);
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('迁移本地播放状态失败', data: {'error': e.toString()}); }
+    // 首帧缓存按旧 pathHash 落盘，改名后 hash 变化，清掉旧帧避免孤儿残留（新条目按需重抽）
+    await LocalFrameExtractor.remove(item.pathHash);
     return newPath;
   }
 
@@ -438,7 +447,7 @@ class LocalVideoService {
       list.insert(0, '$oldPath|$newPath');
       if (list.length > 50) list.removeRange(50, list.length);
       await sp.setStringList(_renameHistoryKey, list);
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('记录重命名历史失败', data: {'error': e.toString()}); }
   }
 
   /// 获取最近重命名历史：list of (oldPath, newPath)
@@ -508,7 +517,7 @@ class LocalVideoService {
       // 中央沙箱同步迁移：pathHash 以 localdir:<绝对路径> 命名，目录改名后
       // md5 文件名变化，平移旧名文件到新名，避免中央元数据/图片孤儿残留
       await ScrapeMediaStore.migrateDir(oldDir, newDir);
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('迁移文件夹缓存失败', data: {'error': e.toString()}); }
   }
 
   /// 单个文件移动后，迁移本地状态从旧路径到新路径。
@@ -518,7 +527,7 @@ class LocalVideoService {
     try {
       final sp = await SharedPreferences.getInstance();
       await _migrateStateByHash(sp, 'localdir:$oldPath', 'localdir:$newPath');
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('迁移文件缓存失败', data: {'error': e.toString()}); }
   }
 
   /// 撤销最近一次重命名（文件或文件夹）
@@ -552,8 +561,8 @@ class LocalVideoService {
     // 2. 恢复旁置 .nfo/海报/剧照（仅文件重命名存在旁置文件，文件夹重命名跳过）
     if (wasFile) {
       try {
-        final oldBase = oldPath.substring(0, oldPath.lastIndexOf('.'));
-        final newBase = newPath.substring(0, newPath.lastIndexOf('.'));
+        final oldBase = _stripExt(oldPath);
+        final newBase = _stripExt(newPath);
         for (final suffix in [
           '.nfo',
           '-poster.jpg',
@@ -565,7 +574,7 @@ class LocalVideoService {
             await oldSibling.rename('$oldBase$suffix');
           }
         }
-      } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+      } catch (e) { AppLogger.warn('撤销重命名旁置文件失败', data: {'error': e.toString()}); }
     }
     // 3. 迁移缓存与本地状态：newPathHash → oldPathHash
     //    目录重命名时内部所有文件的缓存也要反向迁移
@@ -579,7 +588,7 @@ class LocalVideoService {
           'app_${md5.convert(utf8.encode(newPath)).toString()}',
           'app_${md5.convert(utf8.encode(oldPath)).toString()}');
       await _migrateStateByHash(sp, 'localdir:$newPath', 'localdir:$oldPath');
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('撤销重命名状态迁移失败', data: {'error': e.toString()}); }
     // 4. 清理整理时创建的空目录（从newPath父目录向上最多删3层）
     try {
       var dir = newPath.substring(0, newPath.lastIndexOf('/'));
@@ -591,7 +600,7 @@ class LocalVideoService {
         await d.delete();
         dir = dir.substring(0, dir.lastIndexOf('/'));
       }
-    } catch (e) { AppLogger.warn('本地媒体清理/状态迁移失败', data: {'error': e.toString()}); }
+    } catch (e) { AppLogger.warn('清理空目录失败', data: {'error': e.toString()}); }
   }
 
   /// 根据刮削元数据一键重命名文件

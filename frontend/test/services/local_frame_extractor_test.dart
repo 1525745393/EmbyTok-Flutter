@@ -58,6 +58,18 @@ void main() {
     });
   });
 
+  group('缓存清理：remove/clearAll 不抛异常（P3-10）', () {
+    test('remove 指定条目缓存，重复调用不抛错', () async {
+      await LocalFrameExtractor.remove('localdir:/sdcard/Movies/短视频.mp4');
+      await LocalFrameExtractor.remove('localdir:/sdcard/Movies/短视频.mp4');
+    });
+
+    test('clearAll 清空全部缓存，重复调用不抛错', () async {
+      await LocalFrameExtractor.clearAll();
+      await LocalFrameExtractor.clearAll();
+    });
+  });
+
   testWidgets('无海报本地条目渲染兜底图标，不崩溃', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -183,4 +183,31 @@ class LocalFrameExtractor {
       AppLogger.debug('首帧沙箱缓存写入失败', data: {'error': e.toString()});
     }
   }
+
+  /// 移除指定条目首帧缓存（内存 + 沙箱 jpg/meta）；条目删除/换源时调用，避免孤儿残留
+  static Future<void> remove(String pathHash) async {
+    _mem.remove(pathHash);
+    try {
+      final dir = await _framesDirectory();
+      final base = _safeName(pathHash);
+      for (final f in ['$base.jpg', '$base.meta']) {
+        final file = File('${dir.path}/$f');
+        if (await file.exists()) await file.delete();
+      }
+    } catch (e) {
+      AppLogger.debug('首帧缓存移除失败',
+          data: {'pathHash': pathHash, 'error': e.toString()});
+    }
+  }
+
+  /// 清空全部首帧缓存（内存 + 沙箱目录）；与清除刮削缓存链路对齐
+  static Future<void> clearAll() async {
+    _mem.clear();
+    try {
+      final dir = await _framesDirectory();
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (e) {
+      AppLogger.debug('首帧缓存清空失败', data: {'error': e.toString()});
+    }
+  }
 }

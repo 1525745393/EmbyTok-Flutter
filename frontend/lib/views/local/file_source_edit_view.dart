@@ -137,6 +137,9 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     );
   }
 
+  /// 解析 SMB 端口：委托给顶层纯函数 [resolveSmbPort]，便于单测
+  int? _resolveSmbPort() => resolveSmbPort(_port.text);
+
   /// 测试 SMB 连通性（P0 增强）
   Future<void> _testSmbConnection() async {
     // P3 修复：防重入——测试进行中再次点击直接忽略（按钮同时禁用）
@@ -145,6 +148,13 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     if (host.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('请先填写主机地址')),
+      );
+      return;
+    }
+    final port = _resolveSmbPort();
+    if (port == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('端口非法，请输入 1-65535 的数字')),
       );
       return;
     }
@@ -161,7 +171,7 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
       );
       final err = await SmbScanner.testConnection(
         host: host,
-        port: int.tryParse(_port.text.trim()) ?? 445,
+        port: port,
         username: _user.text.trim(),
         password: _password.text,
         share: _share.text.trim(),
@@ -191,6 +201,12 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     }
     if (_type != FileSourceType.webdav && _host.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请输入主机地址')));
+      return;
+    }
+    if (_type != FileSourceType.webdav && _resolveSmbPort() == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('端口非法，请输入 1-65535 的数字')),
+      );
       return;
     }
     // P1 修复：编辑时以原 config 为底拷贝，保留 mediaType 等非连接字段。
@@ -234,4 +250,13 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
     }
     if (mounted) Navigator.pop(context);
   }
+}
+
+/// 解析 SMB 端口：空回退默认 445；非数字或越界（1-65535）返回 null，由调用方提示
+int? resolveSmbPort(String raw) {
+  final r = raw.trim();
+  if (r.isEmpty) return 445;
+  final p = int.tryParse(r);
+  if (p == null || p < 1 || p > 65535) return null;
+  return p;
 }

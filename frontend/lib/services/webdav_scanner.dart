@@ -3,11 +3,15 @@ import 'package:http/http.dart' as http;
 
 import '../models/file_source.dart';
 import '../models/local_video_item.dart';
+import '../utils/logger.dart';
 
 /// WebDAV 扫描服务（P1 第三批）
 ///
 /// 用 PROPFIND 遍历目录，收集视频文件列表。
 class WebdavScanner {
+  /// 最多收集 5000 个视频，与本地目录扫描器口径一致，避免大库递归过久
+  static const int maxFiles = 5000;
+
   /// 扫描 WebDAV 源，返回视频项列表
   Future<List<LocalVideoItem>> scan(FileSource source) async {
     final baseUrl = source.config['url'] ?? '';
@@ -30,6 +34,7 @@ class WebdavScanner {
     int depth = 0,
   }) async {
     if (depth > 5) return; // 防递归过深
+    if (out.length >= maxFiles) return; // 文件数量上限截断
 
     try {
       final client = http.Client();
@@ -97,14 +102,16 @@ class WebdavScanner {
                   'Accept': 'video/*',
                 },
               ));
+              if (out.length >= maxFiles) return;
             }
           }
         }
       } finally {
         client.close();
       }
-    } catch (_) {
-      // 单个目录失败跳过
+    } catch (e) {
+      // 单个目录失败跳过，记录目录线索便于排查
+      AppLogger.warn('WebDAV 目录扫描失败', data: {'url': url, 'error': e.toString()});
     }
   }
 

@@ -129,14 +129,15 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
         scrapedAt: DateTime.now().millisecondsSinceEpoch,
       );
 
-      // 1) 写 SharedPreferences 缓存（即时刷新 UI）
-      final sp = await SharedPreferences.getInstance();
-      await sp.setString('scrape_${widget.pathHash}', jsonEncode(media.toJson()));
-
-      // 2) 落盘：中央目录 JSON + 视频旁 .nfo + 海报/头像图片
+      // 1) 先落盘：中央目录 JSON + 视频旁 .nfo + 海报/头像图片
       if (widget.videoItem != null) {
         await ScrapeMediaStore.save(widget.videoItem!, media);
       }
+
+      // 2) 落盘成功后再写 SharedPreferences 即时缓存；顺序反过来时，落盘失败会留下
+      //    "SP 已写、中央未落盘"的双轨不一致（重启后中央读不到该条目）
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString('scrape_${widget.pathHash}', jsonEncode(media.toJson()));
 
       if (mounted) Navigator.pop(context, true);
     } catch (e) {

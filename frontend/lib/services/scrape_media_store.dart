@@ -15,6 +15,7 @@ import '../utils/json_isolate.dart';
 import '../utils/logger.dart';
 import 'scrape_service.dart';
 import 'tmdb_service.dart';
+import 'local_frame_extractor.dart';
 
 class ScrapeMediaStore {
   static const _centralDir = 'scrape_media';
@@ -525,6 +526,8 @@ class ScrapeMediaStore {
     // 中央目录已删，必须失效内存镜像；否则下次 loadCentralAll 返回旧数据，
     // 设置页清除缓存后元数据会被"自动救回"并触发重新下载（与 clearCache 对称）
     _invalidateCentralCache();
+    // 同步清首帧内存缓存（磁盘 frames 目录已随 root 递归删除，此处失效内存兜底）
+    await LocalFrameExtractor.clearAll();
   }
 
   /// 文件夹重命名后迁移中央沙箱：目录内每个视频的 pathHash 由
