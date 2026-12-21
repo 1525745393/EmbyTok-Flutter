@@ -203,8 +203,10 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
       final q = _searchQuery.toLowerCase();
       items = items.where((e) {
         final s = state.scrapedMap[e.pathHash];
-        final title = (s?.title ?? e.name).toLowerCase();
-        return title.contains(q);
+        // 与主 feed filtered 口径一致：并入刮削标题与单集标题，避免改名/外文标题搜不到
+        final haystack =
+            [e.name, s?.title ?? '', s?.episodeTitle ?? ''].join(' ').toLowerCase();
+        return haystack.contains(q);
       }).toList();
     }
     items = _applySort(items, state);

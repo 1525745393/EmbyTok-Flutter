@@ -222,6 +222,10 @@ class LocalLibrarySettingsPage extends ConsumerWidget {
       }
     } catch (e) {
       AppLogger.error('清除刮削缓存失败', error: e);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('清除失败: $e')));
+      }
     }
   }
 

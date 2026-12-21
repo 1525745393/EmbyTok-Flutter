@@ -159,7 +159,9 @@ class LocalVideoState {
         return haystack.contains(k);
       }).toList();
     }
-    // 类型筛选（P1 #6）
+    // 类型筛选（P1 #6）。注意：短视频 mediaType=='short' 通常无刮削记录，
+    // s==null 时会归入"未识别"桶；类型筛选 Chip 当前未接线（typeFilter 恒为 null），
+    // 此分支暂不可达，归类口径维持现状。
     if (typeFilter != null) {
       list = list.where((e) {
         final s = scrapedMap[e.pathHash];

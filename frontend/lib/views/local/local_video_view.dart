@@ -21,6 +21,7 @@ import '../../providers/local_video_provider.dart';
 import '../../providers/file_sources_provider.dart';
 import '../../services/local_video_service.dart';
 import '../../services/scrape_service.dart';
+import '../../services/scrape_media_store.dart';
 import '../../services/tmdb_service.dart';
 import 'local_play_page.dart';
 import 'tmdb_search_page.dart';
@@ -806,32 +807,6 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
     );
   }
 
-  /// 统计行（P1 #5）：基于当前过滤后的列表
-  String _buildStatsLineFor(List<LocalVideoItem> items, LocalVideoState state) {
-    int movies = 0, tvs = 0, unscraped = 0;
-    int totalBytes = 0;
-    for (final it in items) {
-      totalBytes += it.sizeBytes;
-      final s = state.scrapedMap[it.pathHash];
-      if (s == null) {
-        unscraped++;
-      } else if (s.type == 'tv') {
-        tvs++;
-      } else {
-        movies++;
-      }
-    }
-    String sizeLabel;
-    if (totalBytes < 1024 * 1024) {
-      sizeLabel = '${(totalBytes / 1024).toStringAsFixed(1)} MB';
-    } else if (totalBytes < 1024 * 1024 * 1024) {
-      sizeLabel = '${(totalBytes / 1024 / 1024).toStringAsFixed(1)} MB';
-    } else {
-      sizeLabel = '${(totalBytes / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
-    }
-    return '$movies 部电影 · $tvs 部剧集 · $unscraped 未识别 · 占用 $sizeLabel';
-  }
-
   /// 统计行（P1 #5）
   String _buildStatsLine(LocalVideoState state) {
     int movies = 0, tvs = 0, unscraped = 0, incomplete = 0;
@@ -1197,29 +1172,37 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
           int epCount = 1;
           String? missingLabel;
           if (s != null && s.type == 'tv') {
-            final eps = items
-                .where((e) =>
-                    state.scrapedMap[e.pathHash]?.type == 'tv' &&
-                    state.scrapedMap[e.pathHash]?.title == s.title)
-                .map((e) => state.scrapedMap[e.pathHash]!.episode ?? 0)
-                .where((e) => e > 0)
-                .toSet()
-                .toList()
-              ..sort();
-            epCount = eps.length;
-            // P2#8 缺集检测：1..max 中缺失的
-            if (eps.isNotEmpty) {
-              final maxEp = eps.last;
-              final have = eps.toSet();
+            // 按季分组：跨季同集号不混算缺集（O-10）
+            final bySeason = <int, Set<int>>{};
+            for (final e in items) {
+              final es = state.scrapedMap[e.pathHash];
+              if (es?.type != 'tv' || es?.title != s.title) continue;
+              final season = es!.season ?? 1;
+              final episode = es.episode ?? 0;
+              if (episode > 0) bySeason.putIfAbsent(season, () => {}).add(episode);
+            }
+            epCount = bySeason.values.fold<int>(0, (sum, set) => sum + set.length);
+            // P2#8 缺集检测：每季 1..max 中缺失的
+            final missingParts = <String>[];
+            var missingTotal = 0;
+            for (final entry in bySeason.entries) {
+              final season = entry.key;
+              final have = entry.value;
+              final maxEp = have.reduce((a, b) => a > b ? a : b);
               final missing = List.generate(maxEp, (i) => i + 1)
                   .where((n) => !have.contains(n))
                   .toList();
               if (missing.isNotEmpty) {
-                final shown = missing.take(3).join('、E');
-                missingLabel = missing.length > 3
-                    ? '缺 E$shown 等${missing.length}集'
-                    : '缺 E$shown';
+                missingTotal += missing.length;
+                final epShown = missing.take(3).join('、E');
+                missingParts.add(season > 1 ? 'S${season}E$epShown' : 'E$epShown');
               }
+            }
+            if (missingTotal > 0) {
+              final shown = missingParts.take(3).join('、');
+              missingLabel = missingTotal > 3
+                  ? '缺 $shown 等$missingTotal集'
+                  : '缺 $shown';
             }
           }
           return _GridCard(
@@ -1900,7 +1883,8 @@ class _ListTileItem extends StatelessWidget {
         height: 40,
         scraped: scraped,
       ),
-      title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(scraped?.title ?? item.name,
+          maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         '${item.durationLabel} · ${item.sizeLabel}'
         '${item.relativePath != null ? ' · ${item.relativePath}' : ''}',

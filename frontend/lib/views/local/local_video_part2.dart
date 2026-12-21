@@ -352,16 +352,26 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
       await Future.wait(batch.map((it) async {
         final ep = ScrapeService.extractEpisode(it.name);
         if (ep == null) return;
-        final details =
-            await TmdbService.getTvEpisodeDetails(tvId, ep.season, ep.episode);
-        if (details.isNotEmpty) {
-          _epInfo['${ep.season}-${ep.episode}'] = {
-            'name': details['name'] ?? '',
-            'overview': details['overview'] ?? '',
-            'stillPath': details['still_path'],
-            'airDate': details['air_date'] ?? '',
-            'runtime': details['runtime'],
-          };
+        try {
+          final details =
+              await TmdbService.getTvEpisodeDetails(tvId, ep.season, ep.episode);
+          if (details.isNotEmpty) {
+            _epInfo['${ep.season}-${ep.episode}'] = {
+              'name': details['name'] ?? '',
+              'overview': details['overview'] ?? '',
+              'stillPath': details['still_path'],
+              'airDate': details['air_date'] ?? '',
+              'runtime': details['runtime'],
+            };
+          }
+        } catch (e) {
+          // 单集详情失败跳过，不阻塞同批其他集与后续批次（与 provider
+          // scrapeMissing 的 per-item catch 口径一致）
+          AppLogger.warn('剧集详情拉取失败', data: {
+            'season': ep.season,
+            'episode': ep.episode,
+            'error': e.toString(),
+          });
         }
       }));
       if (mounted) setState(() => _loadedEpInfo = true);
@@ -529,31 +539,57 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
             icon: const Icon(Icons.refresh, color: Colors.white),
             tooltip: '重新刮削',
             onPressed: () async {
-              ScaffoldMessenger.of(context)
+              final messenger = ScaffoldMessenger.of(context);
+              messenger
                   .showSnackBar(const SnackBar(content: Text('正在重新刮削…')));
-              final result =
-                  await ScrapeService.scrapeTvSeries(widget.folderName);
-              if (result != null) {
-                // 整剧所有集共享系列元数据；scrapeTvSeries 结果不含季集号，
-                // 逐集按文件名解析保留 SxxExx，避免覆盖缓存后角标/缺集检测失效
-                final cached = Map<String, ScrapedMedia>.from(
-                    ref.read(localVideoProvider).scrapedMap);
-                for (final it in sorted) {
-                  final ep = ScrapeService.extractEpisode(it.name);
-                  final media = ep != null
-                      ? ScrapeService.applyEpisodeInfo(
-                          result, ep.season, ep.episode)
-                      : result;
-                  cached[it.pathHash] = media;
-                  // 整剧重刮必须逐集落盘：仅 updateScrapedMap 只改内存，重启后
-                  // loadCache 从 SP 读回旧数据导致结果丢失（与详情页重刮 saveCache
-                  // 持久化路径一致，batch 25 F1；saveCache 保留旧 scrapedAt）
-                  await ScrapeService.saveCache(it.pathHash, media);
+              final historyPath =
+                  widget.items.firstOrNull?.path ?? widget.folderName;
+              try {
+                final result =
+                    await ScrapeService.scrapeTvSeries(widget.folderName);
+                if (result != null) {
+                  // 整剧所有集共享系列元数据；scrapeTvSeries 结果不含季集号，
+                  // 逐集按文件名解析保留 SxxExx，避免覆盖缓存后角标/缺集检测失效
+                  final cached = Map<String, ScrapedMedia>.from(
+                      ref.read(localVideoProvider).scrapedMap);
+                  for (final it in sorted) {
+                    final ep = ScrapeService.extractEpisode(it.name);
+                    final media = ep != null
+                        ? ScrapeService.applyEpisodeInfo(
+                            result, ep.season, ep.episode)
+                        : result;
+                    cached[it.pathHash] = media;
+                    // 整剧重刮必须逐集落盘：仅 updateScrapedMap 只改内存，重启后
+                    // loadCache 从 SP 读回旧数据导致结果丢失（与详情页重刮 saveCache
+                    // 持久化路径一致，batch 25 F1；saveCache 保留旧 scrapedAt）
+                    await ScrapeService.saveCache(it.pathHash, media);
+                  }
+                  ref.read(localVideoProvider.notifier).updateScrapedMap(cached);
+                  if (!context.mounted) return;
+                  messenger.showSnackBar(const SnackBar(content: Text('刮削完成')));
+                } else {
+                  // 未匹配到剧集：记录失败历史并提示（与详情页重刮口径一致）
+                  await ScrapeMediaStore.recordHistory(
+                    videoPath: historyPath,
+                    status: 'failed',
+                    matchedTitle: widget.folderName,
+                    error: '未找到匹配结果',
+                  );
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                        const SnackBar(content: Text('未找到匹配结果')));
+                  }
                 }
-                ref.read(localVideoProvider.notifier).updateScrapedMap(cached);
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('刮削完成')));
+              } catch (e) {
+                await ScrapeMediaStore.recordHistory(
+                  videoPath: historyPath,
+                  status: 'failed',
+                  matchedTitle: widget.folderName,
+                  error: e.toString(),
+                );
+                if (context.mounted) {
+                  messenger.showSnackBar(SnackBar(content: Text('刮削失败: $e')));
+                }
               }
             },
           ),
