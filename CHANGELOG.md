@@ -1,3 +1,10 @@
+## [2.412.23](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.22...v2.412.23) (2026-12-21)
+
+
+### Bug Fixes
+
+* 目录浏览选择按钮在加载态禁止选择未确认可读的目录 ([7b760d0](https://github.com/1525745393/EmbyTok-Flutter/commit/7b760d04fb7a8f891016239e8bd7d41dbca2c1e8))
+
 ## [2.412.22](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.21...v2.412.22) (2026-12-21)
 
 
