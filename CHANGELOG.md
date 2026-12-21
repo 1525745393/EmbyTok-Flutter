@@ -1,3 +1,10 @@
+## [2.412.24](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.23...v2.412.24) (2026-12-21)
+
+
+### Bug Fixes
+
+* 本地视频删除改走全套删除链路并清理残留状态与首帧缓存 ([6eccd09](https://github.com/1525745393/EmbyTok-Flutter/commit/6eccd092eb2e3405795c18571f9e472f33ac5774))
+
 ## [2.412.23](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.22...v2.412.23) (2026-12-21)
 
 
