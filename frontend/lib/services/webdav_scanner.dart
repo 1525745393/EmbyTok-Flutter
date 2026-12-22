@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
 
 import '../models/file_source.dart';
@@ -11,6 +14,54 @@ import '../utils/logger.dart';
 class WebdavScanner {
   /// 最多收集 5000 个视频，与本地目录扫描器口径一致，避免大库递归过久
   static const int maxFiles = 5000;
+
+  /// 测试 WebDAV 连通性（与 [SmbScanner.testConnection] 口径对称）
+  ///
+  /// 发一次 PROPFIND 探测根目录：返回 null 表示连通（207/200），
+  /// 否则返回面向用户的错误文案（认证失败 / 状态码 / 不可达 / 超时 / 地址格式）。
+  static Future<String?> testConnection({
+    required String url,
+    String? username,
+    String? password,
+  }) async {
+    final baseUrl = url.trim();
+    if (baseUrl.isEmpty) return '请填写 WebDAV 地址';
+
+    final auth =
+        'Basic ${base64Encode(utf8.encode('${username ?? ''}:${password ?? ''}'))}';
+    http.Client? client;
+    try {
+      final uri = Uri.parse(baseUrl);
+      client = http.Client();
+      final req = http.Request('PROPFIND', uri);
+      req.headers.addAll({
+        'Authorization': auth,
+        'Depth': '1',
+        'Content-Type': 'application/xml; charset=utf-8',
+      });
+      req.body = '<?xml version="1.0"?>'
+          '<d:propfind xmlns:d="DAV:"><d:prop><d:displayname/></d:prop></d:propfind>';
+      final streamed =
+          await client.send(req).timeout(const Duration(seconds: 10));
+      final resp = await http.Response.fromStream(streamed);
+
+      if (resp.statusCode == 207 || resp.statusCode == 200) return null;
+      if (resp.statusCode == 401 || resp.statusCode == 403) {
+        return '认证失败（用户名或密码错误）';
+      }
+      return '服务器返回状态码 ${resp.statusCode}';
+    } on SocketException catch (e) {
+      return '无法连接 $baseUrl — ${e.message}';
+    } on TimeoutException {
+      return '连接超时，请检查地址与网络';
+    } on FormatException catch (e) {
+      return '地址格式错误: $e';
+    } catch (e) {
+      return '连接失败: $e';
+    } finally {
+      client?.close();
+    }
+  }
 
   /// 扫描 WebDAV 源，返回视频项列表
   Future<List<LocalVideoItem>> scan(FileSource source) async {

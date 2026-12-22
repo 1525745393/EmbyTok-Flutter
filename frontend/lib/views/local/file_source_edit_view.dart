@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/file_source.dart';
 import '../../providers/file_sources_provider.dart';
 import '../../services/smb_scanner.dart';
+import '../../services/webdav_scanner.dart';
 import '../../utils/constants.dart';
 
 /// 文件源添加/编辑表单（P0 第二批）
@@ -58,10 +59,11 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
   }
 
   FileSourceType get _type => widget.existing?.type ?? widget.type!;
+  bool get _isWebdav => _type == FileSourceType.webdav;
 
   @override
   Widget build(BuildContext context) {
-    final isWebdav = _type == FileSourceType.webdav;
+    final isWebdav = _isWebdav;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existing == null ? '添加文件源' : '编辑文件源'),
@@ -120,13 +122,12 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
             obscureText: true,
           ),
           const SizedBox(height: kSpacingXl),
-          // SMB 连接测试按钮
-          if (!isWebdav)
-            OutlinedButton.icon(
-              onPressed: _testing ? null : _testSmbConnection,
-              icon: const Icon(Icons.wifi_tethering),
-              label: const Text('测试连接'),
-            ),
+          // 连接测试按钮：WebDAV / SMB 共用，按类型分派探测
+          OutlinedButton.icon(
+            onPressed: _testing ? null : _testConnection,
+            icon: const Icon(Icons.wifi_tethering),
+            label: const Text('测试连接'),
+          ),
           const SizedBox(height: kSpacingMd),
           FilledButton(
             onPressed: _save,
@@ -140,28 +141,35 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
   /// 解析 SMB 端口：委托给顶层纯函数 [resolveSmbPort]，便于单测
   int? _resolveSmbPort() => resolveSmbPort(_port.text);
 
-  /// 测试 SMB 连通性（P0 增强）
-  Future<void> _testSmbConnection() async {
-    // P3 修复：防重入——测试进行中再次点击直接忽略（按钮同时禁用）
+  /// 测试连接：按类型分派 WebDAV / SMB 探测，共用防重入、loading 与结果提示
+  Future<void> _testConnection() async {
     if (_testing) return;
-    final host = _host.text.trim();
-    if (host.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先填写主机地址')),
-      );
-      return;
+
+    // 字段前置校验：不通过直接提示，不进入测试态
+    if (_isWebdav) {
+      if (_url.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先填写 WebDAV 地址')));
+        return;
+      }
+    } else {
+      if (_host.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先填写主机地址')));
+        return;
+      }
+      if (_resolveSmbPort() == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('端口非法，请输入 1-65535 的数字')),
+        );
+        return;
+      }
     }
-    final port = _resolveSmbPort();
-    if (port == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('端口非法，请输入 1-65535 的数字')),
-      );
-      return;
-    }
+
     _testing = true;
     try {
       showDialog<Widget>(context: context,
-        // P3/P2 同族修复：系统返回键不能关闭加载框，避免 await 完成后
+        // 系统返回键不能关闭加载框，避免 await 完成后
         // Navigator.pop 误 pop 掉表单页
         barrierDismissible: false,
         builder: (_) => const PopScope(
@@ -169,13 +177,19 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
           child: Center(child: CircularProgressIndicator()),
         ),
       );
-      final err = await SmbScanner.testConnection(
-        host: host,
-        port: port,
-        username: _user.text.trim(),
-        password: _password.text,
-        share: _share.text.trim(),
-      );
+      final String? err = _isWebdav
+          ? await WebdavScanner.testConnection(
+              url: _url.text.trim(),
+              username: _user.text.trim(),
+              password: _password.text,
+            )
+          : await SmbScanner.testConnection(
+              host: _host.text.trim(),
+              port: _resolveSmbPort()!,
+              username: _user.text.trim(),
+              password: _password.text,
+              share: _share.text.trim(),
+            );
       if (!mounted) return;
       Navigator.pop(context); // 关闭 loading
       ScaffoldMessenger.of(context).showSnackBar(
@@ -188,6 +202,7 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
       _testing = false;
     }
   }
+
 
   Future<void> _save() async {
     // 校验必填字段
