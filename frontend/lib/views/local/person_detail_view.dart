@@ -218,11 +218,11 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                     child: Center(
                       child: Column(
                         children: [
-                          const Icon(Icons.person_off,
-                              size: 48, color: Colors.grey),
+                          Icon(Icons.person_off,
+                              size: 48, color: scheme.onSurfaceVariant),
                           const SizedBox(height: 12),
                           Text('暂无法获取演员信息',
-                              style: TextStyle(color: Colors.grey[600])),
+                              style: TextStyle(color: scheme.onSurfaceVariant)),
                           const SizedBox(height: 12),
                           // 错误态必须提供真实可用的重试入口，否则只能退出重进；
                           // 点击即回 loading 态展示进度（_load 内部完成后再切内容/错误态）

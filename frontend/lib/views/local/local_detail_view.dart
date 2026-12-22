@@ -1143,11 +1143,12 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
 
   /// 评论为空/加载失败时的占位 + 手动刷新（P3：失败可重试）
   Widget _retryReviews(ScrapedMedia scraped, {bool failed = false}) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Text(
           failed ? '评论加载失败' : '暂无评论',
-          style: const TextStyle(color: Colors.white38, fontSize: 12),
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
         ),
         TextButton.icon(
           icon: const Icon(Icons.refresh, size: 14),

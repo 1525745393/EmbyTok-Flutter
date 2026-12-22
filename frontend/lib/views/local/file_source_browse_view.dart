@@ -325,6 +325,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.source.name),
@@ -438,7 +439,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                         const SizedBox(height: 8),
                         Text(_error!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.grey)),
+                            style: TextStyle(color: scheme.onSurfaceVariant)),
                         const SizedBox(height: 16),
                         FilledButton(onPressed: _scan, child: const Text('重试')),
                       ],
@@ -457,7 +458,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                                   ? Icons.check_circle_outline
                                   : Icons.video_library_outlined,
                               size: 48,
-                              color: Colors.grey,
+                              color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: 12),
                             Text(
@@ -465,7 +466,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                                   ? 'SMB 连接成功，文件列表开发中'
                                   : '未找到视频文件',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.grey),
+                              style: TextStyle(color: scheme.onSurfaceVariant),
                             ),
                           ],
                         ),

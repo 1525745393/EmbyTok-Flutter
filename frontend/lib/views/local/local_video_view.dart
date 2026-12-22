@@ -1545,18 +1545,20 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 80),
-        const Icon(Icons.video_library_outlined, size: 64, color: Colors.grey),
+        Icon(Icons.video_library_outlined,
+            size: 64, color: scheme.onSurfaceVariant),
         const SizedBox(height: 16),
         const Center(child: Text('没有找到本地视频')),
         const SizedBox(height: 8),
-        const Center(
+        Center(
           child: Text(
             '请先在设置中添加文件源并扫描',
-            style: TextStyle(color: Colors.grey, fontSize: 12),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
         ),
         const SizedBox(height: 16),
