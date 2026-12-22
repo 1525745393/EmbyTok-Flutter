@@ -1,7 +1,6 @@
 import 'dart:io';
 import '../../utils/logger.dart';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,11 +13,11 @@ import '../../services/local_dir_scanner.dart';
 import '../../services/local_video_service.dart';
 import '../../services/scrape_service.dart';
 import '../../services/scrape_media_store.dart';
-import '../../utils/image_cache_manager.dart';
 import '../../services/smb_scanner.dart';
 import '../../services/tmdb_service.dart';
 import '../../services/webdav_scanner.dart';
 import '../../widgets/loading_state_card.dart';
+import '../../widgets/local/local_video_thumbnail.dart';
 import 'local_play_page.dart';
 import '../../utils/constants.dart';
 
@@ -334,7 +333,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               onPressed: _showHelp,
               icon: const Icon(Icons.help_outline),
               tooltip: '使用帮助'),
-          IconButton(onPressed: _scan, icon: const Icon(Icons.refresh)),
+          IconButton(
+              onPressed: _scan,
+              icon: const Icon(Icons.refresh),
+              tooltip: '重新扫描'),
           IconButton(
               onPressed: _showRenameHistory,
               icon: const Icon(Icons.history),
@@ -1835,38 +1837,26 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               width: 48,
               height: 68,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: s?.posterPath != null
-                    ? CachedNetworkImage(
-                        imageUrl:
-                            TmdbService.posterUrl(s!.posterPath!, size: 'w300'),
-                        fit: BoxFit.cover,
-                        // 统一走缩略图缓存管理器 + 限制解码尺寸，避免滚动重建抖动和 OOM
-                        cacheManager: AppImageCacheManager.thumbnail,
-                        memCacheWidth: 240,
-                        memCacheHeight: 340,
-                      )
-                    : Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Container(
-                              color: Colors.grey[800],
-                              child: const Icon(Icons.movie, size: 20)),
-                          if (s != null)
-                            Positioned(
-                              top: 2,
-                              right: 2,
-                              child: Container(
-                                padding: const EdgeInsets.all(1),
-                                decoration: BoxDecoration(
-                                    color: Colors.green,
-                                    borderRadius: BorderRadius.circular(6)),
-                                child: const Icon(Icons.check,
-                                    size: 10, color: Colors.white),
-                              ),
-                            ),
-                        ],
+                borderRadius: BorderRadius.circular(kRadiusSm),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    LocalVideoThumbnail(item: item, scraped: s),
+                    if (s != null)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: Container(
+                          padding: const EdgeInsets.all(1),
+                          decoration: BoxDecoration(
+                              color: Colors.green,
+                              borderRadius: BorderRadius.circular(kRadiusSm)),
+                          child: const Icon(Icons.check,
+                              size: 10, color: Colors.white),
+                        ),
                       ),
+                  ],
+                ),
               ),
             ),
       title: s == null

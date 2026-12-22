@@ -859,18 +859,12 @@ class _BackdropCard extends ConsumerWidget {
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: s?.backdropPath != null
-                  ? CachedNetworkImage(
-                      imageUrl: TmdbService.backdropUrl(s!.backdropPath!),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                    )
-                  : Container(
-                      color: Colors.grey[800],
-                      child: const Icon(Icons.movie,
-                          size: 40, color: Colors.white30),
-                    ),
+              borderRadius: BorderRadius.circular(kRadiusMd),
+              child: LocalBackdropImage(
+                item: item,
+                backdropPath: s?.backdropPath,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           const SizedBox(height: 6),

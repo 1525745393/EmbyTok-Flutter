@@ -146,6 +146,7 @@ class _LocalVideoThumbnailState extends State<LocalVideoThumbnail> {
   Widget _posterCdn() => CachedNetworkImage(
         imageUrl: TmdbService.posterUrl(widget.scraped!.posterPath!),
         fit: widget.fit,
+        placeholder: (_, __) => const _ThumbPlaceholder(),
         errorWidget: (_, __, ___) => _localContent(context),
       );
 
@@ -160,9 +161,26 @@ class _LocalVideoThumbnailState extends State<LocalVideoThumbnail> {
 
   Widget _fallback(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return _ThumbPlaceholder(
+      icon: widget.fallbackIcon,
+      color: scheme.onSurface.withValues(alpha: 0.5),
+    );
+  }
+}
+
+/// 缩略图统一占位：主题灰底 + 居中图标（避免兜底图标贴左上角）
+class _ThumbPlaceholder extends StatelessWidget {
+  const _ThumbPlaceholder({this.icon = Icons.movie, this.color});
+
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       color: scheme.surfaceContainerHighest,
-      child: Icon(widget.fallbackIcon, size: 20),
+      child: Center(child: Icon(icon, size: 20, color: color)),
     );
   }
 }

@@ -70,6 +70,7 @@ class _LocalPosterImageState extends State<LocalPosterImage> {
   Widget _cdn() => CachedNetworkImage(
         imageUrl: TmdbService.posterUrl(widget.posterPath!),
         fit: widget.fit,
+        placeholder: (_, __) => widget.placeholder,
         errorWidget: (_, __, ___) => widget.placeholder,
       );
 }
@@ -132,7 +133,10 @@ class _LocalBackdropImageState extends State<LocalBackdropImage> {
   Widget _cdn() => CachedNetworkImage(
         imageUrl: TmdbService.backdropUrl(widget.backdropPath!),
         fit: widget.fit,
-        errorWidget: (_, __, ___) => const ColoredBox(color: imagePlaceholderBackground),
+        placeholder: (_, __) =>
+            const ColoredBox(color: imagePlaceholderBackground),
+        errorWidget: (_, __, ___) =>
+            const ColoredBox(color: imagePlaceholderBackground),
       );
 }
 
@@ -183,13 +187,15 @@ class _LocalStillImageState extends State<LocalStillImage> {
   }
 
   Widget _cdn() {
+    const placeholder = ColoredBox(color: imagePlaceholderBackground);
     if (widget.stillPath == null || widget.stillPath!.isEmpty) {
-      return const ColoredBox(color: imagePlaceholderBackground);
+      return placeholder;
     }
     return CachedNetworkImage(
       imageUrl: TmdbService.posterUrl(widget.stillPath!, size: 'w300'),
       fit: widget.fit,
-      errorWidget: (_, __, ___) => const ColoredBox(color: imagePlaceholderBackground),
+      placeholder: (_, __) => placeholder,
+      errorWidget: (_, __, ___) => placeholder,
     );
   }
 }
@@ -246,20 +252,26 @@ class _LocalCastAvatarState extends State<LocalCastAvatar> {
   }
 
   Widget _cdn() {
+    final scheme = Theme.of(context).colorScheme;
     if (widget.profilePath == null || widget.profilePath!.isEmpty) {
-      return Container(
-        width: widget.size, height: widget.size,
-        color: Colors.grey[800],
-        child: Icon(Icons.person, size: widget.size * 0.5, color: Colors.white30),
-      );
+      return _avatarPlaceholder(scheme);
     }
     return CachedNetworkImage(
       imageUrl: TmdbService.posterUrl(widget.profilePath!, size: 'w185'),
       width: widget.size, height: widget.size, fit: BoxFit.cover,
-      errorWidget: (_, __, ___) => Container(
-        width: widget.size, height: widget.size,
-        color: Colors.grey[800],
-        child: Icon(Icons.person, size: widget.size * 0.5, color: Colors.white30),
+      placeholder: (_, __) => _avatarPlaceholder(scheme),
+      errorWidget: (_, __, ___) => _avatarPlaceholder(scheme),
+    );
+  }
+
+  Widget _avatarPlaceholder(ColorScheme scheme) {
+    return Container(
+      width: widget.size, height: widget.size,
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(Icons.person,
+            size: widget.size * 0.5,
+            color: scheme.onSurface.withValues(alpha: 0.5)),
       ),
     );
   }

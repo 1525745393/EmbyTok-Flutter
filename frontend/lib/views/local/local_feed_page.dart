@@ -81,8 +81,12 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
         );
       }
       return Scaffold(
+        backgroundColor: Colors.black,
         appBar: AppBar(title: const Text('本地视频流')),
-        body: const Center(child: Text('暂无本地视频，请先在设置里添加文件源并刮削')),
+        body: const Center(
+          child: Text('暂无本地视频，请先在设置里添加文件源并刮削',
+              style: TextStyle(color: Colors.white54)),
+        ),
       );
     }
     // 缩表后校正当前索引（删除/切源导致列表变短）

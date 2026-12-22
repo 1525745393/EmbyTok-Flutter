@@ -33,6 +33,18 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
   late final Future<File?> _castFileFuture =
       ScrapeMediaStore.castFile(widget.personId);
 
+  /// 海报/剧照统一占位：主题灰底 + 居中图标
+  Widget _posterPlaceholder(ColorScheme scheme,
+      {double? height, IconData icon = Icons.movie}) {
+    return Container(
+      height: height,
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(icon, color: scheme.onSurface.withValues(alpha: 0.5)),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -157,6 +169,10 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                           imageUrl: TmdbService.personUrl(widget.profilePath!,
                               size: 'h632'),
                           fit: BoxFit.cover,
+                          placeholder: (_, __) =>
+                              ColoredBox(color: scheme.surfaceContainerHighest),
+                          errorWidget: (_, __, ___) =>
+                              ColoredBox(color: scheme.surfaceContainerHighest),
                         );
                       },
                     )
@@ -301,14 +317,15 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                                                             size: 'w185'),
                                                     height: 150,
                                                     fit: BoxFit.cover,
+                                                    placeholder: (_, __) =>
+                                                        _posterPlaceholder(
+                                                            scheme),
+                                                    errorWidget: (_, __, ___) =>
+                                                        _posterPlaceholder(
+                                                            scheme),
                                                   )
-                                                : Container(
-                                                    height: 150,
-                                                    color: scheme
-                                                        .surfaceContainerHighest,
-                                                    child:
-                                                        const Icon(Icons.movie),
-                                                  ),
+                                                : _posterPlaceholder(scheme,
+                                                    height: 150),
                                           ),
                                           if (inLibrary)
                                             Positioned(
@@ -397,13 +414,18 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                                                             size: 'w185'),
                                                     height: 150,
                                                     fit: BoxFit.cover,
+                                                    placeholder: (_, __) =>
+                                                        _posterPlaceholder(
+                                                            scheme,
+                                                            icon: Icons.tv),
+                                                    errorWidget: (_, __, ___) =>
+                                                        _posterPlaceholder(
+                                                            scheme,
+                                                            icon: Icons.tv),
                                                   )
-                                                : Container(
+                                                : _posterPlaceholder(scheme,
                                                     height: 150,
-                                                    color: scheme
-                                                        .surfaceContainerHighest,
-                                                    child: const Icon(Icons.tv),
-                                                  ),
+                                                    icon: Icons.tv),
                                           ),
                                           if (inLibrary)
                                             Positioned(

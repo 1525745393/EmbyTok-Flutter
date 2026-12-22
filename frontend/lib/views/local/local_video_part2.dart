@@ -104,16 +104,8 @@ class _FavSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700)),
-              Text('查看所有',
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-            ],
-          ),
+          child: Text(title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ),
         SizedBox(
           height: useBackdrop ? 180 : 200,
@@ -151,21 +143,15 @@ class _FavSection extends StatelessWidget {
                       Stack(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(kRadiusMd),
                             child: SizedBox(
                               width: useBackdrop ? 280 : 120,
                               height: useBackdrop ? 150 : 160,
-                              child: s?.posterPath != null
-                                  ? CachedNetworkImage(
-                                      imageUrl:
-                                          TmdbService.posterUrl(s!.posterPath!),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : Container(
-                                      color: Colors.grey[800],
-                                      child: const Icon(Icons.movie,
-                                          size: 32, color: Colors.white54),
-                                    ),
+                              child: LocalPosterImage(
+                                item: it,
+                                posterPath: s?.posterPath,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           if (isTv && tvGroups != null)
@@ -266,17 +252,10 @@ class _FavActorsSection extends StatelessWidget {
                   margin: const EdgeInsets.only(right: kSpacingMd),
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundImage: a['profilePath'] != null &&
-                                a['profilePath']!.isNotEmpty
-                            ? CachedNetworkImageProvider(
-                                TmdbService.personUrl(a['profilePath']!))
-                            : null,
-                        child: a['profilePath'] == null ||
-                                a['profilePath']!.isEmpty
-                            ? const Icon(Icons.person, size: 32)
-                            : null,
+                      LocalCastAvatar(
+                        personId: id ?? 0,
+                        profilePath: a['profilePath'],
+                        size: 64,
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -389,13 +368,16 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
   }
 
   Widget _stillFallback(ScrapedMedia? meta) {
+    final scheme = Theme.of(context).colorScheme;
+    final placeholder = ColoredBox(color: scheme.surfaceContainerHighest);
     if (meta?.backdropPath != null) {
       return CachedNetworkImage(
           imageUrl: TmdbService.backdropUrl(meta!.backdropPath!),
           fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => Container(color: Colors.grey[800]));
+          placeholder: (_, __) => placeholder,
+          errorWidget: (_, __, ___) => placeholder);
     }
-    return Container(color: Colors.grey[800]);
+    return placeholder;
   }
 
   /// 分享单集：系统媒体库 item 的 path 为空，经 AssetEntity.fromId 取真实路径（与详情页分享一致）
@@ -470,7 +452,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
             EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + kSpacingXl),
         children: [
           _buildBackdrop(context, ref, sorted, meta, allFaved),
-          _buildPosterBackdropRow(context, meta),
+          _buildPosterBackdropRow(context, first, meta),
           _buildGenreRatingTags(meta),
           _buildOverview(meta),
           _buildSeasonHeader(context, seasonLabel, sorted, meta),
@@ -497,11 +479,11 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
         SizedBox(
           height: 280,
           width: double.infinity,
-          child: meta?.backdropPath != null
-              ? CachedNetworkImage(
-                  imageUrl: TmdbService.backdropUrl(meta!.backdropPath!),
-                  fit: BoxFit.cover)
-              : Container(color: Colors.grey[900]),
+          child: LocalBackdropImage(
+            item: first,
+            backdropPath: meta?.backdropPath,
+            fit: BoxFit.cover,
+          ),
         ),
         Container(
           height: 280,
@@ -708,7 +690,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
   }
 
   /// 海报 + backdrop 并排（点击看大图）
-  Widget _buildPosterBackdropRow(BuildContext context, ScrapedMedia? meta) {
+  Widget _buildPosterBackdropRow(
+      BuildContext context, LocalVideoItem item, ScrapedMedia? meta) {
     if (meta?.posterPath == null) return const SizedBox.shrink();
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -719,34 +702,39 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () =>
-                    _openImageViewer(TmdbService.posterUrl(meta.posterPath!)),
+                onTap: meta?.posterPath != null
+                    ? () => _openImageViewer(TmdbService.posterUrl(meta!.posterPath!))
+                    : null,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                    imageUrl: TmdbService.posterUrl(meta!.posterPath!),
+                  borderRadius: BorderRadius.circular(kRadiusMd),
+                  child: SizedBox(
                     width: 90,
                     height: 135,
-                    fit: BoxFit.cover,
+                    child: LocalPosterImage(
+                      item: item,
+                      posterPath: meta?.posterPath,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: kSpacingMd),
               Expanded(
                 child: GestureDetector(
-                  onTap: meta.backdropPath != null
+                  onTap: meta?.backdropPath != null
                       ? () => _openImageViewer(
-                          TmdbService.backdropUrl(meta.backdropPath!))
+                          TmdbService.backdropUrl(meta!.backdropPath!))
                       : null,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: meta.backdropPath != null
-                        ? CachedNetworkImage(
-                            imageUrl:
-                                TmdbService.backdropUrl(meta.backdropPath!),
-                            height: 135,
-                            fit: BoxFit.cover)
-                        : Container(height: 135, color: Colors.grey[800]),
+                    borderRadius: BorderRadius.circular(kRadiusMd),
+                    child: SizedBox(
+                      height: 135,
+                      child: LocalBackdropImage(
+                        item: item,
+                        backdropPath: meta?.backdropPath,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -762,6 +750,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
   Widget _buildGenreRatingTags(ScrapedMedia? meta) {
     if (meta?.genres == null || meta!.genres.isEmpty)
       return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -776,8 +765,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                        color: Colors.grey[800],
-                        borderRadius: BorderRadius.circular(4)),
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(kRadiusSm)),
                     child: Text(g, style: const TextStyle(fontSize: 11)),
                   )),
               if (meta.rating != null)
@@ -931,6 +920,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                           ? CachedNetworkImage(
                               imageUrl: TmdbService.stillUrl(stillPath),
                               fit: BoxFit.cover,
+                              placeholder: (_, __) => _stillFallback(meta),
                               errorWidget: (_, __, ___) => _stillFallback(meta))
                           : _stillFallback(meta),
                       // 底部渐变
@@ -1050,23 +1040,10 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                 width: 70,
                 child: Column(
                   children: [
-                    ClipOval(
-                      child: SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: profile != null
-                            ? CachedNetworkImage(
-                                imageUrl: TmdbService.personUrl(profile),
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Container(
-                                    color: Colors.grey[800],
-                                    child: const Icon(Icons.person,
-                                        color: Colors.white24)))
-                            : Container(
-                                color: Colors.grey[800],
-                                child: const Icon(Icons.person,
-                                    color: Colors.white24)),
-                      ),
+                    LocalCastAvatar(
+                      personId: personId ?? 0,
+                      profilePath: profile,
+                      size: 56,
                     ),
                     const SizedBox(height: 4),
                     Text(c['name'] ?? '',
@@ -1116,6 +1093,8 @@ class _AllEpisodesPage extends StatelessWidget {
           final airDate = info?['airDate'] as String?;
           final runtime = info?['runtime'] as int?;
           final overview = info?['overview'] as String?;
+          final scheme = Theme.of(context).colorScheme;
+          final placeholder = ColoredBox(color: scheme.surfaceContainerHighest);
           return ListTile(
             onTap: () => Navigator.push(
                 context,
@@ -1123,7 +1102,7 @@ class _AllEpisodesPage extends StatelessWidget {
                     builder: (_) =>
                         LocalPlayPage(items: sorted, initialIndex: i))),
             leading: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(kRadiusSm),
               child: SizedBox(
                 width: 100,
                 height: 60,
@@ -1131,16 +1110,16 @@ class _AllEpisodesPage extends StatelessWidget {
                     ? CachedNetworkImage(
                         imageUrl: TmdbService.stillUrl(stillPath),
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) =>
-                            Container(color: Colors.grey[800]))
+                        placeholder: (_, __) => placeholder,
+                        errorWidget: (_, __, ___) => placeholder)
                     : meta?.backdropPath != null
                         ? CachedNetworkImage(
                             imageUrl:
                                 TmdbService.backdropUrl(meta!.backdropPath!),
                             fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) =>
-                                Container(color: Colors.grey[800]))
-                        : Container(color: Colors.grey[800]),
+                            placeholder: (_, __) => placeholder,
+                            errorWidget: (_, __, ___) => placeholder)
+                        : placeholder,
               ),
             ),
             title: Text('${ep?.episode ?? i + 1}. $epName',

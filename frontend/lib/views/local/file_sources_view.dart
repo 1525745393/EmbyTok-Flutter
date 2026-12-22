@@ -32,11 +32,44 @@ class FileSourcesView extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('添加文件源'),
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(kSpacingLg),
-        itemCount: sources.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, i) => _buildSourceCard(context, ref, sources[i], scheme),
+      body: sources.isEmpty
+          ? _buildEmptyState(scheme)
+          : ListView.separated(
+              padding: const EdgeInsets.all(kSpacingLg),
+              itemCount: sources.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, i) =>
+                  _buildSourceCard(context, ref, sources[i], scheme),
+            ),
+    );
+  }
+
+  /// 零源空态：引导用户通过右下角 FAB 添加文件源
+  Widget _buildEmptyState(ColorScheme scheme) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.folder_off_outlined,
+              size: 64, color: scheme.onSurface.withValues(alpha: 0.4)),
+          const SizedBox(height: kSpacingMd),
+          Text('暂无文件源',
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface)),
+          const SizedBox(height: kSpacingSm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSpacingXl),
+            child: Text(
+              '点击右下角「添加文件源」，导入本地文件夹、WebDAV 或 SMB',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurface.withValues(alpha: 0.6)),
+            ),
+          ),
+        ],
       ),
     );
   }

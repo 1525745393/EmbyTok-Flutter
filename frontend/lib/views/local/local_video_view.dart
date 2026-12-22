@@ -504,14 +504,19 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
   }
 
   Widget _thumbPlaceholder(LocalVideoItem item) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      color: Colors.grey[800],
-      child: const Icon(Icons.movie, size: 40, color: Colors.white30),
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(Icons.movie,
+            size: 40, color: scheme.onSurface.withValues(alpha: 0.5)),
+      ),
     );
   }
 
   /// 资源库卡片：拼贴封面 + 库名
   Widget _buildSourceCard(FileSource src, LocalVideoState state) {
+    final scheme = Theme.of(context).colorScheme;
     final srcItems = state.items.where((e) => e.sourceId == src.id).toList();
     final disabled = !src.enabled;
     // 取前3张海报拼贴
@@ -526,8 +531,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
         child: Container(
           width: 130,
           decoration: BoxDecoration(
-            color: Colors.grey[800],
-            borderRadius: BorderRadius.circular(10),
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(kRadiusMd),
           ),
           clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -544,7 +549,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                               imageUrl: TmdbService.posterUrl(p, size: 'w185'),
                               fit: BoxFit.cover,
                             )
-                          : Container(color: Colors.grey[700]),
+                          : Container(
+                              color: scheme.surfaceContainerHighest),
                     ),
                 ],
               ),

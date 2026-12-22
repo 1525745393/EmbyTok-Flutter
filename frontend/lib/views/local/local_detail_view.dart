@@ -218,13 +218,18 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                                                             .posterUrl(p,
                                                                 size: 'w185'),
                                                         fit: BoxFit.cover,
-                                                        errorWidget: (_, __,
-                                                                ___) =>
-                                                            const Icon(
-                                                                Icons
-                                                                    .broken_image,
-                                                                color: Colors
-                                                                    .grey),
+                                                        placeholder: (_, __) =>
+                                                            ColoredBox(
+                                                                color: scheme
+                                                                    .surfaceContainerHighest),
+                                                        errorWidget: (_, __, ___) =>
+                                                            Center(
+                                                                child: Icon(
+                                                                    Icons
+                                                                        .broken_image,
+                                                                    color: scheme.onSurface
+                                                                        .withValues(alpha: 0.5)),
+                                                              ),
                                                       ),
                                                     ),
                                                   ),
@@ -292,13 +297,18 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                                                             .backdropUrl(b,
                                                                 size: 'w300'),
                                                         fit: BoxFit.cover,
-                                                        errorWidget: (_, __,
-                                                                ___) =>
-                                                            const Icon(
-                                                                Icons
-                                                                    .broken_image,
-                                                                color: Colors
-                                                                    .grey),
+                                                        placeholder: (_, __) =>
+                                                            ColoredBox(
+                                                                color: scheme
+                                                                    .surfaceContainerHighest),
+                                                        errorWidget: (_, __, ___) =>
+                                                            Center(
+                                                                child: Icon(
+                                                                    Icons
+                                                                        .broken_image,
+                                                                    color: scheme.onSurface
+                                                                        .withValues(alpha: 0.5)),
+                                                              ),
                                                       ),
                                                     ),
                                                   ),
@@ -918,6 +928,7 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
               itemBuilder: (_, i) {
                 final r = recs[i];
                 final poster = r['poster_path'] as String?;
+                final scheme = Theme.of(context).colorScheme;
                 // 推荐列表按 scraped.type 分流（纯电影/纯剧集），
                 // 用对应类型的已入库集合判断
                 final inLibrary =
@@ -931,18 +942,22 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                       Stack(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(kRadiusMd),
                             child: poster != null
                                 ? CachedNetworkImage(
                                     imageUrl: TmdbService.posterUrl(poster),
                                     height: 140,
                                     width: 110,
                                     fit: BoxFit.cover,
+                                    placeholder: (_, __) => ColoredBox(
+                                        color: scheme.surfaceContainerHighest),
+                                    errorWidget: (_, __, ___) => ColoredBox(
+                                        color: scheme.surfaceContainerHighest),
                                   )
                                 : Container(
                                     height: 140,
                                     width: 110,
-                                    color: Colors.grey[800]),
+                                    color: scheme.surfaceContainerHighest),
                           ),
                           if (inLibrary)
                             Positioned(
@@ -1151,21 +1166,22 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
 
   /// 打开 TMDB 网页
   Widget _castAvatar(String? profile, ColorScheme scheme) {
+    final placeholder = ColoredBox(
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(Icons.person,
+            size: 32, color: scheme.onSurface.withValues(alpha: 0.5)),
+      ),
+    );
     if (profile != null && profile.isNotEmpty) {
       return CachedNetworkImage(
         imageUrl: TmdbService.personUrl(profile, size: 'w185'),
         fit: BoxFit.cover,
-        placeholder: (_, __) =>
-            Container(color: scheme.surfaceContainerHighest),
-        errorWidget: (_, __, ___) => Container(
-            color: scheme.surfaceContainerHighest,
-            child: const Icon(Icons.person, size: 32)),
+        placeholder: (_, __) => ColoredBox(color: scheme.surfaceContainerHighest),
+        errorWidget: (_, __, ___) => placeholder,
       );
     }
-    return Container(
-      color: scheme.surfaceContainerHighest,
-      child: const Icon(Icons.person, size: 32),
-    );
+    return placeholder;
   }
 
   void _openTmdbUrl(int tmdbId, String type) async {
