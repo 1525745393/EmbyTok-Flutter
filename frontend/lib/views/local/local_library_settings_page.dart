@@ -300,12 +300,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(kSpacingLg, kSpacingLg, kSpacingLg, kSpacingSm),
       child: Text(
         title,
         style: TextStyle(
-            fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[600]),
+            fontSize: 12, fontWeight: FontWeight.bold, color: scheme.onSurfaceVariant),
       ),
     );
   }
@@ -391,6 +392,7 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     // 按 sessionId 分组
     final Map<String, List<Map<String, dynamic>>> groups = {};
     for (final h in _history) {
@@ -438,18 +440,20 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
                 if (ScrapeMediaStore.isScraping.value)
                   Container(
                     width: double.infinity,
-                    color: Colors.blue.withValues(alpha: 0.1),
+                    color: scheme.primary.withValues(alpha: 0.1),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    child: const Row(
+                        horizontal: kSpacingLg, vertical: 10),
+                    child: Row(
                       children: [
-                        SizedBox(
+                        const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
-                        SizedBox(width: 12),
-                        Text('正在刮削中…', style: TextStyle(fontSize: 13)),
+                        const SizedBox(width: kSpacingSm),
+                        Text('正在刮削中…',
+                            style: TextStyle(
+                                fontSize: 13, color: scheme.onSurface)),
                       ],
                     ),
                   ),
@@ -515,8 +519,9 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
                                   subtitle: Text(
                                     '${firstTime?.toString().substring(0, 16) ?? ''} · 成功率 $rate%'
                                     '${duration != null ? ' · 耗时 ${duration.inSeconds}s' : ''}',
-                                    style: const TextStyle(
-                                        fontSize: 11, color: Colors.grey),
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: scheme.onSurfaceVariant),
                                   ),
                                   children: list.map((h) {
                                     final ok = h['status'] == 'success';
@@ -543,9 +548,9 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
                                         style: const TextStyle(fontSize: 11),
                                       ),
                                       trailing: Text(t,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 12,
-                                              color: Colors.grey)),
+                                              color: scheme.onSurfaceVariant)),
                                       onTap: () => _showEntryDetail(h),
                                     );
                                   }).toList(),
@@ -586,6 +591,7 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
   }
 
   Widget _row(String label, String value) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: kSpacingXs),
       child: Row(
@@ -594,7 +600,8 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
           SizedBox(
             width: 48,
             child: Text(label,
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(
+                    fontSize: 12, color: scheme.onSurfaceVariant)),
           ),
           Expanded(
             child: Text(value, style: const TextStyle(fontSize: 13)),

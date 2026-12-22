@@ -128,7 +128,9 @@ class FileSourcesView extends ConsumerWidget {
                 color: scheme.primary,
                 size: 28,
               ),
-              title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(s.name,
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                 isLocal
                     ? '手机媒体库'

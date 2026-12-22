@@ -1,7 +1,6 @@
 // 本地文件优先海报/背景/演员头像组件
 // 本地文件存在 → Image.file；否则 fallback CDN URL
 import 'dart:io';
-import '../../utils/colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/local_video_item.dart';
@@ -19,12 +18,10 @@ class LocalPosterImage extends StatefulWidget {
     required this.item,
     required this.posterPath,
     this.fit = BoxFit.cover,
-    this.placeholder = const ColoredBox(color: surfaceColorL3),
   });
   final LocalVideoItem item;
   final String? posterPath;
   final BoxFit fit;
-  final Widget placeholder;
 
   @override
   State<LocalPosterImage> createState() => _LocalPosterImageState();
@@ -55,23 +52,26 @@ class _LocalPosterImageState extends State<LocalPosterImage> {
       future: _future,
       builder: (_, snap) {
         if (snap.hasData && snap.data != null) {
-          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _placeholderOrCdn());
+          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _placeholderOrCdn(context));
         }
-        return _placeholderOrCdn();
+        return _placeholderOrCdn(context);
       },
     );
   }
 
-  Widget _placeholderOrCdn() {
-    if (widget.posterPath == null || widget.posterPath!.isEmpty) return widget.placeholder;
-    return _cdn();
+  Widget _placeholderOrCdn(BuildContext context) {
+    if (widget.posterPath == null || widget.posterPath!.isEmpty) return _placeholder(context);
+    return _cdn(context);
   }
 
-  Widget _cdn() => CachedNetworkImage(
+  Widget _placeholder(BuildContext context) =>
+      ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest);
+
+  Widget _cdn(BuildContext context) => CachedNetworkImage(
         imageUrl: TmdbService.posterUrl(widget.posterPath!),
         fit: widget.fit,
-        placeholder: (_, __) => widget.placeholder,
-        errorWidget: (_, __, ___) => widget.placeholder,
+        placeholder: (_, __) => _placeholder(context),
+        errorWidget: (_, __, ___) => _placeholder(context),
       );
 }
 
@@ -116,27 +116,28 @@ class _LocalBackdropImageState extends State<LocalBackdropImage> {
       future: _future,
       builder: (_, snap) {
         if (snap.hasData && snap.data != null) {
-          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _placeholderOrCdn());
+          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _placeholderOrCdn(context));
         }
-        return _placeholderOrCdn();
+        return _placeholderOrCdn(context);
       },
     );
   }
 
-  Widget _placeholderOrCdn() {
+  Widget _placeholderOrCdn(BuildContext context) {
     if (widget.backdropPath == null || widget.backdropPath!.isEmpty) {
-      return const ColoredBox(color: imagePlaceholderBackground);
+      return _placeholder(context);
     }
-    return _cdn();
+    return _cdn(context);
   }
 
-  Widget _cdn() => CachedNetworkImage(
+  Widget _placeholder(BuildContext context) =>
+      ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest);
+
+  Widget _cdn(BuildContext context) => CachedNetworkImage(
         imageUrl: TmdbService.backdropUrl(widget.backdropPath!),
         fit: widget.fit,
-        placeholder: (_, __) =>
-            const ColoredBox(color: imagePlaceholderBackground),
-        errorWidget: (_, __, ___) =>
-            const ColoredBox(color: imagePlaceholderBackground),
+        placeholder: (_, __) => _placeholder(context),
+        errorWidget: (_, __, ___) => _placeholder(context),
       );
 }
 
@@ -179,15 +180,16 @@ class _LocalStillImageState extends State<LocalStillImage> {
       future: _future,
       builder: (_, snap) {
         if (snap.hasData && snap.data != null) {
-          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _cdn());
+          return Image.file(snap.data!, fit: widget.fit, errorBuilder: (_, __, ___) => _cdn(context));
         }
-        return _cdn();
+        return _cdn(context);
       },
     );
   }
 
-  Widget _cdn() {
-    const placeholder = ColoredBox(color: imagePlaceholderBackground);
+  Widget _cdn(BuildContext context) {
+    final placeholder = ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest);
     if (widget.stillPath == null || widget.stillPath!.isEmpty) {
       return placeholder;
     }

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../models/local_video_item.dart';
+import '../../utils/constants.dart';
 import '../../utils/logger.dart';
 import '../../widgets/loading_state_card.dart';
 import 'local_play_page.dart';
@@ -226,7 +227,7 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(32),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: kSpacingMd, vertical: 6),
             alignment: Alignment.centerLeft,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -272,13 +273,14 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
   Widget _buildBody() {
     if (_loading) return LoadingStateCard.generic();
     if (_error != null) {
+      final scheme = Theme.of(context).colorScheme;
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.folder_off, size: 48, color: Colors.grey),
+            Icon(Icons.folder_off, size: 48, color: scheme.onSurfaceVariant),
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: Colors.grey)),
+            Text(_error!, style: TextStyle(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _listDir,
@@ -303,18 +305,24 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
       itemBuilder: (_, i) {
         final e = _entries[i];
         final restricted = _isRestrictedPath(e.path);
+        final scheme = Theme.of(context).colorScheme;
+        // 选择目录模式下视频文件不可点，置灰提示
+        final disabled = !restricted && widget.pickMode && !e.isDir;
         return ListTile(
+          enabled: !disabled,
           leading: Icon(
             restricted
                 ? Icons.lock_outline
                 : e.isDir
                     ? Icons.folder
                     : Icons.play_circle_outline,
-            color: restricted
-                ? Theme.of(context).colorScheme.onSurfaceVariant
-                : e.isDir
-                    ? Colors.amber
-                    : Theme.of(context).colorScheme.primary,
+            color: disabled
+                ? scheme.onSurface.withValues(alpha: 0.38)
+                : restricted
+                    ? scheme.onSurfaceVariant
+                    : e.isDir
+                        ? Colors.amber
+                        : scheme.primary,
           ),
           title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: restricted
@@ -379,15 +387,19 @@ class _Crumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 13,
-          color:
-              isCurrent ? Theme.of(context).colorScheme.primary : Colors.grey,
-          fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: isCurrent ? scheme.primary : scheme.onSurfaceVariant,
+            fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
+          ),
         ),
       ),
     );

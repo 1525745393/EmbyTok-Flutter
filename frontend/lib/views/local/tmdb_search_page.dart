@@ -10,6 +10,7 @@ import '../../services/tmdb_service.dart';
 import '../../services/scrape_service.dart';
 import '../../services/scrape_media_store.dart';
 import '../../utils/constants.dart';
+import '../../widgets/loading_state_card.dart';
 
 class TmdbSearchPage extends StatefulWidget {
 
@@ -152,8 +153,19 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
     }
   }
 
+  /// 海报加载/失败兜底：主题灰底 + 居中图标，与库内图片占位口径一致
+  Widget _posterPlaceholder(ColorScheme scheme) {
+    return Container(
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(Icons.movie, size: 20, color: scheme.onSurface.withValues(alpha: 0.5)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('手动匹配 TMDB')),
       body: Column(
@@ -189,11 +201,12 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
               ],
             ),
           ),
-          if (_loading) const LinearProgressIndicator(),
           Expanded(
-            child: _results.isEmpty
-                ? const Center(child: Text('无结果'))
-                : ListView.separated(
+            child: _loading
+                ? LoadingStateCard.generic()
+                : _results.isEmpty
+                    ? const Center(child: Text('无结果'))
+                    : ListView.separated(
                     itemCount: _results.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (_, i) {
@@ -213,10 +226,14 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
                                       size: 'w92'),
                                   width: 40,
                                   fit: BoxFit.cover,
+                                  placeholder: (_, __) =>
+                                      _posterPlaceholder(scheme),
+                                  errorWidget: (_, __, ___) =>
+                                      _posterPlaceholder(scheme),
                                 ),
                               )
-                            : const SizedBox(
-                                width: 40, child: Icon(Icons.movie)),
+                            : SizedBox(
+                                width: 40, child: _posterPlaceholder(scheme)),
                         title: Text(title, maxLines: 1),
                         subtitle: Text(
                           '$date${(r['overview'] as String? ?? '').isNotEmpty ? ' · ${r['overview']}' : ''}',

@@ -76,7 +76,7 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
               hintText: '如：家里 NAS',
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: kSpacingMd),
           if (isWebdav)
             TextField(
               controller: _url,
@@ -93,13 +93,13 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
                 hintText: '192.168.1.10',
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: kSpacingMd),
             TextField(
               controller: _port,
               decoration: const InputDecoration(labelText: '端口'),
               keyboardType: TextInputType.number,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: kSpacingMd),
             TextField(
               controller: _share,
               decoration: const InputDecoration(
@@ -108,18 +108,18 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: kSpacingMd),
           TextField(
             controller: _user,
             decoration: const InputDecoration(labelText: '用户名'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: kSpacingMd),
           TextField(
             controller: _password,
             decoration: const InputDecoration(labelText: '密码'),
             obscureText: true,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: kSpacingXl),
           // SMB 连接测试按钮
           if (!isWebdav)
             OutlinedButton.icon(
@@ -127,7 +127,7 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
               icon: const Icon(Icons.wifi_tethering),
               label: const Text('测试连接'),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: kSpacingMd),
           FilledButton(
             onPressed: _save,
             child: const Text('保存'),
