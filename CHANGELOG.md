@@ -1,3 +1,10 @@
+# [2.413.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.29...v2.413.0) (2026-12-22)
+
+
+### Features
+
+* WebDAV 源编辑补测试连接探测，与 SMB 共用统一测试入口 ([1bd2c87](https://github.com/1525745393/EmbyTok-Flutter/commit/1bd2c87bbb10994adce012d84fe0d237adb4a1db))
+
 ## [2.412.29](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.28...v2.412.29) (2026-12-22)
 
 
