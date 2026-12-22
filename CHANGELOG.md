@@ -1,3 +1,10 @@
+## [2.412.28](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.27...v2.412.28) (2026-12-22)
+
+
+### Bug Fixes
+
+* 本地媒体库 UI 状态态分离与配色/占位口径收口，补源名单行省略与禁用置灰 ([6783910](https://github.com/1525745393/EmbyTok-Flutter/commit/6783910198d3795471c392a891c832545117cedf))
+
 ## [2.412.27](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.26...v2.412.27) (2026-12-22)
 
 
