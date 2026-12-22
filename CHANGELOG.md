@@ -1,3 +1,10 @@
+## [2.412.27](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.26...v2.412.27) (2026-12-22)
+
+
+### Bug Fixes
+
+* 本地媒体库 UI 兜底居中与配色收口，补文件源空态并清理收藏死文案 ([7c84747](https://github.com/1525745393/EmbyTok-Flutter/commit/7c84747f532514fbf8deaf949e7fff69dcb55693))
+
 ## [2.412.26](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.25...v2.412.26) (2026-12-22)
 
 
