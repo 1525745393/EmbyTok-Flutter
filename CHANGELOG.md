@@ -1,3 +1,10 @@
+## [2.412.26](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.25...v2.412.26) (2026-12-22)
+
+
+### Bug Fixes
+
+* 更新检查按设备 ABI 选包并收口版本比较、缓存来源与无 Release 口径 ([eafa13d](https://github.com/1525745393/EmbyTok-Flutter/commit/eafa13dec4f2175970b7011a73e33805c52143fd))
+
 ## [2.412.25](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.24...v2.412.25) (2026-12-21)
 
 
