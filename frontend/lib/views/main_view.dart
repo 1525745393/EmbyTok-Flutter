@@ -66,8 +66,14 @@ class _MainViewState extends ConsumerState<MainView> {
     if (!mounted) return;
     try {
       final svc = ref.read(updateCheckServiceProvider);
-      final ver = ref.read(appVersionProvider);
-      final cur = ver.maybeWhen(data: (v) => v, orElse: () => '0.0.0');
+      // 等待版本信息加载完成，避免 provider 未 resolve 时用 '0.0.0' 参与比较，
+      // 导致"已最新却提示有新版本"（与设置页手动检查口径一致）
+      String cur;
+      try {
+        cur = await ref.read(appVersionProvider.future);
+      } catch (_) {
+        cur = '0.0.0';
+      }
       final plus = cur.indexOf('+');
       final currentVer = plus > 0 ? cur.substring(0, plus) : cur;
       final result = await svc.checkForUpdate(currentVer);
@@ -82,14 +88,18 @@ class _MainViewState extends ConsumerState<MainView> {
       final skipped = prefs.getString('update_skipped_ver') ?? '';
       if (skipped == v.version) return;
       if (!mounted) return;
-      // 查找 APK 附件
-      final apkAssets = v.assets.where((a) => a.isApk).toList();
+      // 按设备 ABI 挑选兼容架构的 APK（universal 兜底）
+      final abis = await getDeviceSupportedAbis();
+      if (!mounted) return;
+      final apkAsset = svc.pickApkAsset(v.assets, supportedAbis: abis);
+      // 缓存结果来源标注，避免用户误以为是实时结论
+      final cacheHint = result.fromCache ? '\n\n（网络不可用，以上为上次检查结果）' : '';
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text('发现新版本 v${v.version}'),
           content: Text(
-            '有可用更新。\n\n${v.body.isNotEmpty ? v.body : v.name}',
+            '有可用更新。\n\n${v.body.isNotEmpty ? v.body : v.name}$cacheHint',
             maxLines: 8,
             overflow: TextOverflow.ellipsis,
           ),
@@ -109,14 +119,14 @@ class _MainViewState extends ConsumerState<MainView> {
               onPressed: () {
                 prefs.setString('update_shown_ver', v.version);
                 Navigator.pop(ctx);
-                if (apkAssets.isNotEmpty) {
+                if (apkAsset != null) {
                   // 直接开始下载
-                  _directDownload(v, apkAssets.first);
+                  _directDownload(v, apkAsset);
                 } else {
                   context.push('/settings');
                 }
               },
-              child: Text(apkAssets.isNotEmpty ? '下载安装' : '去更新'),
+              child: Text(apkAsset != null ? '下载安装' : '去更新'),
             ),
           ],
         ),

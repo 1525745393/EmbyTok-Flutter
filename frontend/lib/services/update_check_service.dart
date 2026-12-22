@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -120,7 +121,21 @@ class ReleaseAsset {
   bool get isApk => name.toLowerCase().endsWith('.apk');
 
   /// 是否为 SHA256 摘要附件
+  ///
+  /// 当前 CI 不在 Release 正文写摘要、也不产出 `.sha256` 附件，该校验
+  /// 仅在未来发布流程补齐摘要后生效；类型判断预留，不在此下载附件。
   bool get isSha256 => name.toLowerCase().endsWith('.sha256');
+
+  /// 附件包含的 Android ABI 标签（如 `arm64-v8a`）；
+  /// universal 包（文件名无架构段）返回 null。
+  String? get abiTag {
+    final n = name.toLowerCase();
+    // 注意顺序：x86_64 必须先于 x86 匹配，避免被后者前缀误命中
+    for (final tag in const ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86']) {
+      if (n.contains(tag)) return tag;
+    }
+    return null;
+  }
 
   /// 序列化（用于本地缓存）
   Map<String, dynamic> toJson() => {
@@ -138,6 +153,7 @@ class UpdateCheckResult {
     required this.currentVersion,
     this.latestRelease,
     this.fromCache = false,
+    this.notFound = false,
   });
   final bool hasUpdate;
   final String currentVersion;
@@ -145,6 +161,10 @@ class UpdateCheckResult {
 
   /// 本次结果是否来自本地缓存（网络全部失败时回退）
   final bool fromCache;
+
+  /// 仓库当前无任何 Release（404 确定性结论）；
+  /// 与"网络失败拿不到 Release"区分，供 UI 展示中性文案而非网络错误。
+  final bool notFound;
 }
 
 /// API 限流异常（429）
@@ -157,6 +177,18 @@ class UpdateRateLimitException implements Exception {
 class UpdateNotFoundException implements Exception {
   @override
   String toString() => '仓库暂无发布版本';
+}
+
+/// 读取当前 Android 设备支持的 ABI（优先级从高到低）。
+/// 非 Android 或读取失败时返回空列表，由选包逻辑走 universal/兜底。
+Future<List<String>> getDeviceSupportedAbis() async {
+  if (!Platform.isAndroid) return const [];
+  try {
+    final android = await DeviceInfoPlugin().androidInfo;
+    return List<String>.from(android.supportedAbis);
+  } catch (_) {
+    return const [];
+  }
 }
 
 /// 更新检查服务
@@ -199,9 +231,36 @@ class UpdateCheckService {
   /// 所有可用下载镜像（含"自动"和"原始链接"）
   List<String> get allDownloadMirrors => _downloadMirrors;
 
+  /// 从 APK 附件中挑选最匹配当前设备架构的包。
+  ///
+  /// [supportedAbis] 设备支持的 ABI（优先级从高到低）；传空表示读取失败，
+  /// 此时优先 universal 包，再回退第一个附件。Release 可能同时携带
+  /// arm64-v8a / armeabi-v7a / x86_64 等 per-abi 包，不能固定取第一个。
+  ReleaseAsset? pickApkAsset(
+    List<ReleaseAsset> assets, {
+    List<String> supportedAbis = const [],
+  }) {
+    final apks = assets.where((a) => a.isApk).toList();
+    if (apks.isEmpty) return null;
+    // 1. 按设备 ABI 优先级逐个匹配同名架构包
+    for (final abi in supportedAbis) {
+      for (final apk in apks) {
+        if (apk.abiTag == abi) return apk;
+      }
+    }
+    // 2. universal（文件名无架构段）兜底
+    for (final apk in apks) {
+      if (apk.abiTag == null) return apk;
+    }
+    // 3. 都不匹配，回退第一个
+    return apks.first;
+  }
+
   /// 测速结果
   ///
-  /// 对原始 GitHub 和每个镜像发一个 HEAD 请求，测量延迟。
+  /// 对原始 GitHub 和每个镜像根域名发一个 HEAD 请求，测量首包延迟。
+  /// 注意：探测的是根域名连通性，不代表具体 APK 下载路径的吞吐，结果仅供
+  /// 镜像排序参考，不保证选中的镜像下载最快。
   /// 返回 "direct"（原始链接）或镜像 URL → 延迟毫秒（负数表示失败）。
   Future<Map<String, int>> testAllMirrors() async {
     final targets = <String, String>{
@@ -255,7 +314,8 @@ class UpdateCheckService {
   /// 获取最新 Release
   ///
   /// 使用 /releases 而非 /releases/latest，以便获取预发布版本；
-  /// 按 published_at 降序排列，取第一个。
+  /// 按语义版本号（semver）降序排列取第一个，版本号相同再按发布时间排序，
+  /// 避免补发旧版 / draft 打乱顺序时取到更低版本。
   /// 直连失败后自动尝试国内镜像；全部失败返回 null。
   Future<ReleaseInfo?> getLatestRelease() async {
     final release = await _fetchLatestRelease();
@@ -295,7 +355,11 @@ class UpdateCheckService {
               .map(ReleaseInfo.fromJson)
               .toList();
           if (releases.isEmpty) return null;
-          releases.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+          releases.sort((a, b) {
+            if (isNewerVersion(a.version, b.version)) return -1;
+            if (isNewerVersion(b.version, a.version)) return 1;
+            return b.publishedAt.compareTo(a.publishedAt);
+          });
           AppLogger.info('更新检查成功', data: {
             'source': isMirror ? '镜像 #$i' : '直连',
             'version': releases.first.version,
@@ -375,6 +439,7 @@ class UpdateCheckService {
       return UpdateCheckResult(
         hasUpdate: false,
         currentVersion: currentVersion,
+        notFound: true,
       );
     }
     if (release == null) {
@@ -392,7 +457,7 @@ class UpdateCheckService {
     }
 
     final latestVersion = release.version;
-    final hasUpdate = _isNewer(latestVersion, currentVersion);
+    final hasUpdate = isNewerVersion(latestVersion, currentVersion);
 
     return UpdateCheckResult(
       hasUpdate: hasUpdate,
@@ -400,72 +465,6 @@ class UpdateCheckService {
       latestRelease: release,
       fromCache: fromCache,
     );
-  }
-
-  /// 判断 [a] 是否比 [b] 更新
-  /// 版本格式：x.y.z，逐段比较数字大小
-  /// 预发布版本（如 1.0.0-beta）视为正式版本的更低优先级
-  bool _isNewer(String a, String b) {
-    // 分离主版本号和预发布标签
-    final aParts = _parseVersion(a);
-    final bParts = _parseVersion(b);
-
-    // 补齐到相同长度
-    final maxLen =
-        aParts.length > bParts.length ? aParts.length : bParts.length;
-    while (aParts.length < maxLen) {
-      aParts.add(0);
-    }
-    while (bParts.length < maxLen) {
-      bParts.add(0);
-    }
-    for (var i = 0; i < maxLen; i++) {
-      if (aParts[i] > bParts[i]) return true;
-      if (aParts[i] < bParts[i]) return false;
-    }
-
-    // 主版本号相同，比较预发布标签
-    // 有预发布标签的版本 < 无预发布标签的正式版本
-    final aHasPreRelease = a.contains('-');
-    final bHasPreRelease = b.contains('-');
-    if (aHasPreRelease && !bHasPreRelease) return false;
-    if (!aHasPreRelease && bHasPreRelease) return true;
-
-    // 两者都是预发布版本，比较预发布标签
-    if (aHasPreRelease && bHasPreRelease) {
-      final aPre = a.substring(a.indexOf('-') + 1);
-      final bPre = b.substring(b.indexOf('-') + 1);
-      return _comparePreRelease(aPre, bPre) > 0;
-    }
-
-    return false; // 相同版本
-  }
-
-  /// 比较预发布版本标签
-  /// 如 beta.2 > beta.1 > beta
-  int _comparePreRelease(String a, String b) {
-    final aParts = a.split('.');
-    final bParts = b.split('.');
-    final maxLen =
-        aParts.length > bParts.length ? aParts.length : bParts.length;
-    for (var i = 0; i < maxLen; i++) {
-      final aNum = int.tryParse(i < aParts.length ? aParts[i] : '0') ?? 0;
-      final bNum = int.tryParse(i < bParts.length ? bParts[i] : '0') ?? 0;
-      if (aNum > bNum) return 1;
-      if (aNum < bNum) return -1;
-    }
-    return 0;
-  }
-
-  /// 解析版本号，提取数字段
-  /// 如 "1.0.0-beta" → [1, 0, 0]
-  List<int> _parseVersion(String version) {
-    // 去掉预发布标签（-beta, -rc.1 等）
-    final dashIndex = version.indexOf('-');
-    final mainVersion =
-        dashIndex > 0 ? version.substring(0, dashIndex) : version;
-
-    return mainVersion.split('.').map((e) => int.tryParse(e) ?? 0).toList();
   }
 
   /// 获取 GitHub Release 页面 URL（用于浏览器打开）
@@ -492,6 +491,8 @@ class UpdateCheckService {
     if (!await downloadsDir.exists()) {
       await downloadsDir.create(recursive: true);
     }
+    // 清理其他版本残留的安装包，避免长期累积占用存储（当前版本文件保留）
+    await _cleanupOldApks(downloadsDir, version);
     // 文件名加入版本号，避免不同版本同名缓存
     final fileName = '${version}_${asset.name}';
     final savePath = '${downloadsDir.path}/$fileName';
@@ -506,7 +507,8 @@ class UpdateCheckService {
     }
 
     // GitHub 国内加速镜像列表（按优先级排序）
-    // 原始链接优先，用户手动选择的镜像排最前
+    // 原始链接优先，用户手动选择的镜像排最前；偏好值 'direct' 即原始链接，
+    // 本就排在 downloadUrls 第一位，无需镜像置顶，故不进入 orderedMirrors。
     final preferred = await getPreferredMirror();
     final orderedMirrors = <String>[
       if (preferred != null && _downloadMirrors.contains(preferred)) preferred,
@@ -577,7 +579,7 @@ class UpdateCheckService {
     }
     AppLogger.error('所有下载源都失败了', error: lastError);
     if (kLanzouShareUrl.isNotEmpty) {
-      throw Exception('下载失败，请检查网络。也可通过蓝奏云手动下载：$kLanzouShareUrl');
+      throw Exception('下载失败，请检查网络。也可通过备用下载页面获取：$kLanzouShareUrl');
     }
     throw Exception('下载失败，请检查网络连接后重试');
   }
@@ -586,6 +588,24 @@ class UpdateCheckService {
   Future<String> _sha256Of(File file) async {
     final digest = await sha256.bind(file.openRead()).first;
     return digest.toString();
+  }
+
+  /// 删除下载目录下其他版本的 APK（文件名以 `<version>_` 开头），
+  /// 仅保留当前版本安装包；清理失败不阻断下载流程。
+  Future<void> _cleanupOldApks(Directory dir, String currentVersion) async {
+    try {
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = entity.path.split('/').last;
+        if (!name.toLowerCase().endsWith('.apk')) continue;
+        if (!name.startsWith('${currentVersion}_')) {
+          await entity.delete();
+          AppLogger.info('清理旧版本安装包', data: {'file': name});
+        }
+      }
+    } catch (e) {
+      AppLogger.error('清理旧安装包失败', error: e);
+    }
   }
 
   // ---------------- 本地缓存（网络失败时回退显示上次检查结果） ----------------
@@ -640,6 +660,82 @@ class UpdateCheckService {
     });
     throw Exception('下载文件校验失败（内容与官方不一致），已丢弃不安全的安装包');
   }
+}
+
+// ---------------- 版本比较纯函数（可独立单测） ----------------
+
+/// 解析版本号，提取数字段；如 "1.0.0-beta" → [1, 0, 0]
+List<int> parseVersionSegments(String version) {
+  // 去掉预发布标签（-beta, -rc.1 等）
+  final dashIndex = version.indexOf('-');
+  final mainVersion =
+      dashIndex > 0 ? version.substring(0, dashIndex) : version;
+
+  return mainVersion.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+}
+
+/// 比较预发布版本标签
+/// 如 beta.2 > beta.1 > beta；数字段与字母段分别比较，
+/// 数字标识符按数值、字母标识符按字典序，数字段恒小于字母段（semver）。
+int comparePreRelease(String a, String b) {
+  final aParts = a.split('.');
+  final bParts = b.split('.');
+  final maxLen =
+      aParts.length > bParts.length ? aParts.length : bParts.length;
+  for (var i = 0; i < maxLen; i++) {
+    final aSeg = i < aParts.length ? aParts[i] : '0';
+    final bSeg = i < bParts.length ? bParts[i] : '0';
+    final aNum = int.tryParse(aSeg);
+    final bNum = int.tryParse(bSeg);
+    if (aNum != null && bNum != null) {
+      if (aNum != bNum) return aNum > bNum ? 1 : -1;
+    } else if (aNum == null && bNum == null) {
+      final cmp = aSeg.compareTo(bSeg);
+      if (cmp != 0) return cmp;
+    } else {
+      // 数字标识符恒小于字母标识符
+      return aNum != null ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
+/// 判断 [a] 是否比 [b] 更新
+/// 版本格式：x.y.z，逐段比较数字大小；预发布版本（如 1.0.0-beta）
+/// 视为正式版本的更低优先级。
+bool isNewerVersion(String a, String b) {
+  final aParts = parseVersionSegments(a);
+  final bParts = parseVersionSegments(b);
+
+  // 补齐到相同长度
+  final maxLen =
+      aParts.length > bParts.length ? aParts.length : bParts.length;
+  while (aParts.length < maxLen) {
+    aParts.add(0);
+  }
+  while (bParts.length < maxLen) {
+    bParts.add(0);
+  }
+  for (var i = 0; i < maxLen; i++) {
+    if (aParts[i] > bParts[i]) return true;
+    if (aParts[i] < bParts[i]) return false;
+  }
+
+  // 主版本号相同，比较预发布标签
+  // 有预发布标签的版本 < 无预发布标签的正式版本
+  final aHasPreRelease = a.contains('-');
+  final bHasPreRelease = b.contains('-');
+  if (aHasPreRelease && !bHasPreRelease) return false;
+  if (!aHasPreRelease && bHasPreRelease) return true;
+
+  // 两者都是预发布版本，比较预发布标签
+  if (aHasPreRelease && bHasPreRelease) {
+    final aPre = a.substring(a.indexOf('-') + 1);
+    final bPre = b.substring(b.indexOf('-') + 1);
+    return comparePreRelease(aPre, bPre) > 0;
+  }
+
+  return false; // 相同版本
 }
 
 /// 更新检查 Provider

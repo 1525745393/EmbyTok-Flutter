@@ -58,24 +58,42 @@ extension _SettingsDialogs4 on SettingsView {
 
       // 4. 展示结果
       if (result.latestRelease == null) {
-        // 无法获取 Release 信息（网络错误或无 Release）
-        _showUpdateResultDialog(
-          context,
-          icon: Icons.cloud_off,
-          title: '检查失败',
-          message: '无法获取更新信息，请检查网络连接后重试。',
-          actionText: '关闭',
-          onAction: null,
-          secondaryActionText: '前往 GitHub',
-          onSecondaryAction: () =>
-              _launchUrl(updateService.releasePageUrl, context),
-        );
+        if (result.notFound) {
+          // 仓库暂无发布版本（404 确定性结论），展示中性文案，区别于网络失败
+          _showUpdateResultDialog(
+            context,
+            icon: Icons.inbox_outlined,
+            title: '暂无发布版本',
+            message: '当前仓库还没有可下载的发布版本。',
+            actionText: '关闭',
+            onAction: null,
+            secondaryActionText: '前往 GitHub',
+            onSecondaryAction: () =>
+                _launchUrl(updateService.releasePageUrl, context),
+          );
+        } else {
+          // 网络错误，无法获取 Release 信息
+          _showUpdateResultDialog(
+            context,
+            icon: Icons.cloud_off,
+            title: '检查失败',
+            message: '无法获取更新信息，请检查网络连接后重试。',
+            actionText: '关闭',
+            onAction: null,
+            secondaryActionText: '前往 GitHub',
+            onSecondaryAction: () =>
+                _launchUrl(updateService.releasePageUrl, context),
+          );
+        }
       } else if (result.hasUpdate) {
         // 有新版本
         final release = result.latestRelease!;
-        // 查找 APK 下载链接
-        final apkAssets = release.assets.where((a) => a.isApk).toList();
-        final hasApk = apkAssets.isNotEmpty;
+        // 按设备 ABI 挑选兼容架构的 APK（universal 兜底）
+        final abis = await getDeviceSupportedAbis();
+        if (!context.mounted) return;
+        final apkAsset =
+            updateService.pickApkAsset(release.assets, supportedAbis: abis);
+        final hasApk = apkAsset != null;
         // 网络失败回退缓存时提示来源，避免用户误以为版本没变化
         final cacheHint = result.fromCache ? '\n\n（网络不可用，以上为上次检查结果）' : '';
         _showUpdateResultDialog(
@@ -87,8 +105,9 @@ extension _SettingsDialogs4 on SettingsView {
               '$cacheHint',
           actionText: hasApk ? '下载安装' : '前往下载',
           onAction: () {
-            if (hasApk) {
-              _startDownloadApk(context, ref, apkAssets.first, release);
+            final asset = apkAsset;
+            if (asset != null) {
+              _startDownloadApk(context, ref, asset, release);
             } else {
               _launchUrl(release.htmlUrl, context);
             }

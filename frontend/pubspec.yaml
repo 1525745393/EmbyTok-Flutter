@@ -52,6 +52,8 @@ dependencies:
   permission_handler: ^11.3.0
   crypto: ^3.0.7
   speech_to_text: ^7.0.0
+  # 读取设备支持的 ABI，更新检查时按架构匹配对应 APK
+  device_info_plus: ^12.4.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
