@@ -1,3 +1,10 @@
+## [2.412.29](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.28...v2.412.29) (2026-12-22)
+
+
+### Bug Fixes
+
+* 本地媒体库错误/空/占位状态态配色收口到主题 onSurfaceVariant ([3b9dc2a](https://github.com/1525745393/EmbyTok-Flutter/commit/3b9dc2aa219b3e717341a4068de589143c218aed))
+
 ## [2.412.28](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.27...v2.412.28) (2026-12-22)
 
 
