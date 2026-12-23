@@ -78,12 +78,13 @@ extension _SettingsBuilders2 on SettingsView {
     return const _NasMetadataSyncTile();
   }
 
-  void _showLastFmKeyDialog(
-      BuildContext context, WidgetRef ref, String currentKey) {
+  Future<void> _showLastFmKeyDialog(
+      BuildContext context, WidgetRef ref, String currentKey) async {
     final controller = TextEditingController(text: currentKey);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Last.fm API Key'),
           content: Column(
@@ -133,8 +134,11 @@ extension _SettingsBuilders2 on SettingsView {
             ),
           ],
         );
-      },
-    );
+        },
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Widget _buildAboutTile(BuildContext context, WidgetRef ref) {
