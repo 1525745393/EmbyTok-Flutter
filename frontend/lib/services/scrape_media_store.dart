@@ -863,11 +863,21 @@ class ScrapeMediaStore {
     return sb.toString();
   }
 
+  /// 反转义 XML 文本实体（与 _buildNfo 的 esc 对称）：落盘时 & < > " 被转义，
+  /// 读回需还原，否则含 & 的片名/简介会显示成 &amp;。先解尖括号/引号，最后解 &amp;，
+  /// 避免双重转义串（&amp;lt;）残留成未还原的 &lt;。
+  static String _unescapeNfo(String s) => s
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&amp;', '&');
+
   /// 从 XML NFO 提取关键字段（简单正则解析，无需 XML 依赖）
   static ScrapedMedia? _parseXmlNfo(String xml) {
     String? tag(String name) {
       final m = RegExp('<$name[^>]*>([^<]*)</$name>').firstMatch(xml);
-      return m?.group(1);
+      final raw = m?.group(1);
+      return raw == null ? null : _unescapeNfo(raw);
     }
 
     final title = tag('title');
@@ -882,12 +892,12 @@ class ScrapeMediaStore {
     final rating = double.tryParse(tag('rating') ?? '');
     final genres = RegExp('<genre[^>]*>([^<]*)</genre>')
         .allMatches(xml)
-        .map((m) => m.group(1) ?? '')
+        .map((m) => _unescapeNfo(m.group(1) ?? ''))
         .where((s) => s.isNotEmpty)
         .toList();
     final directors = RegExp('<director[^>]*>([^<]*)</director>')
         .allMatches(xml)
-        .map((m) => m.group(1) ?? '')
+        .map((m) => _unescapeNfo(m.group(1) ?? ''))
         .where((s) => s.isNotEmpty)
         .toList();
     final cast = <Map<String, String>>[];
@@ -903,10 +913,11 @@ class ScrapeMediaStore {
           RegExp('<thumb[^>]*>([^<]*)</thumb>').firstMatch(block)?.group(1);
       if (name != null && name.isNotEmpty) {
         cast.add({
-          'name': name,
-          'role': role ?? '',
+          'name': _unescapeNfo(name),
+          'role': role == null ? '' : _unescapeNfo(role),
           if (id != null && id.isNotEmpty) 'id': id,
-          if (thumb != null && thumb.isNotEmpty) 'profilePath': thumb,
+          if (thumb != null && thumb.isNotEmpty)
+            'profilePath': _unescapeNfo(thumb),
         });
       }
     }

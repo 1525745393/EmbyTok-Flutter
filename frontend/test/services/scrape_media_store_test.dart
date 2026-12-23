@@ -114,6 +114,26 @@ void main() {
       expect(m.episodeTitle, isNull);
     });
 
+    test('nfo 中的 XML 实体读回时反转义还原', () async {
+      // 落盘时 esc() 把 & < > " 转义；读回必须对称还原，否则片名/简介显示成 &amp;
+      final realVideo = '${tmpDir.path}/Pride & Prejudice.mp4';
+      await writeNfo(
+        'Pride & Prejudice.nfo',
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<movie>
+  <title>Pride &amp; Prejudice</title>
+  <plot>含 &lt;爱情&gt; 与 &quot;讽刺&quot; 的简介</plot>
+  <genre>剧情 &amp; 爱情</genre>
+  <tmdbid>999</tmdbid>
+</movie>''',
+      );
+      final m = await ScrapeMediaStore.loadSibling(realVideo);
+      expect(m, isNotNull);
+      expect(m!.title, 'Pride & Prejudice');
+      expect(m.overview, '含 <爱情> 与 "讽刺" 的简介');
+      expect(m.genres, ['剧情 & 爱情']);
+    });
+
     test('nfo 不存在时返回 null', () async {
       final realVideo = '${tmpDir.path}/NoNfo.mp4';
       final m = await ScrapeMediaStore.loadSibling(realVideo);
