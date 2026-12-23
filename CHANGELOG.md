@@ -1,3 +1,10 @@
+## [2.413.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.5...v2.413.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* 字幕时间偏移滑块范围对齐常量 ±500ms，避免 UI 与生效口径分叉 ([99cc146](https://github.com/1525745393/EmbyTok-Flutter/commit/99cc146e098c9f98c5517c55b14718428ca2b690))
+
 ## [2.413.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.4...v2.413.5) (2026-12-23)
 
 
