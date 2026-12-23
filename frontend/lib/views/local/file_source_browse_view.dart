@@ -49,19 +49,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   static final _trailingSepRegex = RegExp(r'[.\s\-_]+$');
   static final _chineseRegex = RegExp(r'[\u4e00-\u9fff][\u4e00-\u9fff0-9]*');
 
-  /// 从文件名提取季集号，返回 (season, episode) 或 null
-  static (int, int)? _parseSeasonEpisode(String name) {
-    final m = ScrapeService.episodeRegex.firstMatch(name);
-    if (m == null) return null;
-    final s = m.group(1) ?? m.group(3);
-    // batch32-F1 对齐 ScrapeService.extractEpisode：补 group(7) 中文数字集号（第X集）
-    final e =
-        m.group(2) ?? m.group(4) ?? m.group(5) ?? m.group(6) ?? m.group(7);
-    if (e == null) return null;
-    // 中文数字（一~十）与阿拉伯数字统一走 cnToInt，避免与刮削链路解析不一致
-    return (s != null ? int.parse(s) : 1, ScrapeService.cnToInt(e));
-  }
-
   List<LocalVideoItem> _items = [];
   Map<String, ScrapedMedia> _scraped = {};
   bool _loading = true;
@@ -479,9 +466,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   final Set<String> _expandedFolders = {};
 
   Widget _buildBody() {
-    // mediaType=tv 或文件名含 SxxExx 模式时按文件夹分组
+    // mediaType=tv 或文件名可识别季集号（SxxExx / 第X集 / 纯数字编号）时按文件夹分组
     final hasTvPattern =
-        _items.any((it) => _parseSeasonEpisode(it.name) != null);
+        _items.any((it) => ScrapeService.extractEpisode(it.name) != null);
     final isTv = widget.source.config['mediaType'] == 'tv' || hasTvPattern;
     // TV 类型按文件夹分组
     if (isTv) {
@@ -881,10 +868,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           ok++;
         } else {
           // 没有刮削数据，从文件名提取季集号
-          final se = _parseSeasonEpisode(item.name);
+          final se = ScrapeService.extractEpisode(item.name);
           if (se != null) {
             final seStr =
-                'S${se.$1.toString().padLeft(2, '0')}E${se.$2.toString().padLeft(2, '0')}';
+                'S${se.season.toString().padLeft(2, '0')}E${se.episode.toString().padLeft(2, '0')}';
             final safe = seriesName.replaceAll(_sanitizeRegex, '').trim();
             await LocalVideoService().renameFile(item, '$safe $seStr');
             ok++;
@@ -996,7 +983,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     final plan = <({String oldPath, String newPath})>[];
     var noEpInfo = 0;
     for (final item in eps) {
-      final ep = _parseSeasonEpisode(item.name);
+      final ep = ScrapeService.extractEpisode(item.name);
       if (ep == null) {
         noEpInfo++;
         continue;
@@ -1012,11 +999,11 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       final dot = item.path.lastIndexOf('.');
       final ext = dot > 0 ? item.path.substring(dot) : '';
       final seStr =
-          'S${ep.$1.toString().padLeft(2, '0')}E${ep.$2.toString().padLeft(2, '0')}';
+          'S${ep.season.toString().padLeft(2, '0')}E${ep.episode.toString().padLeft(2, '0')}';
       plan.add((
         oldPath: item.path,
         newPath:
-            '$parent/Season ${ep.$1.toString().padLeft(2, '0')}/$safeSeries - $seStr$ext',
+            '$parent/Season ${ep.season.toString().padLeft(2, '0')}/$safeSeries - $seStr$ext',
       ));
     }
     if (plan.isEmpty) {
@@ -1056,12 +1043,12 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     final dupFiles = <String>[];
     for (final item in eps) {
       try {
-        final ep = _parseSeasonEpisode(item.name);
+        final ep = ScrapeService.extractEpisode(item.name);
         if (ep == null) {
           skip++;
           continue;
         }
-        final season = ep.$1;
+        final season = ep.season;
         var parent = item.path.substring(0, item.path.lastIndexOf('/'));
         // 先判断是否已在 Season X 子文件夹里
         final seasonMatch = _seasonDirRegex.firstMatch(parent);
@@ -1092,7 +1079,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         final ext = dot > 0 ? curPath.substring(dot) : '';
         // TMDB 标准格式：剧名 - S01E01.ext
         final seStr =
-            'S${season.toString().padLeft(2, '0')}E${ep.$2.toString().padLeft(2, '0')}';
+            'S${season.toString().padLeft(2, '0')}E${ep.episode.toString().padLeft(2, '0')}';
         final newPath =
             '$parent/Season ${season.toString().padLeft(2, '0')}/$safeSeries - $seStr$ext';
         if (await File(newPath).exists()) {
