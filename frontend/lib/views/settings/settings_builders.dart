@@ -225,7 +225,9 @@ extension _SettingsBuilders on SettingsView {
 
   void _showSubtitleTimeOffsetDialog(
       BuildContext context, WidgetRef ref, int current) {
-    int temp = current;
+    // 范围对齐常量 kSubtitleTimeOffsetMin/Max（与音频偏移对话框一致）：
+    // 消费端 timeOffsetDuration 会钳到该范围，滑块越界会导致 UI 显示值与实际生效不一致。
+    int temp = current.clamp(kSubtitleTimeOffsetMin, kSubtitleTimeOffsetMax);
     showDialog<Widget>(context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -235,8 +237,8 @@ extension _SettingsBuilders on SettingsView {
             children: [
               Text('${temp > 0 ? '+' : ''}$temp ms'),
               Slider(
-                min: -5000,
-                max: 5000,
+                min: kSubtitleTimeOffsetMin.toDouble(),
+                max: kSubtitleTimeOffsetMax.toDouble(),
                 divisions: 20,
                 value: temp.toDouble(),
                 label: '${temp > 0 ? '+' : ''}$temp ms',

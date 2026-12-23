@@ -49,6 +49,26 @@ void main() {
       expect(updated.fontSize, 14.0);
     });
 
+    test('timeOffsetDuration 将越界偏移钳制到常量范围', () {
+      // 消费端按 kSubtitleTimeOffsetMin/Max 钳制：持久化脏数据不应对外生效越界值
+      expect(
+        const SubtitleSettings(timeOffset: -3000).timeOffsetDuration,
+        const Duration(milliseconds: kSubtitleTimeOffsetMin),
+      );
+      expect(
+        const SubtitleSettings(timeOffset: 3000).timeOffsetDuration,
+        const Duration(milliseconds: kSubtitleTimeOffsetMax),
+      );
+      expect(
+        const SubtitleSettings(timeOffset: 250).timeOffsetDuration,
+        const Duration(milliseconds: 250),
+      );
+      expect(
+        const SubtitleSettings(timeOffset: 0).timeOffsetDuration,
+        Duration.zero,
+      );
+    });
+
     test('toJson / fromJson 序列化与反序列化', () {
       const original = SubtitleSettings(
         language: 'chi',
