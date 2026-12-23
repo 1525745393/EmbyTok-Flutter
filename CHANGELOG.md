@@ -1,3 +1,10 @@
+## [2.413.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.1...v2.413.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* 删视频条目级联清除对应本地评论，避免孤儿残留 ([1f4746a](https://github.com/1525745393/EmbyTok-Flutter/commit/1f4746a1b1e4f0c90b057c95f31f9a5fb0dfd832))
+
 ## [2.413.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.0...v2.413.1) (2026-12-23)
 
 
