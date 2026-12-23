@@ -1,3 +1,10 @@
+## [2.413.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.4...v2.413.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* NFO 读回对称反转义 XML 实体，避免含 & 的片名简介显示成 &amp; ([2713728](https://github.com/1525745393/EmbyTok-Flutter/commit/2713728eb74cf9c08c6c9cba4722043ee67263c0))
+
 ## [2.413.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.3...v2.413.4) (2026-12-23)
 
 
