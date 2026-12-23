@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/providers/app_preferences_providers.dart';
 import 'package:embytok_flutter/utils/app_preferences.dart';
+import 'package:embytok_flutter/utils/constants.dart';
 
 void main() {
   // 初始化 Flutter binding 和 SharedPreferences mock，
@@ -503,6 +504,39 @@ void main() {
       await notifier.set(false);
       await notifier.set(true);
       expect(container.read(fullscreenGestureBackExcludedProvider), isTrue);
+    });
+  });
+
+  group('AudioOffsetNotifier', () {
+    late ProviderContainer container;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      container = ProviderContainer();
+      // 触发 _load() 并等待完成，避免 set 后被迟到读回覆盖
+      container.read(audioOffsetProvider.notifier);
+      await Future.delayed(const Duration(milliseconds: 10));
+    });
+
+    tearDown(() {
+      container.dispose();
+    });
+
+    test('初始状态为 0', () {
+      expect(container.read(audioOffsetProvider), 0);
+    });
+
+    test('setOffset 接受合法值', () async {
+      await container.read(audioOffsetProvider.notifier).setOffset(120);
+      expect(container.read(audioOffsetProvider), 120);
+    });
+
+    test('setOffset 钳制在 [kAudioOffsetMin, kAudioOffsetMax]', () async {
+      final notifier = container.read(audioOffsetProvider.notifier);
+      await notifier.setOffset(3000);
+      expect(container.read(audioOffsetProvider), kAudioOffsetMax);
+      await notifier.setOffset(-3000);
+      expect(container.read(audioOffsetProvider), kAudioOffsetMin);
     });
   });
 }

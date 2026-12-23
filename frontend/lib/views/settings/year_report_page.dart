@@ -37,11 +37,27 @@ class YearReportPage extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            onPressed: () => SharePlus.instance.share(ShareParams(
-              text: '我在 EmbyTok ${now.year} 年观看了 $totalHours 小时内容，'
-              '共 $totalPlays 次播放，活跃 $uniqueDays 天！',
-              subject: 'EmbyTok 年度报告',
-            )),
+            onPressed: () async {
+              try {
+                final result = await SharePlus.instance.share(ShareParams(
+                  text: '我在 EmbyTok ${now.year} 年观看了 $totalHours 小时内容，'
+                  '共 $totalPlays 次播放，活跃 $uniqueDays 天！',
+                  subject: 'EmbyTok 年度报告',
+                ));
+                if (!context.mounted) return;
+                if (result.status == ShareResultStatus.dismissed) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(const SnackBar(content: Text('已取消分享')));
+                  return;
+                }
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('年度报告已分享')));
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('分享失败，请重试')));
+              }
+            },
             tooltip: '分享',
           ),
         ],

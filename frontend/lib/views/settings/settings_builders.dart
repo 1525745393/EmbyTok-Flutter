@@ -667,8 +667,8 @@ extension _SettingsBuilders on SettingsView {
                     fontSize: 32, fontWeight: FontWeight.bold),
               ),
               Slider(
-                min: -500,
-                max: 500,
+                min: kAudioOffsetMin.toDouble(),
+                max: kAudioOffsetMax.toDouble(),
                 divisions: 20,
                 value: temp.toDouble(),
                 label: '${temp}ms',

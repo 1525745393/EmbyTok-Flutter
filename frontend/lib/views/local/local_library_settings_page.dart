@@ -480,13 +480,14 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
                                   .where((h) => h['status'] == 'success')
                                   .length;
                               final failCount = list.length - okCount;
-                              final firstTime =
+                              // 历史按时间降序（最新在前）：list.first=最新，list.last=最早
+                              final oldestTime =
                                   DateTime.tryParse(list.last['time'] ?? '');
-                              final lastTime =
+                              final newestTime =
                                   DateTime.tryParse(list.first['time'] ?? '');
                               final duration =
-                                  (firstTime != null && lastTime != null)
-                                      ? lastTime.difference(firstTime)
+                                  (oldestTime != null && newestTime != null)
+                                      ? newestTime.difference(oldestTime)
                                       : null;
                               final rate = list.isEmpty
                                   ? 0
@@ -517,7 +518,7 @@ class _ScrapeHistoryPageState extends State<_ScrapeHistoryPage> {
                                   title: Text(
                                       '$groupLabel · ${list.length} 个文件 · 成功 $okCount · 失败 $failCount'),
                                   subtitle: Text(
-                                    '${firstTime?.toString().substring(0, 16) ?? ''} · 成功率 $rate%'
+                                    '${oldestTime?.toString().substring(0, 16) ?? ''} · 成功率 $rate%'
                                     '${duration != null ? ' · 耗时 ${duration.inSeconds}s' : ''}',
                                     style: TextStyle(
                                         fontSize: 11,

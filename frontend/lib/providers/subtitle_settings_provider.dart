@@ -171,7 +171,7 @@ class SubtitleSettingsNotifier extends StateNotifier<SubtitleSettings> {
   }
   }
 
-  /// 批量更新设置
+  /// 批量更新设置（透传；边界钳制在各 setter 按常量范围完成）
   void update({
     String? language,
     String? size,
@@ -207,17 +207,24 @@ class SubtitleSettingsNotifier extends StateNotifier<SubtitleSettings> {
   /// 设置位置
   void setPosition(String position) => update(position: position);
 
-  /// 设置描边宽度
-  void setStrokeWidth(double width) => update(strokeWidth: width);
+  /// 设置描边宽度（按常量范围钳制）
+  void setStrokeWidth(double width) => update(
+        strokeWidth:
+            width.clamp(kSubtitleStrokeWidthMin, kSubtitleStrokeWidthMax).toDouble(),
+      );
 
   /// 设置阴影开关
   void setShadowEnabled(bool enabled) => update(shadowEnabled: enabled);
 
-  /// 设置背景透明度（0-100）
-  void setBgOpacity(int opacity) => update(bgOpacity: opacity);
+  /// 设置背景透明度（0-100，按常量范围钳制）
+  void setBgOpacity(int opacity) => update(
+        bgOpacity: opacity.clamp(kSubtitleBgOpacityMin, kSubtitleBgOpacityMax),
+      );
 
-  /// 设置时间偏移（毫秒）
-  void setTimeOffset(int offset) => update(timeOffset: offset);
+  /// 设置时间偏移（毫秒，按常量范围钳制）
+  void setTimeOffset(int offset) => update(
+        timeOffset: offset.clamp(kSubtitleTimeOffsetMin, kSubtitleTimeOffsetMax),
+      );
 }
 
 /// 顶层字幕设置 Provider

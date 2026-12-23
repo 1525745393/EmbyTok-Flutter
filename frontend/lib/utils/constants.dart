@@ -77,8 +77,6 @@ const String kStorageKeyRecommendAntiFatigueDays =
 // 推荐 - 追剧队列数量平衡
 const String kStorageKeyRecommendNextUpSeriesCount =
     'embytok_recommend_nextup_series_count';
-const String kStorageKeyRecommendFavActorNewCount =
-    'embytok_recommend_fav_actor_new_count';
 // 关注页 - 每演员视频数 / 只看未观看
 const String kStorageKeyFollowActorVideoCount =
     'embytok_follow_actor_video_count';
@@ -244,6 +242,9 @@ const int kSubtitleBgOpacityDefault = 72;
 const int kSubtitleTimeOffsetMin = -500;
 const int kSubtitleTimeOffsetMax = 500;
 const int kSubtitleTimeOffsetDefault = 0;
+// 音频延迟微调（毫秒，正值延迟/负值提前），与字幕时间偏移同范围 ±500ms
+const int kAudioOffsetMin = -500;
+const int kAudioOffsetMax = 500;
 
 // ===== Design Tokens：间距 / 圆角 =====
 // 与 theme/theme_extensions.dart 同步，为组件提供语义化间距/圆角常量

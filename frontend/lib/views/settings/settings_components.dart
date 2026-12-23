@@ -42,7 +42,7 @@ Widget buildServerGroupLabel(
         Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: kFontSizeBodySmall,
             fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant,
           ),
@@ -176,7 +176,7 @@ Widget settingsLibraryChip({
         Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: kFontSizeBodySmall,
             color: color,
             fontWeight: FontWeight.w500,
           ),
@@ -310,7 +310,8 @@ Widget settingsInfoTile({
           ? Text(
               subtitle,
               style: TextStyle(
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                color: scheme.onSurfaceVariant
+                    .withValues(alpha: _kTileSubtitleAlpha),
                 fontSize: _kFontSizeBody,
               ),
             )
@@ -368,7 +369,7 @@ void settingsShowHelp(BuildContext context, String title, String helpText) {
                       title,
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 16,
+                        fontSize: kFontSizeBodyLarge,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -386,7 +387,7 @@ void settingsShowHelp(BuildContext context, String title, String helpText) {
                 helpText,
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,
-                  fontSize: 14,
+                  fontSize: kFontSizeBodyMedium,
                   height: 1.6,
                 ),
               ),

@@ -153,6 +153,29 @@ void main() {
       expect(state.position, kSubtitlePosBottom);
     });
 
+    test('写入侧按常量范围钳制描边/透明度/时间偏移', () async {
+      final notifier = container.read(subtitleSettingsProvider.notifier);
+      // 越界上界：描边 9.9 → 5.0，透明度 150 → 100，时间偏移 3000 → 500
+      notifier.setStrokeWidth(9.9);
+      notifier.setBgOpacity(150);
+      notifier.setTimeOffset(3000);
+      await Future.delayed(const Duration(milliseconds: 20));
+      var state = container.read(subtitleSettingsProvider);
+      expect(state.strokeWidth, kSubtitleStrokeWidthMax);
+      expect(state.bgOpacity, kSubtitleBgOpacityMax);
+      expect(state.timeOffset, kSubtitleTimeOffsetMax);
+
+      // 越界下界：描边 -1 → 0.0，透明度 -20 → 0，时间偏移 -3000 → -500
+      notifier.setStrokeWidth(-1);
+      notifier.setBgOpacity(-20);
+      notifier.setTimeOffset(-3000);
+      await Future.delayed(const Duration(milliseconds: 20));
+      state = container.read(subtitleSettingsProvider);
+      expect(state.strokeWidth, kSubtitleStrokeWidthMin);
+      expect(state.bgOpacity, kSubtitleBgOpacityMin);
+      expect(state.timeOffset, kSubtitleTimeOffsetMin);
+    });
+
     test('从 SharedPreferences 恢复设置', () async {
       SharedPreferences.setMockInitialValues({
         kStorageKeySubtitle: json.encode({

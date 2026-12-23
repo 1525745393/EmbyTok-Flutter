@@ -154,7 +154,6 @@ class AppPreferences {
     this.recommendUserRatingEnabled = true,
     this.recommendUserRatingMin = 4.0,
     this.recommendNextUpSeriesCount = 5,
-    this.recommendFavActorNewCount = 20,
     this.followActorVideoCount = 3,
     this.followOnlyUnwatched = true,
     this.followMaxActors = 200,
@@ -219,9 +218,7 @@ class AppPreferences {
   final double recommendUserRatingMin;
   // 推荐 - 追剧队列数量平衡
   // - recommendNextUpSeriesCount: 取最近几部剧的下一集（默认 5，范围 [1,10]）
-  // - recommendFavActorNewCount: 收藏演员新作品条数（默认 20，范围 [5,40]）
   final int recommendNextUpSeriesCount;
-  final int recommendFavActorNewCount;
   // 关注页：每演员视频数（默认 3，范围 [1,10]）
   final int followActorVideoCount;
   // 推荐标签数据源映射（label → source key，默认一对一；用户可自定义）
@@ -254,7 +251,6 @@ class AppPreferences {
     bool? recommendUserRatingEnabled,
     double? recommendUserRatingMin,
     int? recommendNextUpSeriesCount,
-    int? recommendFavActorNewCount,
     int? followActorVideoCount,
     bool? followOnlyUnwatched,
     int? followMaxActors,
@@ -295,8 +291,6 @@ class AppPreferences {
           recommendUserRatingMin ?? this.recommendUserRatingMin,
       recommendNextUpSeriesCount:
           recommendNextUpSeriesCount ?? this.recommendNextUpSeriesCount,
-      recommendFavActorNewCount:
-          recommendFavActorNewCount ?? this.recommendFavActorNewCount,
       followActorVideoCount:
           followActorVideoCount ?? this.followActorVideoCount,
       followOnlyUnwatched: followOnlyUnwatched ?? this.followOnlyUnwatched,
@@ -399,8 +393,6 @@ class AppPreferencesService {
     // 追剧队列数量平衡
     final recommendNextUpSeriesCount =
         prefs.getInt(kStorageKeyRecommendNextUpSeriesCount) ?? 5;
-    final recommendFavActorNewCount =
-        prefs.getInt(kStorageKeyRecommendFavActorNewCount) ?? 20;
     final followActorVideoCount =
         prefs.getInt(kStorageKeyFollowActorVideoCount) ?? 3;
     final followOnlyUnwatched =
@@ -458,7 +450,6 @@ class AppPreferencesService {
       recommendUserRatingEnabled: recommendUserRatingEnabled,
       recommendUserRatingMin: recommendUserRatingMin,
       recommendNextUpSeriesCount: recommendNextUpSeriesCount,
-      recommendFavActorNewCount: recommendFavActorNewCount,
       followActorVideoCount: followActorVideoCount,
       followOnlyUnwatched: followOnlyUnwatched,
       followMaxActors: followMaxActors,
@@ -521,8 +512,6 @@ class AppPreferencesService {
       // 追剧队列数量平衡
       prefs.setInt(kStorageKeyRecommendNextUpSeriesCount,
           preferences.recommendNextUpSeriesCount),
-      prefs.setInt(kStorageKeyRecommendFavActorNewCount,
-          preferences.recommendFavActorNewCount),
       // 关注页：每演员视频数 / 只看未观看
       prefs.setInt(
           kStorageKeyFollowActorVideoCount, preferences.followActorVideoCount),
@@ -585,11 +574,11 @@ class AppPreferencesService {
       kStorageKeyDiscoverTags, // 发现页-标签
       kStorageKeyDiscoverCollections, // 发现页-合集
       kStorageKeyRecommendNextUpSeriesCount, // 推荐-下一集数量
-      kStorageKeyRecommendFavActorNewCount, // 推荐-关注演员新片数量
       kStorageKeyFollowMaxActors, // 关注-最大演员数
       kStorageKeyFavoriteIncludeTypes, // 收藏-包含类型
       kStorageKeySelectedLibraryId, // 媒体库-选择
       kStorageKeySelectedLibraryIdForRecommend, // 媒体库-推荐页选择
+      'local_feed_source_id', // 媒体库-本地流选中源（LocalFeedSourceIdNotifier._key，私有常量字面量对齐）
       'app_service_mode', // 服务模式（视频/音乐）（service_mode_provider._kStorageKeyServiceMode 私有常量，字面量对齐）
       'embytok_theme_mode', // 外观-主题（theme_provider._kStorageKeyTheme 私有常量，字面量对齐）
       'app_locale_language_code', // 语言（app_translations.dart 私有 key）

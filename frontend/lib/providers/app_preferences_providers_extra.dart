@@ -26,31 +26,6 @@ final recommendNextUpSeriesCountProvider =
   (ref) => RecommendNextUpSeriesCountNotifier(),
 );
 
-// 推荐 - 追剧：收藏演员新作品条数（默认 20，范围 [5,40]）
-class RecommendFavActorNewCountNotifier extends StateNotifier<int> {
-  RecommendFavActorNewCountNotifier() : super(20) {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await const AppPreferencesService().load();
-    state = prefs.recommendFavActorNewCount;
-  }
-
-  Future<void> setCount(int count) async {
-    final clamped = count.clamp(5, 40);
-    state = clamped;
-    final current = await const AppPreferencesService().load();
-    await const AppPreferencesService()
-        .save(current.copyWith(recommendFavActorNewCount: clamped));
-  }
-}
-
-final recommendFavActorNewCountProvider =
-    StateNotifierProvider<RecommendFavActorNewCountNotifier, int>(
-  (ref) => RecommendFavActorNewCountNotifier(),
-);
-
 // 关注页 - 每演员视频数（默认 3，范围 [1,10]）
 class FollowActorVideoCountNotifier extends StateNotifier<int> {
   FollowActorVideoCountNotifier() : super(3) {
@@ -497,9 +472,11 @@ class AudioOffsetNotifier extends StateNotifier<int> {
   }
 
   Future<void> setOffset(int ms) async {
-    state = ms;
+    // 写入侧按常量范围钳制，与对话框滑块口径一致
+    final clamped = ms.clamp(kAudioOffsetMin, kAudioOffsetMax);
+    state = clamped;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_key, ms);
+    await prefs.setInt(_key, clamped);
   }
 }
 

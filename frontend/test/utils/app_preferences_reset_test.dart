@@ -30,6 +30,8 @@ void main() {
       'syno_eq_levels_mb': '[1, 2]',
       // 调试代理
       'test_mode_proxy': '192.168.1.100:8888',
+      // 媒体库-本地流选中源
+      'local_feed_source_id': 'local-src-1',
       // 应保留：观看历史 / 会话凭据
       'embytok_history': '[]',
       'embytok_session_x': 'token',
@@ -49,6 +51,7 @@ void main() {
     expect(sp.getBool('syno_eq_enabled'), isNull);
     expect(sp.getString('syno_eq_levels_mb'), isNull);
     expect(sp.getString('test_mode_proxy'), isNull);
+    expect(sp.getString('local_feed_source_id'), isNull);
 
     // 用户数据 key 保留
     expect(sp.getString('embytok_history'), '[]');
