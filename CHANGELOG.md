@@ -1,3 +1,10 @@
+## [2.414.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.0...v2.414.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* 收口设置/媒体库观察项：偏移写入侧钳制、分享反馈、重置口径与死偏好清理 ([0919bdd](https://github.com/1525745393/EmbyTok-Flutter/commit/0919bddc5e7a12a5c52eee48403573f22b234a3a))
+
 # [2.414.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.6...v2.414.0) (2026-12-23)
 
 
