@@ -399,6 +399,37 @@ class _MockMediaRepository extends Mock implements MediaRepository {
       ) as Future<List<Library>>;
 
   @override
+  Future<PaginatedResponse<MediaItem>> getItemsByTag(
+    String? tag, {
+    int? limit = 30,
+    int? offset = 0,
+    String? serverUrl,
+    String? token,
+  }) =>
+      super.noSuchMethod(
+        Invocation.method(#getItemsByTag, [
+          tag
+        ], {
+          #limit: limit,
+          #offset: offset,
+          #serverUrl: serverUrl,
+          #token: token,
+        }),
+        returnValue: Future.value(PaginatedResponse<MediaItem>(
+          items: [],
+          total: 0,
+          offset: 0,
+          limit: limit ?? 30,
+        )),
+        returnValueForMissingStub: Future.value(PaginatedResponse<MediaItem>(
+          items: [],
+          total: 0,
+          offset: 0,
+          limit: limit ?? 30,
+        )),
+      ) as Future<PaginatedResponse<MediaItem>>;
+
+  @override
   Future<PaginatedResponse<MediaItem>> getItemsByGenre(
     String? genre, {
     int? limit = 30,
@@ -604,6 +635,35 @@ void main() {
         serverUrl: testServerUrl,
         token: testToken,
       )).called(1);
+    });
+
+    test('不同 userId：不共享缓存（UserData 隔离）', () async {
+      when(mockRepo.getLibraryItems(
+        any,
+        serverUrl: testServerUrl,
+        token: testToken,
+        userId: anyNamed('userId'),
+      )).thenAnswer((invocation) async {
+        final uid = invocation.namedArguments[#userId] as String?;
+        return PaginatedResponse<MediaItem>(
+          items: [MediaItem(id: 'item-$uid', title: '', type: '')],
+          total: 1,
+          offset: 0,
+          limit: testParams.limit,
+        );
+      });
+
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken, userId: 'user-a');
+      await cachedRepo.getLibraryItems(testParams,
+          serverUrl: testServerUrl, token: testToken, userId: 'user-b');
+
+      verify(mockRepo.getLibraryItems(testParams,
+              serverUrl: testServerUrl, token: testToken, userId: 'user-a'))
+          .called(1);
+      verify(mockRepo.getLibraryItems(testParams,
+              serverUrl: testServerUrl, token: testToken, userId: 'user-b'))
+          .called(1);
     });
 
     test('invalidate：清除指定 key 的缓存后重新请求', () async {
@@ -1321,6 +1381,30 @@ void main() {
             .called(1);
         verify(mockRepo.getItemDetail('detail-1',
                 serverUrl: testServerUrl, token: 'token-b', userId: 'user-1'))
+            .called(1);
+      });
+
+      test('不同 userId：不共享缓存（UserData 隔离）', () async {
+        when(mockRepo.getItemDetail(
+          'detail-1',
+          serverUrl: testServerUrl,
+          token: testToken,
+          userId: anyNamed('userId'),
+        )).thenAnswer((invocation) async {
+          final uid = invocation.namedArguments[#userId] as String?;
+          return MediaItem(id: 'detail-1-$uid', title: '', type: '');
+        });
+
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-a');
+        await cachedRepo.getItemDetail('detail-1',
+            serverUrl: testServerUrl, token: testToken, userId: 'user-b');
+
+        verify(mockRepo.getItemDetail('detail-1',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-a'))
+            .called(1);
+        verify(mockRepo.getItemDetail('detail-1',
+                serverUrl: testServerUrl, token: testToken, userId: 'user-b'))
             .called(1);
       });
 
@@ -2979,6 +3063,78 @@ void main() {
           serverUrl: testServerUrl,
           token: testToken,
         )).called(2);
+      });
+    });
+
+    group('getItemsByTag', () {
+      final items = [
+        const MediaItem(id: 't1', title: '标签电影1', type: 'Movie'),
+        const MediaItem(id: 't2', title: '标签电影2', type: 'Movie'),
+      ];
+      final response = PaginatedResponse<MediaItem>(
+        items: items,
+        total: 2,
+        offset: 0,
+        limit: 30,
+      );
+
+      test('首次调用请求后端', () async {
+        when(mockRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        )).thenAnswer((_) async => response);
+
+        final result = await cachedRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        );
+
+        expect(result.items.length, 2);
+        verify(mockRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        )).called(1);
+      });
+
+      test('二次调用命中缓存', () async {
+        when(mockRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        )).thenAnswer((_) async => response);
+
+        await cachedRepo.getItemsByTag('热门',
+            serverUrl: testServerUrl, token: testToken);
+        final result = await cachedRepo.getItemsByTag('热门',
+            serverUrl: testServerUrl, token: testToken);
+
+        expect(result.items.length, 2);
+        verify(mockRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        )).called(1);
+      });
+
+      test('clearAll：清除标签条目缓存后重新请求', () async {
+        when(mockRepo.getItemsByTag(
+          '热门',
+          serverUrl: testServerUrl,
+          token: testToken,
+        )).thenAnswer((_) async => response);
+
+        await cachedRepo.getItemsByTag('热门',
+            serverUrl: testServerUrl, token: testToken);
+        cachedRepo.clearAll();
+        await cachedRepo.getItemsByTag('热门',
+            serverUrl: testServerUrl, token: testToken);
+
+        verify(mockRepo.getItemsByTag('热门',
+                serverUrl: testServerUrl, token: testToken))
+            .called(2);
       });
     });
 

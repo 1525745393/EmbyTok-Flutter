@@ -11,7 +11,7 @@ mixin _CacheQueryApi on CachedMediaRepositoryBase {
     required String token,
     String? userId,
   }) {
-    final key = _itemDetailKey(itemId, serverUrl, token);
+    final key = _itemDetailKey(itemId, serverUrl, token, userId);
     return _withCache(
         _itemDetailCache,
         key,
@@ -30,7 +30,7 @@ mixin _CacheQueryApi on CachedMediaRepositoryBase {
     String? userId,
     CancelToken? cancelToken,
   }) {
-    final key = _libraryItemsKey(params, serverUrl, token);
+    final key = _libraryItemsKey(params, serverUrl, token, userId);
     return _withCache(
         _libraryItemsCache,
         key,
@@ -49,7 +49,7 @@ mixin _CacheQueryApi on CachedMediaRepositoryBase {
     required String token,
     String? userId,
   }) {
-    final key = _libraryItemsKey(params, serverUrl, token);
+    final key = _libraryItemsKey(params, serverUrl, token, userId);
     return _libraryItemsCache.get(key);
   }
 

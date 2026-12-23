@@ -144,6 +144,7 @@ mixin _CacheInvalidateApi on CachedMediaRepositoryBase {
     _childrenCache.clear();
     _collectionsCache.clear();
     _tagsCache.clear();
+    _tagItemsCache.clear();
     _genresCache.clear();
     _genreItemsCache.clear();
     _studiosCache.clear();

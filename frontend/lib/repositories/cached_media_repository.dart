@@ -175,8 +175,11 @@ abstract class CachedMediaRepositoryBase {
     MediaQueryParams params,
     String serverUrl,
     String token,
+    String? userId,
   ) {
-    return 'lib:$serverUrl:$token:${params.libraryId}:${params.limit}:${params.offset}:'
+    // userId 进入服务端路径（/Users/{userId}/Items），返回的 UserData
+    // （收藏/播放进度）随用户变化，必须纳入 key 避免跨用户命中错误状态。
+    return 'lib:$serverUrl:$token:${userId ?? ''}:${params.libraryId}:${params.limit}:${params.offset}:'
         '${params.sortBy ?? ''}:${params.sortOrder ?? ''}:${params.searchTerm ?? ''}:'
         '${params.excludePlayed}';
   }
@@ -210,8 +213,10 @@ abstract class CachedMediaRepositoryBase {
     return 'resume:$serverUrl:$token:${userId ?? ''}:$limit:$offset';
   }
 
-  String _itemDetailKey(String itemId, String serverUrl, String token) {
-    return 'detail:$serverUrl:$token:$itemId';
+  String _itemDetailKey(
+      String itemId, String serverUrl, String token, String? userId) {
+    // userId 进入服务端路径（/Users/{userId}/Items/{itemId}），UserData 随用户变化。
+    return 'detail:$serverUrl:$token:${userId ?? ''}:$itemId';
   }
 
   String _librariesKey(String serverUrl, String token, String? userId) {
