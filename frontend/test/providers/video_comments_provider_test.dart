@@ -138,6 +138,60 @@ void main() {
       expect(restoredTexts, ['B']);
     });
 
+    test('removeItems 批量移除整组评论；未命中条目保留', () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(videoCommentsProvider.notifier);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      await notifier.addComment('item-1', '甲');
+      await notifier.addComment('item-1', '甲二');
+      await notifier.addComment('item-2', '乙');
+      await notifier.addComment('item-3', '丙');
+
+      await notifier.removeItems(['item-1', 'item-2']);
+
+      expect(notifier.countFor('item-1'), 0);
+      expect(notifier.countFor('item-2'), 0);
+      expect(notifier.countFor('item-3'), 1, reason: '未命中条目评论保留');
+      expect(container.read(videoCommentsProvider).containsKey('item-1'),
+          isFalse);
+      expect(container.read(videoCommentsProvider).containsKey('item-2'),
+          isFalse);
+
+      // 重建容器：被移除组不残留到持久化层
+      container.dispose();
+      final container2 = ProviderContainer();
+      addTearDown(container2.dispose);
+      container2.read(videoCommentsProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final restored = container2.read(videoCommentsProvider);
+      expect(restored.containsKey('item-1'), isFalse);
+      expect(restored.containsKey('item-2'), isFalse);
+      expect(restored['item-3']?.single.text, '丙');
+    });
+
+    test('未加载直接 removeItems 也能清掉持久化残留', () async {
+      SharedPreferences.setMockInitialValues({
+        'video_local_comments_v1':
+            '{"item-1":[{"id":"c1","itemId":"item-1","text":"甲","createdAt":"2026-01-01T00:00:00.000Z"}]}'
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(videoCommentsProvider.notifier);
+      // 不等待 microtask 加载，直接级联移除
+      await notifier.removeItems(['item-1']);
+
+      container.dispose();
+      final container2 = ProviderContainer();
+      addTearDown(container2.dispose);
+      container2.read(videoCommentsProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(container2.read(videoCommentsProvider), isEmpty,
+          reason: '未加载场景下级联清理不应残留 SP 评论');
+    });
+
     test('损坏的持久化数据兜底为空表', () async {
       SharedPreferences.setMockInitialValues(
           {'video_local_comments_v1': '[broken'});

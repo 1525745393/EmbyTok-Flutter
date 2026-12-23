@@ -109,6 +109,17 @@ class VideoCommentsNotifier
     await _persist();
   }
 
+  /// 批量移除指定条目整组评论（条目被删除时级联清理，避免孤儿评论残留）
+  Future<void> removeItems(Iterable<String> itemIds) async {
+    final ids = itemIds.toSet();
+    if (ids.isEmpty) return;
+    await load(); // 幂等：确保内存状态与持久化对齐，未加载时不漏清 SP 残留
+    final next = {...state}..removeWhere((k, _) => ids.contains(k));
+    if (next.length == state.length) return; // 无命中，不落盘
+    state = next;
+    await _persist();
+  }
+
   Future<void> _persist() {
     // 排队写入：每次都在上一次写完成后执行，读最新 state（getter），
     // 天然保证最终落盘值为最后一次操作后的完整状态

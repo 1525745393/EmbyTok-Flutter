@@ -13,6 +13,7 @@ import '../services/scrape_service.dart';
 import '../services/scrape_media_store.dart';
 import '../utils/logger.dart';
 import 'file_sources_provider.dart';
+import 'video_comments_provider.dart';
 
 /// 服务单例
 final localVideoServiceProvider = Provider<LocalVideoService>(
@@ -793,6 +794,13 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
         );
       } catch (e) {
         AppLogger.warn('本地视频删除后缓存持久化失败',
+            data: {'error': e.toString()});
+      }
+      // 级联清理已删条目对应的本地评论（评论按 itemId 组织，避免孤儿残留）
+      try {
+        await _ref.read(videoCommentsProvider.notifier).removeItems(deletedIds);
+      } catch (e) {
+        AppLogger.warn('本地视频删除后评论级联清理失败',
             data: {'error': e.toString()});
       }
     }
