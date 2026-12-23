@@ -1,3 +1,15 @@
+# [2.414.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.6...v2.414.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* Last.fm API Key 对话框关闭后释放输入框控制器 ([24eed91](https://github.com/1525745393/EmbyTok-Flutter/commit/24eed917eaf314b724064087d5af90332231349a))
+
+
+### Features
+
+* 设置搜索补全播放器/字幕/家长控制/通用工具条目，复用同一对话框入口 ([db75e83](https://github.com/1525745393/EmbyTok-Flutter/commit/db75e83cd1651287cb95f900e15f87d088b60d33))
+
 ## [2.413.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.5...v2.413.6) (2026-12-23)
 
 
