@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/file_source.dart';
 import '../../providers/file_sources_provider.dart';
 import '../../providers/local_video_provider.dart';
+import '../../providers/video_comments_provider.dart';
 import '../../services/scrape_media_store.dart';
 import '../../services/local_frame_extractor.dart';
 import 'file_source_browse_view.dart';
@@ -391,10 +392,10 @@ class FileSourcesView extends ConsumerWidget {
                   ? null
                   : () async {
                       setDialog(() => busy = true);
+                      final videos = ref.read(localVideoProvider).items;
+                      final targets = videos.where((v) => v.sourceId == s.id).toList();
                       // 清理该源下视频的刮削缓存（分批并发，千级媒体库不串行阻塞）
                       try {
-                        final videos = ref.read(localVideoProvider).items;
-                        final targets = videos.where((v) => v.sourceId == s.id).toList();
                         const batchSize = 16;
                         final sp = await SharedPreferences.getInstance();
                         for (var i = 0; i < targets.length; i += batchSize) {
@@ -414,6 +415,13 @@ class FileSourcesView extends ConsumerWidget {
                           }));
                         }
                       } catch (e) { debugPrint('清理源元数据失败: $e'); }
+                      // 级联清理该源条目对应的本地评论（评论按 itemId 组织，
+                      // 与 deleteByIds 口径一致，避免孤儿评论残留；失败不阻塞主流程）
+                      try {
+                        await ref
+                            .read(videoCommentsProvider.notifier)
+                            .removeItems(targets.map((v) => v.id));
+                      } catch (e) { debugPrint('删除文件源后评论级联清理失败: $e'); }
                       // 先等源移除持久化完成再重扫，避免 scan 读到已删源；
                       // remove 内部写安全存储/SP 可能抛异常，必须兜底关闭弹窗，
                       // 否则 busy 转圈卡死、弹窗不退出。
