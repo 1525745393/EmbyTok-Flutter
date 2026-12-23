@@ -1,3 +1,10 @@
+## [2.413.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.2...v2.413.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* 删除文件源级联清除本地评论，与 deleteByIds 口径对齐 ([5cf8b2d](https://github.com/1525745393/EmbyTok-Flutter/commit/5cf8b2d2ba1a464c231a2cfb692a4daede173763))
+
 ## [2.413.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.1...v2.413.2) (2026-12-23)
 
 
