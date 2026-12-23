@@ -57,7 +57,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   // P2 修复：批量重命名防重入——连点会并发跑两个重命名循环，
   // 第二个循环因文件已改名全部失败，SnackBar 成功/失败计数错乱
   bool _batchRenameBusy = false;
-  int _scrapedCount = 0;
   // 多选模式
   final Set<String> _selected = {};
 
@@ -230,7 +229,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
     setState(() {
       _scraping = true;
-      _scrapedCount = 0;
     });
     ScrapeMediaStore.isScraping.value = true;
     // 仅刮削未刮削的文件：全量重刮会覆盖用户手动匹配/选图的元数据
@@ -290,7 +288,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         ScrapeMediaStore.isScraping.value = false;
         return;
       }
-      setState(() => _scrapedCount = i > todo.length ? todo.length : i);
     }
     ScrapeMediaStore.isScraping.value = false;
     if (mounted) {
@@ -731,7 +728,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     }
     setState(() {
       _scraping = true;
-      _scrapedCount = 0;
     });
     final sessionId = DateTime.now().millisecondsSinceEpoch.toString();
     ScrapeMediaStore.isScraping.value = true;
@@ -816,7 +812,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         ScrapeMediaStore.isScraping.value = false;
         return;
       }
-      setState(() => _scrapedCount = ++done);
+      done++;
     }
     // 整剧刮削成功后写一条汇总记录
     await ScrapeMediaStore.recordHistory(
@@ -988,7 +984,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         noEpInfo++;
         continue;
       }
-      var parent = item.path.substring(0, item.path.lastIndexOf('/'));
+      final parentSlash = item.path.lastIndexOf('/');
+      var parent = parentSlash > 0 ? item.path.substring(0, parentSlash) : '';
       final seasonMatch = _seasonDirRegex.firstMatch(parent);
       if (seasonMatch != null) continue;
       // 预览中先应用父目录标准化（[2022] → (2022)），与实际执行一致
@@ -1096,11 +1093,13 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           await ScrapeMediaStore.rename(curPath, newPath,
               pathHash: item.pathHash);
           // 同步移动 .actors/ 目录
-          final oldActorsDir =
-              Directory('${curPath.substring(0, dot)}/.actors');
+          final oldBase = dot > 0 ? curPath.substring(0, dot) : curPath;
+          final newBase = ext.isNotEmpty
+              ? newPath.substring(0, newPath.length - ext.length)
+              : newPath;
+          final oldActorsDir = Directory('$oldBase/.actors');
           if (await oldActorsDir.exists()) {
-            final newActorsDir = Directory(
-                '${newPath.substring(0, newPath.lastIndexOf('.'))}/.actors');
+            final newActorsDir = Directory('$newBase/.actors');
             if (!await newActorsDir.parent.exists())
               await newActorsDir.parent.create(recursive: true);
             await oldActorsDir.rename(newActorsDir.path);
@@ -1635,7 +1634,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       }
       final safeTitle = title.replaceAll(_sanitizeRegex, '').trim();
       final folderName = year != null ? '$safeTitle ($year)' : safeTitle;
-      final parent = item.path.substring(0, item.path.lastIndexOf('/'));
+      final parentSlash = item.path.lastIndexOf('/');
+      final parent = parentSlash > 0 ? item.path.substring(0, parentSlash) : '';
       if (!parent.endsWith('/$folderName') && parent != folderName) {
         needMove.add(item);
       }
@@ -1667,7 +1667,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       }
       final safeTitle = title.replaceAll(_sanitizeRegex, '').trim();
       final folderName = year != null ? '$safeTitle ($year)' : safeTitle;
-      final parent = item.path.substring(0, item.path.lastIndexOf('/'));
+      final parentSlash = item.path.lastIndexOf('/');
+      final parent = parentSlash > 0 ? item.path.substring(0, parentSlash) : '';
       final dot = item.path.lastIndexOf('.');
       final ext = dot > 0 ? item.path.substring(dot) : '';
       plan.add((
@@ -1745,11 +1746,13 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           await ScrapeMediaStore.rename(item.path, newPath,
               pathHash: item.pathHash);
           // 同步移动 .actors/ 目录
-          final oldActorsDir =
-              Directory('${item.path.substring(0, dot)}/.actors');
+          final oldBase = dot > 0 ? item.path.substring(0, dot) : item.path;
+          final newBase = ext.isNotEmpty
+              ? newPath.substring(0, newPath.length - ext.length)
+              : newPath;
+          final oldActorsDir = Directory('$oldBase/.actors');
           if (await oldActorsDir.exists()) {
-            final newActorsDir = Directory(
-                '${newPath.substring(0, newPath.lastIndexOf('.'))}/.actors');
+            final newActorsDir = Directory('$newBase/.actors');
             if (!await newActorsDir.parent.exists())
               await newActorsDir.parent.create(recursive: true);
             await oldActorsDir.rename(newActorsDir.path);
@@ -2267,81 +2270,6 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         }
       }
     }
-  }
-}
-
-/// 单部剧的剧集列表页
-class _SeriesEpisodePage extends StatelessWidget {
-  const _SeriesEpisodePage(
-      {required this.seriesName, required this.episodes, required this.onMenu});
-  final String seriesName;
-  final List<LocalVideoItem> episodes;
-  final void Function(String action) onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final sorted = [...episodes]..sort((a, b) => a.name.compareTo(b.name));
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(seriesName),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: onMenu,
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                  value: 'scrape',
-                  child: Row(children: [
-                    Icon(Icons.search, size: 18),
-                    SizedBox(width: 8),
-                    Text('刮削本剧')
-                  ])),
-              PopupMenuItem(
-                  value: 'renameAll',
-                  child: Row(children: [
-                    Icon(Icons.auto_fix_high, size: 18, color: Colors.green),
-                    SizedBox(width: 8),
-                    Text('一键重命名集数')
-                  ])),
-              PopupMenuItem(
-                  value: 'organize',
-                  child: Row(children: [
-                    Icon(Icons.folder_special, size: 18),
-                    SizedBox(width: 8),
-                    Text('整理文件结构')
-                  ])),
-              PopupMenuItem(
-                  value: 'renameFolder',
-                  child: Row(children: [
-                    Icon(Icons.drive_file_rename_outline, size: 18),
-                    SizedBox(width: 8),
-                    Text('重命名文件夹')
-                  ])),
-            ],
-          ),
-        ],
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(kSpacingLg),
-        itemCount: sorted.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
-        itemBuilder: (_, i) {
-          final it = sorted[i];
-          return ListTile(
-            leading: Text('${i + 1}',
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Icons.play_arrow),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<Widget>(
-                builder: (_) => LocalPlayPage(items: sorted, initialIndex: i),
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 }
 
