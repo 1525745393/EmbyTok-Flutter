@@ -1,3 +1,10 @@
+## [2.413.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.0...v2.413.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* 本地模式开关补启动竞态守卫，迟到读回不覆盖主动切换 ([9806467](https://github.com/1525745393/EmbyTok-Flutter/commit/9806467ba84b93e47a9df8c69a04bf52e4fdc2e3))
+
 # [2.413.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.412.29...v2.413.0) (2026-12-22)
 
 
