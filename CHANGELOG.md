@@ -1,3 +1,10 @@
+## [2.413.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.3...v2.413.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* 浏览页路径截取补边界兜底并清理未使用的死类与计数字段 ([a361293](https://github.com/1525745393/EmbyTok-Flutter/commit/a3612936840a828ace776266fa814748f4a9020b))
+
 ## [2.413.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.413.2...v2.413.3) (2026-12-23)
 
 
