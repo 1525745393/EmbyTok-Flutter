@@ -528,33 +528,42 @@ extension _SettingsBuilders on SettingsView {
       helpText: '仅默认播放器选择 MPV 时生效。\n\n'
           'mpv 默认使用 auto-safe 硬解（优先硬解，失败自动回退软解），\n'
           '当前 media_kit 版本自动管理解码，此选项预留供未来扩展。',
-      onTap: () async {
-        final selected = await showDialog<MpvHwDec>(
-          context: context,
-          builder: (ctx) => SimpleDialog(
-            title: const Text('MPV 解码方式'),
-            children: [
-              RadioGroup<MpvHwDec>(
-                groupValue: hwDec,
-                onChanged: (v) => Navigator.pop(ctx, v),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: MpvHwDec.values.map((m) {
-                    return RadioListTile<MpvHwDec>(
-                      value: m,
-                      title: Text(names[m] ?? ''),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
-        );
-        if (selected != null) {
-          ref.read(playerEngineSettingsProvider.notifier).setMpvHwDec(selected);
-        }
-      },
+      onTap: () => _showMpvHwDecDialog(context, ref, hwDec),
     );
+  }
+
+  /// MPV 解码方式选择对话框（tile 与设置搜索索引共用同一入口）
+  Future<void> _showMpvHwDecDialog(
+      BuildContext context, WidgetRef ref, MpvHwDec current) async {
+    const names = {
+      MpvHwDec.auto: '自动（推荐）',
+      MpvHwDec.hard: '强制硬解',
+      MpvHwDec.soft: '强制软解',
+    };
+    final selected = await showDialog<MpvHwDec>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('MPV 解码方式'),
+        children: [
+          RadioGroup<MpvHwDec>(
+            groupValue: current,
+            onChanged: (v) => Navigator.pop(ctx, v),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: MpvHwDec.values.map((m) {
+                return RadioListTile<MpvHwDec>(
+                  value: m,
+                  title: Text(names[m] ?? ''),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected != null) {
+      ref.read(playerEngineSettingsProvider.notifier).setMpvHwDec(selected);
+    }
   }
 
   /// MPV 网络缓存大小
@@ -570,33 +579,37 @@ extension _SettingsBuilders on SettingsView {
           '· 网络好：8-16 MB 足够，起播快\n'
           '· 网络差：32-64 MB，减少卡顿\n'
           '· 过大增加内存占用和首帧延迟',
-      onTap: () async {
-        final selected = await showDialog<int>(
-          context: context,
-          builder: (ctx) => SimpleDialog(
-            title: const Text('MPV 网络缓存 (MB)'),
-            children: [
-              RadioGroup<int>(
-                groupValue: cacheMb,
-                onChanged: (v) => Navigator.pop(ctx, v),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [8, 16, 32, 64].map((mb) {
-                    return RadioListTile<int>(
-                      value: mb,
-                      title: Text('$mb MB'),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
-        );
-        if (selected != null) {
-          ref.read(playerEngineSettingsProvider.notifier).setMpvCacheSizeMb(selected);
-        }
-      },
+      onTap: () => _showMpvCacheDialog(context, ref, cacheMb),
     );
+  }
+
+  /// MPV 网络缓存选择对话框（tile 与设置搜索索引共用同一入口）
+  Future<void> _showMpvCacheDialog(
+      BuildContext context, WidgetRef ref, int current) async {
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('MPV 网络缓存 (MB)'),
+        children: [
+          RadioGroup<int>(
+            groupValue: current,
+            onChanged: (v) => Navigator.pop(ctx, v),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [8, 16, 32, 64].map((mb) {
+                return RadioListTile<int>(
+                  value: mb,
+                  title: Text('$mb MB'),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected != null) {
+      ref.read(playerEngineSettingsProvider.notifier).setMpvCacheSizeMb(selected);
+    }
   }
 
   /// MPV 强制 ASS 字幕样式

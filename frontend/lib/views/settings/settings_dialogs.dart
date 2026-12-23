@@ -154,6 +154,88 @@ extension _SettingsDialogs on SettingsView {
         keywords: '播放 手势 gesture 滑动 双击 长按',
         onTap: (ctx) => _showGestureControlDialog(ctx),
       ),
+      // 播放器
+      _SettingEntry(
+        title: '默认播放器',
+        section: '播放器',
+        keywords: '播放器 引擎 engine exo mpv vlc',
+        onTap: (ctx) => _showPlayerEnginePicker(
+            ctx, ref, ref.read(playerEngineSettingsProvider).defaultEngine),
+      ),
+      _SettingEntry(
+        title: '第三方播放器兜底',
+        section: '播放器',
+        keywords: '播放器 第三方 兜底 外部播放器 fallback',
+        onTap: (ctx) {
+          final v = ref
+              .read(playerEngineSettingsProvider.select((s) => s.thirdPartyFallback));
+          ref.read(playerEngineSettingsProvider.notifier).setThirdPartyFallback(!v);
+        },
+      ),
+      _SettingEntry(
+        title: 'MPV 解码方式',
+        section: '播放器',
+        keywords: '播放器 MPV 解码 硬解 软解 hwdec',
+        onTap: (ctx) => _showMpvHwDecDialog(
+            ctx, ref, ref.read(playerEngineSettingsProvider).mpvHwDec),
+      ),
+      _SettingEntry(
+        title: 'MPV 网络缓存',
+        section: '播放器',
+        keywords: '播放器 MPV 缓存 预缓存 MB buffer cache',
+        onTap: (ctx) => _showMpvCacheDialog(
+            ctx, ref, ref.read(playerEngineSettingsProvider).mpvCacheSizeMb),
+      ),
+      _SettingEntry(
+        title: 'MPV 强制统一字幕样式',
+        section: '播放器',
+        keywords: '播放器 MPV ASS 字幕 样式 覆盖',
+        onTap: (ctx) {
+          final v = ref
+              .read(playerEngineSettingsProvider.select((s) => s.mpvForceAssStyle));
+          ref.read(playerEngineSettingsProvider.notifier).setMpvForceAssStyle(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '播放信息浮层',
+        section: '播放器',
+        keywords: '播放器 信息浮层 OSD 显示 档位 音量',
+        onTap: (ctx) {
+          final v = ref.read(playbackInfoOsdProvider);
+          ref.read(playbackInfoOsdProvider.notifier).setEnabled(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '音频偏移',
+        section: '播放器',
+        keywords: '播放器 音频偏移 音画同步 audio offset',
+        onTap: (ctx) => _showAudioOffsetDialog(ctx, ref, ref.read(audioOffsetProvider)),
+      ),
+      _SettingEntry(
+        title: '画面缩放模式',
+        section: '播放器',
+        keywords: '播放器 画面 缩放 填充 拉伸 比例 fit fill',
+        onTap: (ctx) =>
+            _showVideoFitPicker(ctx, ref, ref.read(videoFitModeProvider)),
+      ),
+      _SettingEntry(
+        title: '自动连播下一集',
+        section: '播放器',
+        keywords: '播放器 自动连播 下一集 连播 next autoplay',
+        onTap: (ctx) {
+          final v = ref.read(autoPlayNextProvider);
+          ref.read(autoPlayNextProvider.notifier).setEnabled(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '弹幕',
+        section: '播放器',
+        keywords: '播放器 弹幕 danmaku 弹弹play',
+        onTap: (ctx) {
+          final v = ref.read(danmakuEnabledProvider);
+          ref.read(danmakuEnabledProvider.notifier).setEnabled(!v);
+        },
+      ),
       // 字幕
       _SettingEntry(
         title: '默认字幕语言',
@@ -169,6 +251,36 @@ extension _SettingsDialogs on SettingsView {
         onTap: (ctx) =>
             _showSubtitleSizeDialog(ctx, ref, ref.read(subtitleSettingsProvider).size),
       ),
+      _SettingEntry(
+        title: '字幕颜色',
+        section: '字幕',
+        keywords: '字幕 颜色 白色 黄色 color',
+        onTap: (ctx) => _showSubtitleColorDialog(
+            ctx, ref, ref.read(subtitleSettingsProvider).color),
+      ),
+      _SettingEntry(
+        title: '字幕位置',
+        section: '字幕',
+        keywords: '字幕 位置 底部 偏下 中间 position',
+        onTap: (ctx) => _showSubtitlePositionDialog(
+            ctx, ref, ref.read(subtitleSettingsProvider).position),
+      ),
+      _SettingEntry(
+        title: '字幕阴影',
+        section: '字幕',
+        keywords: '字幕 阴影 描边 阴影开关 shadow',
+        onTap: (ctx) {
+          final v = ref.read(subtitleSettingsProvider).shadowEnabled;
+          ref.read(subtitleSettingsProvider.notifier).setShadowEnabled(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '字幕时间偏移',
+        section: '字幕',
+        keywords: '字幕 时间偏移 音画同步 延迟 提前 offset',
+        onTap: (ctx) => _showSubtitleTimeOffsetDialog(
+            ctx, ref, ref.read(subtitleSettingsProvider).timeOffset),
+      ),
       // 外观
       _SettingEntry(
         title: '主题',
@@ -182,6 +294,22 @@ extension _SettingsDialogs on SettingsView {
         keywords: '外观 方向 竖屏 横屏 orientation',
         onTap: (ctx) =>
             _showOrientationDialog(ctx, ref, ref.read(orientationModeProvider)),
+      ),
+      _SettingEntry(
+        title: '避开刘海屏',
+        section: '外观',
+        keywords: '外观 刘海屏 状态栏 避让 预留 notch',
+        onTap: (ctx) {
+          final v = ref.read(notchAvoidanceProvider);
+          ref.read(notchAvoidanceProvider.notifier).set(!v);
+        },
+      ),
+      // 规则筛选（二级页：推荐/关注/发现）
+      _SettingEntry(
+        title: '规则配置',
+        section: '规则',
+        keywords: '规则 筛选 推荐 关注 发现 数据源 类型 评分',
+        onTap: (ctx) => _openRulesPage(ctx),
       ),
       // 存储
       _SettingEntry(
@@ -215,6 +343,62 @@ extension _SettingsDialogs on SettingsView {
         keywords: '统计 观看 完播率 stats',
         onTap: (ctx) => _showWatchStatsDialog(ctx, ref),
       ),
+      // 家长控制
+      _SettingEntry(
+        title: '儿童模式',
+        section: '家长控制',
+        keywords: '家长控制 儿童模式 少儿 kids',
+        onTap: (ctx) {
+          final v = ref.read(parentalControlProvider).kidsModeEnabled;
+          ref.read(parentalControlProvider.notifier).setKidsMode(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '最高允许评分',
+        section: '家长控制',
+        keywords: '家长控制 评分 分级 G PG R NC-17 限制 rating',
+        onTap: (ctx) => _showRatingPicker(ctx, ref),
+      ),
+      _SettingEntry(
+        title: '隐藏受限内容',
+        section: '家长控制',
+        keywords: '家长控制 隐藏 受限 超出评分 restricted',
+        onTap: (ctx) {
+          final v = ref.read(parentalControlProvider).hideRestrictedContent;
+          ref.read(parentalControlProvider.notifier).setHideRestricted(!v);
+        },
+      ),
+      _SettingEntry(
+        title: '应用 PIN 锁',
+        section: '家长控制',
+        keywords: '家长控制 PIN 密码 锁定 锁屏 pin',
+        onTap: (ctx) => _showPinLockDialog(ctx, ref),
+      ),
+      // 通用工具
+      _SettingEntry(
+        title: '年度报告',
+        section: '通用工具',
+        keywords: '工具 年度报告 观影 统计 年报 report',
+        onTap: (ctx) => Navigator.push(
+          ctx,
+          MaterialPageRoute<Widget>(builder: (_) => const YearReportPage()),
+        ),
+      ),
+      _SettingEntry(
+        title: '网络诊断',
+        section: '通用工具',
+        keywords: '工具 网络诊断 连接 延迟 证书 服务器诊断',
+        onTap: (ctx) {
+          final auth = ref.read(authProvider);
+          Navigator.push(
+            ctx,
+            MaterialPageRoute<Widget>(
+              builder: (_) => NetworkDiagnosticPage(
+                  serverUrl: auth.embyServerUrl ?? auth.backendUrl),
+            ),
+          );
+        },
+      ),
       // 关于
       _SettingEntry(
         title: '关于 EmbyTok',
@@ -245,8 +429,8 @@ extension _SettingsDialogs on SettingsView {
 
   void _showSettingsSearch(BuildContext context, WidgetRef ref) {
     final isMusicMode = ref.read(serviceModeProvider) == AppServiceMode.music;
-    // 音乐模式：过滤视频相关设置项（视频库/推荐/播放/字幕/统计/视频方向）
-    const videoSections = {'视频库', '推荐', '播放', '字幕', '统计'};
+    // 音乐模式：过滤视频相关设置项（视频库/推荐/规则/播放/播放器/字幕/统计/视频方向）
+    const videoSections = {'视频库', '推荐', '规则', '播放', '播放器', '字幕', '统计'};
     final entries = _buildSearchIndex(context, ref)
         .where((e) =>
             !isMusicMode ||
