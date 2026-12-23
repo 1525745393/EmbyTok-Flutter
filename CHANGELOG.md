@@ -1,3 +1,10 @@
+## [2.414.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.1...v2.414.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* 仓库缓存按 userId 隔离列表/详情条目，clearAll 补清标签条目容器 ([b840683](https://github.com/1525745393/EmbyTok-Flutter/commit/b840683e7d3fc34f7066d62262d5fc043ce3c2b3))
+
 ## [2.414.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.0...v2.414.1) (2026-12-23)
 
 
