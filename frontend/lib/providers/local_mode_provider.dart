@@ -14,10 +14,14 @@ class LocalModeNotifier extends StateNotifier<bool> {
     _load();
   }
 
+  // 用户是否已主动切换：启动期 _load() 异步读回未完成前，
+  // 若用户已主动 set，迟到的读回不得再用旧值覆盖当前选择（启动竞态）。
+  bool _settled = false;
+
   Future<void> _load() async {
     try {
       final sp = await SharedPreferences.getInstance();
-      state = sp.getBool(kStorageKeyLocalMode) ?? false;
+      if (!_settled) state = sp.getBool(kStorageKeyLocalMode) ?? false;
     } catch (e) {
       AppLogger.warn('本地模式开关读取失败', data: {'error': e.toString()});
     }
@@ -25,6 +29,7 @@ class LocalModeNotifier extends StateNotifier<bool> {
 
   /// 更新开关并持久化；false 时移除键而非存 false，与"未设置"口径一致。
   Future<void> set(bool value) async {
+    _settled = true;
     state = value;
     try {
       final sp = await SharedPreferences.getInstance();
