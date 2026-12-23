@@ -626,22 +626,11 @@ class LocalVideoService {
         se =
             'S${s.season!.toString().padLeft(2, '0')}E${s.episode!.toString().padLeft(2, '0')}';
       } else {
-        // 与 ScrapeService.episodeRegex 保持同一套解析（支持 EP01/第X集 等变体）
-        final epMatch = ScrapeService.episodeRegex.firstMatch(item.name);
-        if (epMatch != null) {
-          final sNum = epMatch.group(1) ?? epMatch.group(3);
-          // batch56-F1：补中文集号组 group(7)（"第一集"），并经 cnToInt 归一后补零——
-          // 否则中文集号文件名在兜底分支重命名后集号丢失或出现 "S01E一"
-          final e = epMatch.group(2) ??
-              epMatch.group(4) ??
-              epMatch.group(5) ??
-              epMatch.group(6) ??
-              epMatch.group(7);
-          if (e != null) {
-            final epNum = ScrapeService.cnToInt(e);
-            se =
-                'S${(sNum ?? '1').padLeft(2, '0')}E${epNum.toString().padLeft(2, '0')}';
-          }
+        // 复用统一季集解析（支持 EP01/第X集/纯数字编号等变体，season 兜底 1）
+        final ep = ScrapeService.extractEpisode(item.name);
+        if (ep != null) {
+          se =
+              'S${ep.season.toString().padLeft(2, '0')}E${ep.episode.toString().padLeft(2, '0')}';
         }
       }
       newName = se != null ? '$safeTitle $se' : safeTitle;
