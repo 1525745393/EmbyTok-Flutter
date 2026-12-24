@@ -40,6 +40,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   static final _seasonDirRegex = RegExp(
       r'[\/\\](?:[Ss]eason[.\s_-]*\d+|[Ss]\d{1,2}|第[一二三四五六七八九十\d]+季)$',
       caseSensitive: false);
+  // 从完整相对路径截掉 Season 段及其后部分（取剧根目录），与上面的目录名判断正则用途不同
+  static final _seasonSuffixRegex = RegExp(
+      r'[\/\\][Ss]eason\s*\d+[\/\\]?.*$',
+      caseSensitive: false);
   static final _sanitizeRegex = RegExp(r'[\\/:*?"<>|]');
   static final _yearBracketRegex = RegExp(r'\[(\d{4})\]');
   static final _yearParenRegex = RegExp(r'\s*\(\d{4}\)\s*');
@@ -115,18 +119,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               .toList();
           break;
         case FileSourceType.localDir:
-          // 支持多文件夹挂载
-          final paths = <String>[];
-          final rawPaths = widget.source.config['paths'];
-          if (rawPaths != null && rawPaths.isNotEmpty) {
-            paths.addAll(rawPaths
-                .split(',')
-                .map((e) => e.trim())
-                .where((e) => e.isNotEmpty));
-          }
-          final oldPath = widget.source.config['path'] ?? '';
-          if (oldPath.isNotEmpty && !paths.contains(oldPath))
-            paths.add(oldPath);
+          // 支持多文件夹挂载，目录解析口径复用模型 [FileSource.dirPaths]
+          final paths = widget.source.dirPaths;
           if (paths.isEmpty) throw Exception('未配置文件夹路径');
           items = await LocalDirScanner().scan(paths);
           break;
@@ -157,11 +151,27 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           .read(fileSourcesProvider.notifier)
           .updateScanStatus(widget.source.id, FileSourceStatus.failed);
       setState(() {
-        // 界面只展示可读的异常文本，堆栈留在日志，不裸露给用户
-        _error = e.toString();
+        // 界面只展示可读文案，原始堆栈留在日志，不裸露给用户
+        _error = _describeScanError(e);
         _loading = false;
       });
     }
+  }
+
+  /// 扫描异常转面向用户的可读文案：权限拒绝归为受限提示；网络/连接错误保留
+  /// scanner 已格式化的 message（剥除 `Exception:` 前缀）；其余给通用文案，
+  /// 原始堆栈留在日志，与目录浏览器错误口径一致。
+  String _describeScanError(Object e) {
+    final msg = e.toString();
+    final denied = e is PathAccessException ||
+        msg.contains('Permission denied') ||
+        msg.contains('Permission denied');
+    if (denied) {
+      return '此目录在系统受限路径下，或应用无访问权限；请选择 Download、Movies 等公共目录。';
+    }
+    final readable =
+        e is Exception ? e.toString().replaceFirst('Exception: ', '') : msg;
+    return readable.isEmpty ? '目录暂时无法读取，请稍后重试' : readable;
   }
 
   /// 检查设置开关，开启时才移动失败文件
@@ -479,9 +489,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         groups.putIfAbsent(folder, () => []).add(it);
         // 剧根目录：去掉 Season 子目录后缀，避免重命名改错目录
         final rel = it.relativePath ?? '';
-        final m =
-            RegExp(r'[\/\\][Ss]eason\s*\d+[\/\\]?.*$', caseSensitive: false)
-                .firstMatch(rel);
+        final m = _seasonSuffixRegex.firstMatch(rel);
         final rootPath = m != null ? rel.substring(0, m.start) : rel;
         groupDir.putIfAbsent(folder, () => rootPath);
       }
@@ -1763,16 +1771,22 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         fail++;
       }
     }
-    // 清理整理后空的旧文件夹（仅当目录为空时）
+    // 清理整理后空的旧文件夹（自底向上最多 2 层，限定在源目录内），与剧集整理口径一致
     try {
       final cleanedDirs = <String>{};
       for (final item in needMove) {
-        final parent = item.path.substring(0, item.path.lastIndexOf('/'));
-        if (parent.isEmpty || cleanedDirs.contains(parent)) continue;
-        final dir = Directory(parent);
-        if (await dir.exists() && (await dir.list().isEmpty)) {
-          await dir.delete();
-          cleanedDirs.add(parent);
+        var parent = item.path.substring(0, item.path.lastIndexOf('/'));
+        for (var depth = 0; depth < 2 && parent.isNotEmpty; depth++) {
+          if (cleanedDirs.contains(parent)) break;
+          final dir = Directory(parent);
+          if (await dir.exists() && (await dir.list().isEmpty)) {
+            await dir.delete();
+            cleanedDirs.add(parent);
+          } else {
+            break;
+          }
+          final slash = parent.lastIndexOf('/');
+          parent = slash > 0 ? parent.substring(0, slash) : '';
         }
       }
     } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }

@@ -20,6 +20,11 @@ class FileSourcesNotifier extends StateNotifier<List<FileSource>> {
     _load();
   }
 
+  /// 首次持久化加载是否尚未完成：`_load` 为异步，首帧 state 仍为空列表，
+  /// 列表页据此区分「加载中」与「确无文件源」，避免空态一闪而过。
+  bool _initialized = false;
+  bool get isNotLoaded => !_initialized;
+
   static const _key = 'file_sources_v1';
 
   /// 密码映射（源 id → 密码）在安全存储中的 key
@@ -37,6 +42,7 @@ class FileSourcesNotifier extends StateNotifier<List<FileSource>> {
     final raw = prefs.getString(_key);
     if (raw == null) {
       state = [_defaultLocalSource];
+      _initialized = true;
       return;
     }
     try {
@@ -74,11 +80,13 @@ class FileSourcesNotifier extends StateNotifier<List<FileSource>> {
       if (hasLegacy) {
         await _save();
       }
+      _initialized = true;
     } catch (e) {
       // 脏 JSON / 版本不匹配：回退默认本地源，避免异常冒泡导致默认源也不插入
       AppLogger.warn('文件源配置解析失败，回退默认本地源',
           data: {'error': e.toString()});
       state = [_defaultLocalSource];
+      _initialized = true;
     }
   }
 

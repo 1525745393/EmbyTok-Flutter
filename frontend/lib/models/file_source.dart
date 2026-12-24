@@ -76,6 +76,10 @@ class FileSource {
         enabled: enabled ?? this.enabled,
       );
 
+  /// 本地文件夹源挂载目录列表：优先多目录 `paths`，回退旧单目录 `path`，去重保序。
+  /// 列表副标题、路径清单、浏览扫描等统一经此解析，避免各处手写拆分合并口径分叉。
+  List<String> get dirPaths => dirPathsFromConfig(config);
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'type': type.name,
@@ -86,6 +90,27 @@ class FileSource {
         'lastScanAt': lastScanAt?.toIso8601String(),
         'enabled': enabled,
       };
+}
+
+/// 从源配置解析挂载目录列表：优先多目录 `paths`（逗号分隔），回退旧单目录 `path`，
+/// 去重保序。视图层与扫描服务统一经此解析，避免各处手写拆分合并口径分叉。
+List<String> dirPathsFromConfig(Map<String, String> config) {
+  final paths = <String>[];
+  void addPath(String p) {
+    final t = p.trim();
+    if (t.isEmpty || paths.contains(t)) return;
+    paths.add(t);
+  }
+
+  final raw = config['paths'];
+  if (raw != null && raw.isNotEmpty) {
+    for (final p in raw.split(',')) {
+      addPath(p);
+    }
+  }
+  final old = config['path'];
+  if (old != null) addPath(old);
+  return paths;
 }
 
 enum FileSourceType {

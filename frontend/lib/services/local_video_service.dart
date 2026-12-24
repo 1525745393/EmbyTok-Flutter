@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/file_source.dart';
 import '../models/local_video_item.dart';
 import '../utils/logger.dart';
 import 'local_dir_scanner.dart';
@@ -230,24 +231,14 @@ class LocalVideoService {
             }
             break;
           case 'localDir':
-            final cfg = s['config'] is Map ? (s['config'] as Map) : const {};
-            // 支持多文件夹挂载：config['paths'] 逗号分隔；兼容旧 config['path']
-            final paths = <String>[];
-            final rawPaths = cfg['paths']?.toString();
-            if (rawPaths != null && rawPaths.isNotEmpty) {
-              paths.addAll(rawPaths
-                  .split(',')
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty));
-            }
-            final oldPath = cfg['path']?.toString();
-            if (oldPath != null &&
-                oldPath.isNotEmpty &&
-                !paths.contains(oldPath)) {
-              paths.add(oldPath);
-            }
+            final cfg = <String, String>{
+              for (final e in (s['config'] as Map? ?? const {}).entries)
+                e.key.toString(): e.value?.toString() ?? '',
+            };
+            // 挂载目录解析口径统一复用模型 [dirPathsFromConfig]
+            final paths = dirPathsFromConfig(cfg);
             // 用户指定的媒体类型（movie/tv/short）
-            final mediaType = cfg['mediaType']?.toString();
+            final mediaType = cfg['mediaType'];
             if (paths.isNotEmpty) {
               for (final it in await LocalDirScanner().scan(paths)) {
                 all.add(it.copyWith(sourceId: sid, mediaType: mediaType));
@@ -315,6 +306,8 @@ class LocalVideoService {
         await sp.remove('local_favorite_${item.pathHash}');
         await sp.remove('local_resume_${item.pathHash}');
         await sp.remove('local_resume_time_${item.pathHash}');
+        // 兼容早期带 local_ 前缀的旧续播键，避免未被读取迁移过的残留孤儿键
+        await sp.remove('${_resumePrefix}local_${item.pathHash}');
       } catch (e) { AppLogger.warn('清理本地状态缓存失败', data: {'error': e.toString()}); }
       return true;
     } catch (e) {

@@ -8,6 +8,7 @@ import '../../providers/local_video_provider.dart';
 import '../../providers/video_comments_provider.dart';
 import '../../services/scrape_media_store.dart';
 import '../../services/local_frame_extractor.dart';
+import '../../widgets/loading_state_card.dart';
 import 'file_source_browse_view.dart';
 import 'file_source_edit_view.dart';
 import 'local_directory_browser_view.dart';
@@ -34,7 +35,9 @@ class FileSourcesView extends ConsumerWidget {
         label: const Text('添加文件源'),
       ),
       body: sources.isEmpty
-          ? _buildEmptyState(scheme)
+          ? ref.read(fileSourcesProvider.notifier).isNotLoaded
+              ? LoadingStateCard.generic()
+              : _buildEmptyState(scheme)
           : ListView.separated(
               padding: const EdgeInsets.all(kSpacingLg),
               itemCount: sources.length,
@@ -84,15 +87,9 @@ class FileSourcesView extends ConsumerWidget {
     }
   }
 
-  /// 本地文件夹源副标题：优先多文件夹 paths，回退单 path
+  /// 本地文件夹源副标题：挂载目录拼接，解析口径统一复用模型 [FileSource.dirPaths]
   String _dirSubtitle(FileSource s) {
-    final paths = <String>[];
-    final raw = s.config['paths'];
-    if (raw != null && raw.isNotEmpty) {
-      paths.addAll(raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
-    }
-    final old = s.config['path'];
-    if (old != null && old.isNotEmpty && !paths.contains(old)) paths.add(old);
+    final paths = s.dirPaths;
     if (paths.isEmpty) return '';
     return paths.join(', ');
   }
@@ -173,11 +170,7 @@ class FileSourcesView extends ConsumerWidget {
                             );
                             if (path != null) {
                               // 同步更新 path 和 paths（多文件夹）：移除旧主目录，加入新主目录
-                              final paths = <String>[];
-                              final raw = s.config['paths'];
-                              if (raw != null && raw.isNotEmpty) {
-                                paths.addAll(raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
-                              }
+                              final paths = s.dirPaths;
                               final old = s.config['path'];
                               if (old != null && old.isNotEmpty) paths.remove(old);
                               if (!paths.contains(path)) paths.add(path);
@@ -246,15 +239,7 @@ class FileSourcesView extends ConsumerWidget {
                             ),
                           );
                           if (path != null) {
-                            final paths = <String>[];
-                            final raw = s.config['paths'];
-                            if (raw != null && raw.isNotEmpty) {
-                              paths.addAll(raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
-                            }
-                            final old = s.config['path'];
-                            if (old != null && old.isNotEmpty && !paths.contains(old)) {
-                              paths.add(old);
-                            }
+                            final paths = s.dirPaths;
                             if (!paths.contains(path)) paths.add(path);
                             // 先等配置持久化完成再重扫，避免 scan 读到旧 paths
                             await ref.read(fileSourcesProvider.notifier).update(
@@ -309,13 +294,7 @@ class FileSourcesView extends ConsumerWidget {
             ),
             // 挂载路径列表（多文件夹）
             Builder(builder: (_) {
-              final paths = <String>[];
-              final raw = s.config['paths'];
-              if (raw != null && raw.isNotEmpty) {
-                paths.addAll(raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
-              }
-              final old = s.config['path'];
-              if (old != null && old.isNotEmpty && !paths.contains(old)) paths.add(old);
+              final paths = s.dirPaths;
               if (paths.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -411,6 +390,8 @@ class FileSourcesView extends ConsumerWidget {
                               await sp.remove('local_resume_$h');
                               await sp.remove('local_resume_time_$h');
                               await sp.remove('local_favorite_$h');
+                              // 兼容早期带 local_ 前缀的旧续播键
+                              await sp.remove('local_resume_local_$h');
                             } catch (e) { debugPrint('删除元数据失败 ${v.name}: $e'); }
                           }));
                         }

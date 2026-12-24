@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/file_source.dart';
 import '../../providers/file_sources_provider.dart';
+import '../../providers/local_video_provider.dart';
 import '../../services/smb_scanner.dart';
 import '../../services/webdav_scanner.dart';
 import '../../utils/constants.dart';
@@ -234,7 +235,8 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
       cfg['url'] = _url.text.trim();
     } else {
       cfg['host'] = _host.text.trim();
-      cfg['port'] = _port.text.trim();
+      // 空端口归一化为默认 445 落库，与探测/读取侧兜底口径一致
+      cfg['port'] = _resolveSmbPort()!.toString();
       cfg['share'] = _share.text.trim();
     }
     cfg['username'] = _user.text.trim();
@@ -263,7 +265,11 @@ class _FileSourceEditViewState extends ConsumerState<FileSourceEditView> {
       }
       return;
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) {
+      // 连接信息/名称变更后即时重扫本地库，避免改动残留到手动进浏览才生效
+      ref.read(localVideoProvider.notifier).refresh();
+      Navigator.pop(context);
+    }
   }
 }
 
