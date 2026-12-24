@@ -1,3 +1,10 @@
+## [2.414.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.2...v2.414.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* 修复本地播放记录缩略图缺失与最近播放时间不显示 ([20e5206](https://github.com/1525745393/EmbyTok-Flutter/commit/20e52060d48afeadcb609aaf15914d1274306010))
+
 ## [2.414.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.1...v2.414.2) (2026-12-23)
 
 
