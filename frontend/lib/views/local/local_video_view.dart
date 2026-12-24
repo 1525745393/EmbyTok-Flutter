@@ -259,18 +259,18 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                   ),
                 ),
 
-              // ── 播放记录（继续观看）──
-              if (state.recentItems.isNotEmpty) ...[
+              // ── 播放记录（继续观看，仅未看完）──
+              if (state.continueItems.isNotEmpty) ...[
                 const _SectionTitle('播放记录'),
                 SizedBox(
                   height: 200,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: kSpacingLg),
-                    itemCount: state.recentItems.length,
+                    itemCount: state.continueItems.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 12),
                     itemBuilder: (_, i) =>
-                        _buildResumeCard(state.recentItems[i], state),
+                        _buildResumeCard(state.continueItems[i], state),
                   ),
                 ),
               ],
@@ -1488,8 +1488,11 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
             ),
           ),
         )
-        // 播放返回后清除续播进度缓存，下次重建重新读盘，进度条/剩余时间不显示旧值
-        .then((_) => _resumeFutureCache.clear());
+        // 播放返回后重读续看状态并清进度缓存，下次重建重新读盘，记录列表/进度条/剩余时间不显示旧值
+        .then((_) {
+          ref.read(localVideoProvider.notifier).refreshResumeState();
+          _resumeFutureCache.clear();
+        });
   }
 }
 

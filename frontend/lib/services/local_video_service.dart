@@ -346,6 +346,16 @@ class LocalVideoService {
     return null;
   }
 
+  /// 批量读取续播位置（毫秒）；未记录或位置为 0（已看完）的条目不入表
+  Future<Map<String, int>> readResumePositions(Iterable<String> pathHashes) async {
+    final positions = <String, int>{};
+    for (final hash in pathHashes) {
+      final ms = await readResumeMs(hash);
+      if (ms != null && ms > 0) positions[hash] = ms;
+    }
+    return positions;
+  }
+
   /// 最近播放 pathHash → 播放时间戳（毫秒），供记录卡片展示相对播放时间
   Future<Map<String, int>> getRecentPlayTimes() async {
     final sp = await SharedPreferences.getInstance();

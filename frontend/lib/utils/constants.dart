@@ -143,6 +143,9 @@ const String kStorageKeyServerHistory = 'embytok_server_history';
 /// 本地媒体库模式开关：true 表示上次以本地库模式使用，重启后免登录恢复
 const String kStorageKeyLocalMode = 'embytok_local_mode';
 
+/// 本地库续看判定阈值（毫秒）：剩余时长不足该值视为已看完，不计入续看/最近播放
+const int kLocalResumeNearEndMs = 30000;
+
 // 多会话分桶持久化（阶段 1 批次 2）：会话元信息按槽 key 存 prefs，token 按槽 key 存 secure。
 // 槽 key 优先注册表条目 id，回退归一化服务器地址；分桶为唯一持久化来源。
 const String kStorageKeySessionPrefix = 'embytok_session_';

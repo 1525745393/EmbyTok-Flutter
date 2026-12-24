@@ -11,6 +11,7 @@ import '../models/file_source.dart';
 import '../services/local_video_service.dart';
 import '../services/scrape_service.dart';
 import '../services/scrape_media_store.dart';
+import '../utils/constants.dart';
 import '../utils/logger.dart';
 import 'file_sources_provider.dart';
 import 'video_comments_provider.dart';
@@ -48,6 +49,7 @@ class LocalVideoState {
     this.error,
     this.recentHashes = const [],
     this.recentPlayTimes = const {},
+    this.resumePositions = const {},
     this.groupByFolder = false,
     this.favoriteHashes = const {},
     this.favoriteActorIds = const {},
@@ -71,6 +73,7 @@ class LocalVideoState {
   final String? error;
   final List<String> recentHashes; // 最近播放 pathHash（按时间倒序）
   final Map<String, int> recentPlayTimes; // pathHash → 最近播放时间戳（毫秒）
+  final Map<String, int> resumePositions; // pathHash → 续播位置（毫秒，>0 才算未看完）
   final bool groupByFolder; // 是否按文件夹分组
   final Set<String> favoriteHashes; // 已收藏 pathHash（P3）
   final Set<String> favoriteActorIds; // 已收藏演员 TMDB id
@@ -106,6 +109,7 @@ class LocalVideoState {
     Map<String, String>? failedMap,
     String? typeFilter,
     Map<String, int>? recentPlayTimes,
+    Map<String, int>? resumePositions,
   }) =>
       LocalVideoState(
         items: items ?? this.items,
@@ -119,6 +123,7 @@ class LocalVideoState {
         error: error,
         recentHashes: recentHashes ?? this.recentHashes,
         recentPlayTimes: recentPlayTimes ?? this.recentPlayTimes,
+        resumePositions: resumePositions ?? this.resumePositions,
         groupByFolder: groupByFolder ?? this.groupByFolder,
         favoriteHashes: favoriteHashes ?? this.favoriteHashes,
         favoriteActorIds: favoriteActorIds ?? this.favoriteActorIds,
@@ -140,6 +145,21 @@ class LocalVideoState {
 
   /// 取某视频最近播放时间戳（毫秒），未播放过返回 null
   int? recentPlayTime(String pathHash) => recentPlayTimes[pathHash];
+
+  /// 取某视频续播位置（毫秒），无未完成进度返回 null
+  int? resumePosition(String pathHash) => resumePositions[pathHash];
+
+  /// 是否仍可续看（未看完）：有未完成进度且剩余时长超过片尾阈值；位置为空/0 或接近片尾视为已看完
+  bool isResumable(LocalVideoItem item) {
+    final ms = resumePositions[item.pathHash];
+    final total = item.duration.inMilliseconds;
+    if (ms == null || ms <= 0 || total <= 0) return false;
+    return ms < total - kLocalResumeNearEndMs;
+  }
+
+  /// 最近播放中仍可续看（未看完）的条目；已看完条目不在记录入口展示
+  List<LocalVideoItem> get continueItems =>
+      recentItems.where(isResumable).toList();
 
   /// 按文件夹分组（P2）：返回 {文件夹名: 视频列表}，按文件夹名排序
   Map<String, List<LocalVideoItem>> get grouped {
@@ -275,6 +295,20 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
     return f;
   }
 
+  /// 仅重读续看位置与最近播放记录（不重扫本地文件），供播放返回后即时刷新记录/筛选口径
+  Future<void> refreshResumeState() async {
+    final svc = _ref.read(localVideoServiceProvider);
+    final recent = await svc.getRecentPlayHashes();
+    final recentTimes = await svc.getRecentPlayTimes();
+    final resumePos =
+        await svc.readResumePositions(state.items.map((e) => e.pathHash));
+    state = state.copyWith(
+      recentHashes: recent,
+      recentPlayTimes: recentTimes,
+      resumePositions: resumePos,
+    );
+  }
+
   Future<void> _doRefresh() async {
     state = state.copyWith(loading: true, error: null);
     try {
@@ -282,6 +316,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       final items = await svc.scan();
       final recent = await svc.getRecentPlayHashes();
       final recentTimes = await svc.getRecentPlayTimes();
+      final resumePos = await svc.readResumePositions(items.map((e) => e.pathHash));
       final favs = await svc.getFavorites();
       final cached = await ScrapeService.loadCache();
       final central = await ScrapeMediaStore.loadCentralAll();
@@ -444,6 +479,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
           items: items,
           recentHashes: recent,
           recentPlayTimes: recentTimes,
+          resumePositions: resumePos,
           favoriteHashes: favs,
           scrapedMap: cached,
           selected: keptSelected,

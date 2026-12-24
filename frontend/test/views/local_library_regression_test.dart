@@ -38,13 +38,14 @@ class _FakeDeleteService extends LocalVideoService {
   Future<bool> delete(LocalVideoItem item) async => true;
 }
 
-LocalVideoItem _item(String id, String name, {String sourceId = 'local_default'}) =>
+LocalVideoItem _item(String id, String name,
+        {String sourceId = 'local_default', Duration? duration}) =>
     LocalVideoItem(
       id: id,
       name: name,
       path: '/sdcard/Movies/$name.mp4',
       sizeBytes: 1024,
-      duration: const Duration(minutes: 1),
+      duration: duration ?? const Duration(minutes: 1),
       width: 1920,
       height: 1080,
       mimeType: 'video/mp4',
@@ -247,6 +248,54 @@ void main() {
       );
       expect(state.recentPlayTime('a'), 1700000000000);
       expect(state.recentPlayTime('missing'), isNull);
+    });
+  });
+
+  group('续看判定（记录只留未看完）', () {
+    test('readResumePositions 只收录未完成进度，位置为 0/缺失不入表', () async {
+      SharedPreferences.setMockInitialValues({});
+      final sp = await SharedPreferences.getInstance();
+      await sp.setInt('local_resume_a', 10000);
+      await sp.setInt('local_resume_b', 0); // 已看完，位置清零
+      await sp.setInt('local_resume_local_c', 5000); // 旧键兼容迁移
+
+      final svc = LocalVideoService();
+      final positions = await svc.readResumePositions(['a', 'b', 'c']);
+      expect(positions, {'a': 10000, 'c': 5000});
+    });
+
+    test('isResumable：有未完成进度且剩余超过片尾阈值才算续看', () {
+      final short = _item('s', '短', duration: const Duration(seconds: 60));
+      final long = _item('l', '长', duration: const Duration(minutes: 5));
+      final state = LocalVideoState(
+        items: [short, long],
+        resumePositions: {'s': 10000, 'l': 200000},
+      );
+      expect(state.isResumable(short), isTrue); // 10s/60s，剩余充足
+      expect(state.isResumable(long), isTrue); // 200s/300s，剩余充足
+    });
+
+    test('位置缺失或接近片尾视为已看完，不计入续看', () {
+      final nearEnd = _item('n', '近片尾', duration: const Duration(seconds: 60));
+      final none = _item('x', '无进度', duration: const Duration(seconds: 60));
+      final state = LocalVideoState(
+        items: [nearEnd, none],
+        resumePositions: {'n': 55000}, // 剩余 5s，不足 30s 阈值
+      );
+      expect(state.isResumable(nearEnd), isFalse);
+      expect(state.isResumable(none), isFalse);
+    });
+
+    test('continueItems 仅保留续看条目，已看完从记录剔除且保持时间倒序', () {
+      final a = _item('a', 'A', duration: const Duration(seconds: 60));
+      final b = _item('b', 'B', duration: const Duration(seconds: 60));
+      final c = _item('c', 'C', duration: const Duration(seconds: 60));
+      final state = LocalVideoState(
+        items: [a, b, c],
+        recentHashes: ['a', 'b', 'c'],
+        resumePositions: {'a': 10000, 'b': 55000, 'c': 0},
+      );
+      expect(state.continueItems.map((e) => e.id), ['a']);
     });
   });
 

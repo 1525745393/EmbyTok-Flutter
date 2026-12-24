@@ -23,9 +23,6 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
   String _searchQuery = '';
   final _searchCtrl = TextEditingController();
 
-  /// 续播进度缓存：pathHash -> 毫秒（"续看/已观看"筛选需要区分未完成进度，batch 25 F3）
-  final Map<String, int> _resumeMs = {};
-
   /// 最近播放时间戳缓存：pathHash -> epochMs（batch53-F1："播放日期"排序真实时间源）
   final Map<String, int> _resumeAtMs = {};
 
@@ -125,24 +122,21 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
   @override
   void initState() {
     super.initState();
-    _loadResumeProgress();
+    _loadPlayTimes();
   }
 
-  /// 异步预读本源所有项的续播进度（SharedPreferences 内存缓存，全量读取开销低）
-  Future<void> _loadResumeProgress() async {
+  /// 异步预读本源所有项的播放时间戳（SharedPreferences 内存缓存，供"播放日期"排序）
+  /// 续播位置进度由 provider 状态 [LocalVideoState.resumePositions] 统一提供，不在此局部缓存
+  Future<void> _loadPlayTimes() async {
     final state = ref.read(localVideoProvider);
     final items =
         state.items.where((e) => e.sourceId == widget.sourceId).toList();
-    final map = <String, int>{};
     final sp = await SharedPreferences.getInstance();
     for (final it in items) {
-      final ms = await LocalVideoService().readResumeMs(it.pathHash);
-      if (ms != null && ms > 0) map[it.pathHash] = ms;
       // batch53-F1："播放日期"排序需要真实播放时间戳（写端 local_play_page._savePosition）
       final t = sp.getInt('local_resume_time_${it.pathHash}');
       if (t != null && t > 0) _resumeAtMs[it.pathHash] = t;
     }
-    if (mounted) setState(() => _resumeMs.addAll(map));
   }
 
   @override
@@ -168,9 +162,11 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
     // TV 源按剧名分组
     List<LocalVideoItem> items;
     switch (_tab) {
-      case 1: // 播放记录
+      case 1: // 播放记录（仅未看完的续看条目，已看完不在记录展示）
         final played = state.recentHashes.toSet();
-        items = allItems.where((e) => played.contains(e.pathHash)).toList();
+        items = allItems
+            .where((e) => played.contains(e.pathHash) && state.isResumable(e))
+            .toList();
         break;
       default:
         items = allItems;
@@ -180,19 +176,14 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
       final played = state.recentHashes.toSet();
       items = items.where((e) {
         switch (_watchFilter) {
-          // '续看' = 播放过且有未完成续播进度（剩余不足 30s 视为已看完，排除）
+          // '续看' = 播放过且有未完成续播进度（剩余不足片尾阈值视为已看完，排除）
           case '续看':
-            final ms = _resumeMs[e.pathHash];
-            return played.contains(e.pathHash) &&
-                ms != null &&
-                ms < e.duration.inMilliseconds - 30000;
+            return played.contains(e.pathHash) && state.isResumable(e);
           case '未观看':
             return !played.contains(e.pathHash);
           // '已观看' = 播放过且无未完成续播进度（与 '续看' 互斥，batch 25 F3）
           case '已观看':
-            final ms = _resumeMs[e.pathHash];
-            return played.contains(e.pathHash) &&
-                !(ms != null && ms < e.duration.inMilliseconds - 30000);
+            return played.contains(e.pathHash) && !state.isResumable(e);
           default:
             return true;
         }
@@ -736,9 +727,12 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
           initialIndex: index,
         ),
       ),
-      // batch53-F2：播放返回后重读续播进度，让"续看/已观看"筛选立即反映最新观看状态
+      // batch53-F2：播放返回后重读续播位置与播放时间，让"续看/已观看"筛选、记录列表立即反映最新状态
     ).then((_) {
-      if (mounted) _loadResumeProgress();
+      if (mounted) {
+        ref.read(localVideoProvider.notifier).refreshResumeState();
+        _loadPlayTimes();
+      }
     });
   }
 }
