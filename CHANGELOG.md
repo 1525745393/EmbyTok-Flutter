@@ -1,3 +1,10 @@
+## [2.414.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.3...v2.414.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* 本地播放记录只保留未看完的续看条目 ([a4469ae](https://github.com/1525745393/EmbyTok-Flutter/commit/a4469aee1a88ba781db12383a2a266d4ad1076af))
+
 ## [2.414.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.2...v2.414.3) (2026-12-24)
 
 
