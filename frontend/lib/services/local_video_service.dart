@@ -346,17 +346,24 @@ class LocalVideoService {
     return null;
   }
 
-  /// 获取最近播放的视频 pathHash 列表（按播放时间倒序，最多 10 条）
-  Future<List<String>> getRecentPlayHashes() async {
+  /// 最近播放 pathHash → 播放时间戳（毫秒），供记录卡片展示相对播放时间
+  Future<Map<String, int>> getRecentPlayTimes() async {
     final sp = await SharedPreferences.getInstance();
     const prefix = '${_resumePrefix}time_';
-    final entries = <MapEntry<String, int>>[];
+    final times = <String, int>{};
     for (final key in sp.getKeys()) {
       if (!key.startsWith(prefix)) continue;
       final v = sp.getInt(key);
-      if (v != null) entries.add(MapEntry(key.substring(prefix.length), v));
+      if (v != null && v > 0) times[key.substring(prefix.length)] = v;
     }
-    entries.sort((a, b) => b.value.compareTo(a.value));
+    return times;
+  }
+
+  /// 获取最近播放的视频 pathHash 列表（按播放时间倒序，最多 10 条）
+  Future<List<String>> getRecentPlayHashes() async {
+    final times = await getRecentPlayTimes();
+    final entries = times.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     return entries.take(10).map((e) => e.key).toList();
   }
 

@@ -678,7 +678,8 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
               [
                 if (s?.year != null) '${s!.year}',
                 if (it.duration.inMinutes > 0) '${it.duration.inMinutes}分钟',
-              ].join(' · '),
+                formatRelativeTime(state.recentPlayTime(it.pathHash)),
+              ].where((e) => e.isNotEmpty).join(' · '),
               style: const TextStyle(fontSize: 12)),
           onTap: () => _openPlayer(items, i),
           onLongPress: () => _showCardMenu(context, ref, it, s,
@@ -782,6 +783,11 @@ class _GridPosterCard extends ConsumerWidget {
           if (s?.year != null)
             Text('${s!.year}',
                 style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+          if (formatRelativeTime(state.recentPlayTime(item.pathHash)) != '')
+            Text(
+              formatRelativeTime(state.recentPlayTime(item.pathHash)),
+              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+            ),
         ],
       ),
     );
@@ -863,6 +869,7 @@ class _BackdropCard extends ConsumerWidget {
               child: LocalBackdropImage(
                 item: item,
                 backdropPath: s?.backdropPath,
+                scraped: s,
                 fit: BoxFit.cover,
               ),
             ),
@@ -873,6 +880,13 @@ class _BackdropCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+          if (formatRelativeTime(state.recentPlayTime(item.pathHash)) != '')
+            Text(
+              formatRelativeTime(state.recentPlayTime(item.pathHash)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+            ),
         ],
       ),
     );

@@ -47,6 +47,7 @@ class LocalVideoState {
     this.selected = const {},
     this.error,
     this.recentHashes = const [],
+    this.recentPlayTimes = const {},
     this.groupByFolder = false,
     this.favoriteHashes = const {},
     this.favoriteActorIds = const {},
@@ -69,6 +70,7 @@ class LocalVideoState {
   final Set<String> selected; // 已选 id
   final String? error;
   final List<String> recentHashes; // 最近播放 pathHash（按时间倒序）
+  final Map<String, int> recentPlayTimes; // pathHash → 最近播放时间戳（毫秒）
   final bool groupByFolder; // 是否按文件夹分组
   final Set<String> favoriteHashes; // 已收藏 pathHash（P3）
   final Set<String> favoriteActorIds; // 已收藏演员 TMDB id
@@ -103,6 +105,7 @@ class LocalVideoState {
     int? scrapeFail,
     Map<String, String>? failedMap,
     String? typeFilter,
+    Map<String, int>? recentPlayTimes,
   }) =>
       LocalVideoState(
         items: items ?? this.items,
@@ -115,6 +118,7 @@ class LocalVideoState {
         selected: selected ?? this.selected,
         error: error,
         recentHashes: recentHashes ?? this.recentHashes,
+        recentPlayTimes: recentPlayTimes ?? this.recentPlayTimes,
         groupByFolder: groupByFolder ?? this.groupByFolder,
         favoriteHashes: favoriteHashes ?? this.favoriteHashes,
         favoriteActorIds: favoriteActorIds ?? this.favoriteActorIds,
@@ -133,6 +137,9 @@ class LocalVideoState {
     final map = {for (final e in items) e.id: e};
     return recentHashes.map((h) => map[h]).whereType<LocalVideoItem>().toList();
   }
+
+  /// 取某视频最近播放时间戳（毫秒），未播放过返回 null
+  int? recentPlayTime(String pathHash) => recentPlayTimes[pathHash];
 
   /// 按文件夹分组（P2）：返回 {文件夹名: 视频列表}，按文件夹名排序
   Map<String, List<LocalVideoItem>> get grouped {
@@ -274,6 +281,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       final svc = _ref.read(localVideoServiceProvider);
       final items = await svc.scan();
       final recent = await svc.getRecentPlayHashes();
+      final recentTimes = await svc.getRecentPlayTimes();
       final favs = await svc.getFavorites();
       final cached = await ScrapeService.loadCache();
       final central = await ScrapeMediaStore.loadCentralAll();
@@ -435,6 +443,7 @@ class LocalVideoNotifier extends StateNotifier<LocalVideoState> {
       state = state.copyWith(
           items: items,
           recentHashes: recent,
+          recentPlayTimes: recentTimes,
           favoriteHashes: favs,
           scrapedMap: cached,
           selected: keptSelected,

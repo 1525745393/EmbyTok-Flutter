@@ -5,7 +5,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/local_video_item.dart';
 import '../../services/scrape_media_store.dart';
+import '../../services/scrape_service.dart' show ScrapedMedia;
 import '../../services/tmdb_service.dart';
+import 'local_video_thumbnail.dart';
 
 /// 本地优先海报
 ///
@@ -82,10 +84,12 @@ class LocalBackdropImage extends StatefulWidget {
     super.key,
     required this.item,
     required this.backdropPath,
+    this.scraped,
     this.fit = BoxFit.cover,
   });
   final LocalVideoItem item;
   final String? backdropPath;
+  final ScrapedMedia? scraped;
   final BoxFit fit;
 
   @override
@@ -130,8 +134,12 @@ class _LocalBackdropImageState extends State<LocalBackdropImage> {
     return _cdn(context);
   }
 
-  Widget _placeholder(BuildContext context) =>
-      ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest);
+  // backdrop 本地文件与 CDN 均缺失时，回退到统一缩略图链（海报/图库/首帧/兜底图标），避免直接灰块
+  Widget _placeholder(BuildContext context) => LocalVideoThumbnail(
+        item: widget.item,
+        scraped: widget.scraped,
+        fit: widget.fit,
+      );
 
   Widget _cdn(BuildContext context) => CachedNetworkImage(
         imageUrl: TmdbService.backdropUrl(widget.backdropPath!),

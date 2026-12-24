@@ -31,6 +31,18 @@ String htmlDecode(String input) {
       .replaceAll('&gt;', '>');
 }
 
+// 相对时间：刚刚 / x 分钟前 / x 小时前 / x 天前 / M月D日；入参为毫秒时间戳，空或非法返回空串
+String formatRelativeTime(int? timestampMs) {
+  if (timestampMs == null || timestampMs <= 0) return '';
+  final t = DateTime.fromMillisecondsSinceEpoch(timestampMs);
+  final diff = DateTime.now().difference(t);
+  if (diff.isNegative || diff.inMinutes < 1) return '刚刚';
+  if (diff.inHours < 1) return '${diff.inMinutes} 分钟前';
+  if (diff.inDays < 1) return '${diff.inHours} 小时前';
+  if (diff.inDays < 7) return '${diff.inDays} 天前';
+  return '${t.month}月${t.day}日';
+}
+
 // 格式化字节数为人类可读字符串：B / KB / MB / GB
 String formatBytes(int bytes) {
   if (bytes <= 0) return '暂无缓存';

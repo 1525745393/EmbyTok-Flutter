@@ -16,6 +16,7 @@ import '../../services/scrape_service.dart';
 import '../loading_state_card.dart';
 import '../../utils/logger.dart';
 import '../../utils/constants.dart';
+import '../../utils/formatters.dart';
 
 /// 打开视频评论弹层
 /// [title]/[year]/[isTv] 用于在线 Emby 视频按标题搜索 TMDB 获取评论
@@ -417,16 +418,6 @@ class _CommentTile extends StatelessWidget {
 
   final VideoComment comment;
 
-  String _formatTime(DateTime t) {
-    final now = DateTime.now();
-    final diff = now.difference(t);
-    if (diff.inMinutes < 1) return '刚刚';
-    if (diff.inHours < 1) return '${diff.inMinutes} 分钟前';
-    if (diff.inDays < 1) return '${diff.inHours} 小时前';
-    if (diff.inDays < 7) return '${diff.inDays} 天前';
-    return '${t.month}月${t.day}日';
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -468,7 +459,7 @@ class _CommentTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _formatTime(comment.createdAt),
+                    formatRelativeTime(comment.createdAt.millisecondsSinceEpoch),
                     style: TextStyle(
                       fontSize: 11,
                       color: scheme.onSurfaceVariant.withValues(alpha: 0.8),

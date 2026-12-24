@@ -482,6 +482,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
           child: LocalBackdropImage(
             item: first,
             backdropPath: meta?.backdropPath,
+            scraped: meta,
             fit: BoxFit.cover,
           ),
         ),
@@ -732,6 +733,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                       child: LocalBackdropImage(
                         item: item,
                         backdropPath: meta?.backdropPath,
+                        scraped: meta,
                         fit: BoxFit.cover,
                       ),
                     ),

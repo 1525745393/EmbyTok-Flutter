@@ -26,6 +26,7 @@ import '../../services/tmdb_service.dart';
 import 'local_play_page.dart';
 import 'tmdb_search_page.dart';
 import '../../utils/constants.dart';
+import '../../utils/formatters.dart';
 
 part 'local_video_part2.dart';
 part 'local_video_part1.dart';
@@ -432,11 +433,12 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // backdrop 或缩略图（本地旁置 backdrop 文件优先，无则 CDN 回退，与详情页一致 batch 25 F2）
-                    scraped?.backdropPath != null
-                        ? LocalBackdropImage(
-                            item: item, backdropPath: scraped!.backdropPath)
-                        : _thumbPlaceholder(item),
+                    // backdrop 优先；本地/CDN backdrop 均缺失时由 LocalBackdropImage 回退到统一缩略图链（海报/图库/首帧）
+                    LocalBackdropImage(
+                      item: item,
+                      backdropPath: scraped?.backdropPath,
+                      scraped: scraped,
+                    ),
                     // 中间播放按钮
                     const Center(
                       child: Icon(Icons.play_circle_fill,
@@ -489,27 +491,20 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
               builder: (_, snap) {
                 final played = snap.data ?? 0;
                 final remaining = item.duration.inMilliseconds - played;
-                if (remaining <= 0) return const SizedBox.shrink();
-                final h = remaining ~/ 3600000;
-                final m = (remaining % 3600000) ~/ 60000;
-                return Text(
-                    '剩余时间: ${h > 0 ? '${h}h ' : ''}${m.toString().padLeft(2, '0')}m',
+                final timeText = formatRelativeTime(
+                    state.recentPlayTime(item.pathHash));
+                final remainText = remaining > 0
+                    ? '剩余时间: ${remaining ~/ 3600000 > 0 ? '${remaining ~/ 3600000}h ' : ''}${((remaining % 3600000) ~/ 60000).toString().padLeft(2, '0')}m'
+                    : '';
+                final text =
+                    [timeText, remainText].where((e) => e.isNotEmpty).join(' · ');
+                if (text.isEmpty) return const SizedBox.shrink();
+                return Text(text,
                     style: TextStyle(fontSize: 12, color: Colors.grey[500]));
               },
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _thumbPlaceholder(LocalVideoItem item) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      color: scheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(Icons.movie,
-            size: 40, color: scheme.onSurface.withValues(alpha: 0.5)),
       ),
     );
   }

@@ -465,7 +465,8 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                   scraped?.backdropPath != null
                       ? LocalBackdropImage(
                           item: widget.item,
-                          backdropPath: scraped!.backdropPath)
+                          backdropPath: scraped!.backdropPath,
+                          scraped: scraped)
                       : Container(color: scheme.surfaceContainerHighest),
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -736,6 +737,7 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                         : LocalBackdropImage(
                             item: widget.item,
                             backdropPath: scraped!.backdropPath,
+                            scraped: scraped,
                             fit: BoxFit.cover,
                           ),
                   ),

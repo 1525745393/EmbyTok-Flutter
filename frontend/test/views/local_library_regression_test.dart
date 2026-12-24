@@ -19,6 +19,7 @@ import 'package:embytok_flutter/models/file_source.dart';
 import 'package:embytok_flutter/models/local_video_item.dart';
 import 'package:embytok_flutter/providers/local_video_provider.dart';
 import 'package:embytok_flutter/services/local_video_service.dart';
+import 'package:embytok_flutter/utils/formatters.dart';
 import 'package:embytok_flutter/views/local/local_video_view.dart';
 
 class _FakeLocalVideoNotifier extends LocalVideoNotifier {
@@ -218,5 +219,56 @@ void main() {
         .map((e) => LocalVideoItem.fromJson(e as Map<String, dynamic>).id)
         .toList();
     expect(persisted, [b.id]);
+  });
+
+  group('最近播放时间戳', () {
+    test('getRecentPlayTimes 读取 hash→时间戳，getRecentPlayHashes 按时间倒序',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final sp = await SharedPreferences.getInstance();
+      await sp.setInt('local_resume_time_a', 1000);
+      await sp.setInt('local_resume_time_b', 3000);
+      await sp.setInt('local_resume_time_c', 2000);
+      await sp.setInt('local_resume_time_zero', 0); // 非法时间戳被过滤
+      await sp.setInt('local_resume_a', 500); // 位置键不参与时间映射
+
+      final svc = LocalVideoService();
+      final times = await svc.getRecentPlayTimes();
+      expect(times, {'a': 1000, 'b': 3000, 'c': 2000});
+
+      final hashes = await svc.getRecentPlayHashes();
+      expect(hashes, ['b', 'c', 'a']);
+    });
+
+    test('state 透传 recentPlayTimes 并按 hash 取时间戳', () {
+      final state = LocalVideoState(
+        items: [_item('a', 'A')],
+        recentPlayTimes: {'a': 1700000000000},
+      );
+      expect(state.recentPlayTime('a'), 1700000000000);
+      expect(state.recentPlayTime('missing'), isNull);
+    });
+  });
+
+  group('相对时间格式化', () {
+    final now = DateTime.now();
+    test('空/非法时间戳返回空串', () {
+      expect(formatRelativeTime(null), '');
+      expect(formatRelativeTime(0), '');
+      expect(formatRelativeTime(-1), '');
+    });
+
+    test('刚刚 / 分钟前 / 小时前 / 天前', () {
+      expect(formatRelativeTime(now.subtract(const Duration(seconds: 20)).millisecondsSinceEpoch), '刚刚');
+      expect(formatRelativeTime(now.subtract(const Duration(minutes: 8)).millisecondsSinceEpoch), '8 分钟前');
+      expect(formatRelativeTime(now.subtract(const Duration(hours: 3)).millisecondsSinceEpoch), '3 小时前');
+      expect(formatRelativeTime(now.subtract(const Duration(days: 2)).millisecondsSinceEpoch), '2 天前');
+    });
+
+    test('超过 7 天展示 M月D日', () {
+      final old = now.subtract(const Duration(days: 12));
+      expect(formatRelativeTime(old.millisecondsSinceEpoch),
+          '${old.month}月${old.day}日');
+    });
   });
 }
