@@ -1,3 +1,10 @@
+## [2.414.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.7...v2.414.8) (2026-12-25)
+
+
+### Bug Fixes
+
+* 登录页点类型卡片直接弹出已保存账号选择，无需翻到账户行 ([a12ce27](https://github.com/1525745393/EmbyTok-Flutter/commit/a12ce27a652beeb28ff9b5c4a1e9a284e8f156d1))
+
 ## [2.414.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.6...v2.414.7) (2026-12-25)
 
 
