@@ -20,6 +20,16 @@ class LocalVideoService {
   static const _cacheKey = 'local_video_cache_v1';
   static const _resumePrefix = 'local_resume_';
 
+  /// 文件名非法字符（与视图侧 _sanitizeRegex 一致）：服务层统一兜底清洗，避免各入口漏处理
+  static final _invalidNameChars = RegExp(r'[\\/:*?"<>|]');
+
+  /// 清洗文件名字符：剥离非法字符与路径分隔，返回合法文件名；空名/`.`/`..` 或清洗后为空返回 null。
+  static String? sanitizeFileName(String newName) {
+    final clean = newName.replaceAll(_invalidNameChars, '').trim();
+    if (clean.isEmpty || clean == '.' || clean == '..') return null;
+    return clean;
+  }
+
   /// 已声明的字幕扩展名
   static const _subtitleExt = {'.srt', '.ass', '.vtt'};
 
@@ -426,11 +436,17 @@ class LocalVideoService {
     if (item.assetId != null) {
       throw Exception('系统媒体库文件不支持重命名');
     }
+    // 服务层统一清洗非法字符与路径分隔，拒绝空名/当前目录/父目录穿越，
+    // 保护所有调用方（手动输入、刮削生成、文件夹名派生），避免落到错误路径。
+    final clean = sanitizeFileName(newName);
+    if (clean == null) {
+      throw Exception('文件名含非法字符或为空');
+    }
     final oldFile = File(item.path);
     if (!await oldFile.exists()) throw Exception('文件不存在');
     final ext = _ext(item.path);
     final parent = item.path.substring(0, item.path.lastIndexOf('/'));
-    final newPath = '$parent/$newName$ext';
+    final newPath = '$parent/$clean$ext';
     final target = File(newPath);
     if (await target.exists()) throw Exception('目标文件名已存在');
     await oldFile.rename(newPath);

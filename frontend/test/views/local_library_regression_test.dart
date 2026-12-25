@@ -320,4 +320,25 @@ void main() {
           '${old.month}月${old.day}日');
     });
   });
+
+  group('重命名文件名清洗（服务层兜底）', () {
+    test('合法文件名保留并去首尾空格', () {
+      expect(LocalVideoService.sanitizeFileName(' 哪吒 (2019) '), '哪吒 (2019)');
+      expect(LocalVideoService.sanitizeFileName('标题 S01E01'), '标题 S01E01');
+    });
+
+    test('剥离非法字符与路径分隔，不留下分隔符', () {
+      expect(LocalVideoService.sanitizeFileName('A:B/C*D?E"F<G>H|I'), 'ABCDEFGHI');
+      expect(LocalVideoService.sanitizeFileName('a\\b'), 'ab');
+      expect(LocalVideoService.sanitizeFileName('../x'), '..x');
+    });
+
+    test('空名 / 当前目录 / 父目录 / 全非法返回 null', () {
+      expect(LocalVideoService.sanitizeFileName(''), isNull);
+      expect(LocalVideoService.sanitizeFileName('   '), isNull);
+      expect(LocalVideoService.sanitizeFileName('.'), isNull);
+      expect(LocalVideoService.sanitizeFileName('..'), isNull);
+      expect(LocalVideoService.sanitizeFileName('///\\\\'), isNull);
+    });
+  });
 }

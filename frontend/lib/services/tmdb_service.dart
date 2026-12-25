@@ -454,9 +454,9 @@ class TmdbService {
   static Future<List<Map<String, dynamic>>> getTvReviews(int tvId) async {
     if (!isConfigured) return [];
     final reviews = <Map<String, dynamic>>[];
+    final lang = await _currentLanguage();
     var page = 1;
     while (true) {
-      final lang = await _currentLanguage();
       try {
         final r = await http
             .get(Uri.parse(
