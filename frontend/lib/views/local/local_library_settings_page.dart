@@ -186,10 +186,17 @@ class LocalLibrarySettingsPage extends ConsumerWidget {
       ),
     );
     if (result != null) {
-      await TmdbService.setUserKey(result);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('已保存')));
+      try {
+        await TmdbService.setUserKey(result);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('已保存')));
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('保存失败: $e')));
+        }
       }
     }
     controller.dispose(); // 弹窗已关闭，释放控制器避免泄漏
@@ -342,9 +349,14 @@ class _MoveFailedSwitchState extends State<_MoveFailedSwitch> {
       subtitle: const Text('刮削失败的视频自动移动到同级 failed/ 文件夹'),
       value: _value,
       onChanged: (v) async {
-        setState(() => _value = v);
+        // 先持久化再更新 UI；写失败则回滚到旧值，避免界面与存储不一致。
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('move_failed_enabled', v);
+        try {
+          await prefs.setBool('move_failed_enabled', v);
+          if (mounted) setState(() => _value = v);
+        } catch (_) {
+          if (mounted) setState(() => _value = !v);
+        }
       },
     );
   }

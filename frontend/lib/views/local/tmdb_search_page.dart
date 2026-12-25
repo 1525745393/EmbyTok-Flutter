@@ -113,7 +113,7 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
         backdropPath: d['backdrop_path'],
         overview: d['overview'],
         rating: (d['vote_average'] as num?)?.toDouble(),
-        genres: (d['genres'] as List?)?.map((g) => g['name'] as String).toList() ?? const [],
+        genres: (d['genres'] as List?)?.map((g) => g['name'] as String? ?? '').toList() ?? const [],
         cast: ((d['credits']?['cast'] as List?) ?? [])
             .take(10)
             .map((c) => {
@@ -125,7 +125,7 @@ class _TmdbSearchPageState extends State<TmdbSearchPage> {
             .toList(),
         directors: ((d['credits']?['crew'] as List?) ?? [])
             .where((c) => c['job'] == 'Director')
-            .map((c) => c['name'] as String)
+            .map((c) => c['name'] as String? ?? '')
             .toList(),
         scrapedAt: DateTime.now().millisecondsSinceEpoch,
       );
