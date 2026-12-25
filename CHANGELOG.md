@@ -1,3 +1,10 @@
+## [2.414.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.5...v2.414.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* 重命名服务层统一清洗文件名并收口剧集评论语言读取 ([39b5b95](https://github.com/1525745393/EmbyTok-Flutter/commit/39b5b9510b28c423e3a0f4f6d81164f6dc171915))
+
 ## [2.414.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.4...v2.414.5) (2026-12-25)
 
 
