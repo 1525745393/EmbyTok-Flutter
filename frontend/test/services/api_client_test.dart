@@ -77,6 +77,20 @@ void main() {
         // clearToken 后 X-Emby-Authorization 仍会发送客户端标识（不含 Token）
         expect(response.requestOptions.headers['X-Emby-Authorization'] ?? '', isNot(contains('Token=')));
       });
+
+      test('clearCredentials 同时清空 baseUrl 与 Token 状态', () async {
+        apiClient.setToken('test-token');
+        apiClient.setBaseUrl('http://new.example.com');
+
+        apiClient.clearCredentials();
+
+        expect(apiClient.dio.options.baseUrl, '');
+        dioAdapter.onGet('/test', (server) => server.reply(200, {'success': true}));
+        final response = await apiClient.get('/test');
+        expect(response.requestOptions.headers['X-Emby-Token'], isNull);
+        expect(response.requestOptions.headers['X-Emby-Authorization'] ?? '',
+            isNot(contains('Token=')));
+      });
     });
 
     group('HTTP 方法', () {

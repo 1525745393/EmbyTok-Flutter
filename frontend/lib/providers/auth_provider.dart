@@ -390,6 +390,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       AppLogger.info('用户登出');
       await _deleteAllSessionBuckets();
       await _invalidateMemoryCaches();
+      // 回收底层 client 凭据，避免全局登出后旧 Token/ baseUrl 残留
+      _service.clearAuth();
       // logout 为全局清空（按 id 单台登出走 logoutSession）。
       _sessions.clear();
       _currentId = null;
@@ -467,6 +469,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     _persistActiveId(null);
     _isLoading = false;
     _error = null;
+    // 回收底层 client 凭据，避免残留旧 Token/ baseUrl
+    _service.clearAuth();
     state = _derive();
   }
 

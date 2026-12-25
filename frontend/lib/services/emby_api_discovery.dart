@@ -21,6 +21,8 @@ mixin _EmbyDiscoveryApi on EmbyServerApiBase {
     _defaultServerUrl = null;
     _defaultToken = null;
     _defaultUserId = null;
+    // 同步清空底层 client 残留的 Token/ baseUrl，避免默认字段已清而请求头仍带旧凭据
+    _apiClient.clearCredentials();
   }
 
   Future<User> login({

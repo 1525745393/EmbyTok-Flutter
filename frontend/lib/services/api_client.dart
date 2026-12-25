@@ -240,6 +240,13 @@ class ApiClient {
     _token = null;
   }
 
+  /// 清空全部认证凭据（Token + baseUrl），与 setupAuth/clearAuth 对称；
+  /// 登出/重置后调用，避免旧凭据随下次裸请求残留到请求头。
+  void clearCredentials() {
+    _token = null;
+    _dio.options.baseUrl = '';
+  }
+
   // 统一错误处理：将 DioException 转换为 AppError
   //
   // 返回 AppError 而非 String，让上层能根据 type 做差异化处理
