@@ -1,3 +1,10 @@
+# [2.415.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.8...v2.415.0) (2026-12-25)
+
+
+### Features
+
+* 账号新增独立服务归属字段并按归属联动首页模式 ([aae7fc8](https://github.com/1525745393/EmbyTok-Flutter/commit/aae7fc8b8b3567cfdb344a7cef6fb1582819bb31))
+
 ## [2.414.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.7...v2.414.8) (2026-12-25)
 
 
