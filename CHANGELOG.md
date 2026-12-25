@@ -1,3 +1,10 @@
+## [2.414.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.4...v2.414.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* 本地库设置开关写失败回滚、TMDB key 保存兜底与类型断言防御 ([c05354d](https://github.com/1525745393/EmbyTok-Flutter/commit/c05354d11448875e8a105f16ead7bbe61e20ea65))
+
 ## [2.414.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.3...v2.414.4) (2026-12-24)
 
 
