@@ -1,3 +1,10 @@
+## [2.414.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.6...v2.414.7) (2026-12-25)
+
+
+### Bug Fixes
+
+* 登出/重置对称回收底层 client 凭据，避免旧 Token 与 baseUrl 残留 ([8bd38fb](https://github.com/1525745393/EmbyTok-Flutter/commit/8bd38fb84fb8bb29df18deb96d9b4cf85ccf21ae))
+
 ## [2.414.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.5...v2.414.6) (2026-12-25)
 
 
