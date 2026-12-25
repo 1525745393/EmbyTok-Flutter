@@ -723,6 +723,123 @@ void main() {
     expect(userField.controller!.text, '');
     expect(passField.controller!.text, '');
   });
+
+  // 卡片场景：已有保存账号时，点顶部卡片直接弹出账号选择，点选即切换
+  testWidgets('点击群晖音乐卡片：弹出已保存群晖账号并可切换', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final mockStorage = MockFlutterSecureStorage();
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(mockStorage),
+        synologyAudioApiProvider
+            .overrideWith((ref) => _FakeSynoLoginAudioApi()),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+        serverRegistryProvider
+            .overrideWith((ref) => ServerRegistryNotifier(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(serviceModeProvider.notifier)
+        .setMode(AppServiceMode.video);
+    final profile = ServerProfile(
+      id: 's1',
+      kind: ServerKind.synology,
+      name: 'NAS',
+      url: 'http://nas.test:5000',
+      username: 'tester',
+      lastUsed: DateTime.now(),
+    );
+    await container.read(serverRegistryProvider.notifier).add(profile);
+    await mockStorage.write(key: 'server_password_s1', value: 'pass');
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 点群晖音乐卡片：直接弹出该类型账号选择，无需翻到「账户」行
+    await tester.ensureVisible(find.text('群晖音乐'));
+    await tester.tap(find.text('群晖音乐'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('群晖音乐'), findsNWidgets(2),
+        reason: '卡片标题与弹窗标题各出现一次');
+    expect(find.text('NAS'), findsOneWidget);
+    expect(find.text('添加新服务器'), findsOneWidget);
+
+    // 点选账号：复用切换编排登录，成功后联动音乐模式并设为激活
+    await tester.tap(find.text('NAS'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(container.read(activeServerIdProvider), 's1');
+    expect(container.read(serviceModeProvider), AppServiceMode.music);
+  });
+
+  testWidgets('卡片弹窗按类型过滤：Emby 卡片不列群晖账号', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final mockStorage = MockFlutterSecureStorage();
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(mockStorage),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+        serverRegistryProvider
+            .overrideWith((ref) => ServerRegistryNotifier(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+    // 预置一台群晖账号（视频 Emby 卡片不应看到它）
+    await container.read(serverRegistryProvider.notifier).add(ServerProfile(
+          id: 's2',
+          kind: ServerKind.synology,
+          name: '群晖NAS',
+          url: 'http://nas.test:5000',
+          username: 'syno',
+          lastUsed: DateTime.now(),
+        ));
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 默认 Emby 卡片：注册表无 Emby 账号，回落空表单，不弹窗
+    expect(find.text('群晖NAS'), findsNothing);
+    expect(find.text('添加新服务器'), findsNothing);
+
+    // 切到群晖卡片：弹出群晖账号列表
+    await tester.ensureVisible(find.text('群晖音乐'));
+    await tester.tap(find.text('群晖音乐'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('群晖NAS'), findsOneWidget);
+  });
 }
 
 /// 群晖 Audio API 假实现：login 直接返回固定 sid，避免测试环境走真实网络

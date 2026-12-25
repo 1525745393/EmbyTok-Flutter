@@ -826,9 +826,24 @@ class _LoginViewState extends ConsumerState<LoginView> {
     );
   }
 
-  /// 快速账号切换弹窗：列出所有已配置服务器，点击即切换
-  void _showAccountSwitcher(BuildContext context, WidgetRef ref) {
-    final servers = ref.read(serverRegistryProvider);
+  /// 账号选择 / 快速切换弹窗：列出注册表中已配置服务器，点击即切换。
+  ///
+  /// - [filterKinds]：传入时只列出该类型的账号（顶部卡片场景）；null 列出全部
+  ///   （底部「账户」行场景）。
+  /// - [title]：弹窗标题，默认「切换服务器」。
+  /// - [showAddNew]：是否显示「添加新服务器」入口（卡片场景：关闭弹窗后回落
+  ///   手动填写表单；类型已切到对应卡片）。
+  void _showAccountSwitcher(
+    BuildContext context,
+    WidgetRef ref, {
+    Set<ServerKind>? filterKinds,
+    String? title,
+    bool showAddNew = false,
+  }) {
+    final registry = ref.read(serverRegistryProvider);
+    final servers = filterKinds == null
+        ? registry
+        : registry.where((s) => filterKinds.contains(s.kind)).toList();
     final activeId = ref.read(activeServerIdProvider);
     final auth = ref.read(authProvider);
     final synoAuth = ref.read(synologyAuthProvider);
@@ -848,15 +863,18 @@ class _LoginViewState extends ConsumerState<LoginView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(kSpacingLg),
-              child: Text('切换服务器',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Padding(
+              padding: const EdgeInsets.all(kSpacingLg),
+              child: Text(title ?? '切换服务器',
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             if (servers.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(kSpacingXxl),
-                child: Text('尚未添加服务器'),
+              Padding(
+                padding: const EdgeInsets.all(kSpacingXxl),
+                child: Text(showAddNew
+                    ? '该类型还没有已保存的账号'
+                    : '尚未添加服务器'),
               )
             else
               ...sorted.map((s) {
@@ -887,6 +905,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
                 );
               }),
             const Divider(),
+            if (showAddNew)
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: const Text('添加新服务器'),
+                onTap: () => Navigator.pop(sheetCtx),
+              ),
             ListTile(
               leading: const Icon(Icons.settings),
               title: const Text('服务器管理'),
@@ -1286,23 +1310,64 @@ class _LoginViewState extends ConsumerState<LoginView> {
     }
   }
 
-  /// 切换服务器类型：重置连接测试与两步验证状态
+  /// 卡片类型对应的注册表服务器类型（本地模式无账号，返回空集）。
+  Set<ServerKind> _kindsOf(ServerType type) => switch (type) {
+        ServerType.emby => {ServerKind.emby},
+        ServerType.jellyfin => {ServerKind.jellyfin},
+        ServerType.plex => {ServerKind.plex},
+        ServerType.synology => {ServerKind.synology},
+        ServerType.local => const {},
+      };
+
+  /// 取注册表中匹配该类型的已保存账号，在线置顶（复用切换编排的在线判定与排序口径）。
+  List<ServerProfile> _profilesForType(ServerType type) {
+    final kinds = _kindsOf(type);
+    if (kinds.isEmpty) return const [];
+    final registry = ref.read(serverRegistryProvider);
+    final matched =
+        registry.where((s) => kinds.contains(s.kind)).toList();
+    final auth = ref.read(authProvider);
+    final syno = ref.read(synologyAuthProvider);
+    final videoOnline = ref.read(authProvider.notifier).isSessionOnline;
+    final synoOnline = ref.read(synologyAuthProvider.notifier).isSessionOnline;
+    bool onlineOf(ServerProfile s) => isRegistryServerOnline(s, auth,
+        videoOnline, syno, isSynoSessionOnline: synoOnline);
+    return sortServersByOnline(matched, onlineOf);
+  }
+
+  /// 点击顶部类型卡片：切换类型并重置连接测试/两步验证状态；该类型已有保存
+  /// 账号时弹出账号选择（点选即复用切换编排登录），无已存账号回落手动表单。
   void _onServerTypeChanged(ServerType type) {
-    if (type == _serverType) return;
     // 使在途连接测试失效，避免旧类型结果覆盖新类型状态
     _testConnSeq++;
-    setState(() {
-      _serverType = type;
-      _connectionStatus = null;
-      _isTestingConnection = false;
-      // 切换服务器类型时重置两步验证状态
-      _otpRequired = false;
-      _otpController.clear();
-      // 清空旧类型残留的用户名/密码，避免切到另一类服务器后把上一类账号
-      // 回填到隐藏字段；凭据本就按服务器分桶持久化，表单不回填。
-      _usernameController.clear();
-      _passwordController.clear();
-    });
+    if (type != _serverType) {
+      setState(() {
+        _serverType = type;
+        _connectionStatus = null;
+        _isTestingConnection = false;
+        // 切换服务器类型时重置两步验证状态
+        _otpRequired = false;
+        _otpController.clear();
+        // 清空旧类型残留的用户名/密码，避免切到另一类服务器后把上一类账号
+        // 回填到隐藏字段；凭据本就按服务器分桶持久化，表单不回填。
+        _usernameController.clear();
+        _passwordController.clear();
+      });
+    }
+    // 本地媒体库无账号，直接走底部「进入」按钮
+    if (type == ServerType.local) return;
+    // 该类型已有保存账号：弹出账号选择，点选即复用切换编排登录；
+    // 无已存账号则回落手动填写表单。
+    final matched = _profilesForType(type);
+    if (matched.isNotEmpty) {
+      _showAccountSwitcher(
+        context,
+        ref,
+        filterKinds: _kindsOf(type),
+        title: _serverTypeMeta[type]!.title,
+        showAddNew: true,
+      );
+    }
   }
 
   Future<void> _showDeleteConfirmDialog(int index, ColorScheme scheme) async {
