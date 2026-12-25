@@ -367,15 +367,19 @@ Future<ServerSwitchOutcome> switchRegistryServer(
   await ref.read(serverRegistryProvider.notifier).touch(server.id);
   await ref.read(activeServerIdProvider.notifier).setActive(server.id);
 
-  // 账号类型与服务模式联动：群晖 → 音乐，Emby/Jellyfin/Plex → 视频
+  // 服务归属与首页模式联动：按账号归属字段进入音乐/视频模式（归属与类型正交，
+  // 登录协议仍由 kind 决定，见上方分流）。
   final modeNotifier = ref.read(serviceModeProvider.notifier);
-  if (server.kind == ServerKind.synology) {
+  if (server.service == AppServiceMode.music) {
     if (ref.read(serviceModeProvider) != AppServiceMode.music) {
       await modeNotifier.setMode(AppServiceMode.music);
     }
-    await _syncSynoAccountAfterSwitch(ref, server);
   } else if (ref.read(serviceModeProvider) != AppServiceMode.video) {
     await modeNotifier.setMode(AppServiceMode.video);
+  }
+  // 群晖凭据层当前账号同步（登录协议层，与服务归属正交）。
+  if (server.kind == ServerKind.synology) {
+    await _syncSynoAccountAfterSwitch(ref, server);
   }
 
   return ServerSwitchOutcome.switched;

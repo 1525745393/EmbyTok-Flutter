@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/server_registry_provider.dart';
+import '../providers/service_mode_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../utils/logger.dart';
 import 'server_switch_helpers.dart';
@@ -41,7 +42,10 @@ final switchableServersProvider = Provider<List<SwitchableServer>>((ref) {
         isSynoSessionOnline: synoOnline,
       );
 
-  final online = servers.where(onlineOf).toList()
+  // 按当前服务模式过滤归属：视频视图只列视频归属在线台，音乐视图只列音乐归属在线台，
+  // 避免跨模式误切（归属与类型正交，归属决定进入的首页模式）。
+  final mode = ref.watch(serviceModeProvider);
+  final online = servers.where((s) => s.service == mode && onlineOf(s)).toList()
     ..sort((a, b) => b.lastUsed.compareTo(a.lastUsed));
 
   return [

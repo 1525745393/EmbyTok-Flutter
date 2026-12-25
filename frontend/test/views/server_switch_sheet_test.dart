@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embytok_flutter/providers/auth_provider.dart';
 import 'package:embytok_flutter/providers/server_registry_provider.dart';
+import 'package:embytok_flutter/providers/service_mode_provider.dart';
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
 import 'package:embytok_flutter/views/server_switch_sheet.dart';
 
@@ -52,6 +53,7 @@ ServerProfile _server({
   required String url,
   String username = 'user',
   DateTime? lastUsed,
+  AppServiceMode service = AppServiceMode.video,
 }) =>
     ServerProfile(
       id: id,
@@ -60,6 +62,7 @@ ServerProfile _server({
       url: url,
       username: username,
       lastUsed: lastUsed ?? DateTime(2026, 1, 1),
+      service: service,
     );
 
 void main() {
@@ -74,6 +77,7 @@ void main() {
         secureStorageProvider.overrideWithValue(MockFlutterSecureStorage()),
         authProvider.overrideWith((ref) => _FakeVideoAuth(ref, {'v1'}, 'v1')),
         synologyAuthProvider.overrideWith((ref) => _FakeSynoAuth(ref, {'n1'})),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
       ],
       child: MaterialApp(
         home: Consumer(
@@ -87,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final registry = capturedRef.read(serverRegistryProvider.notifier);
-    // v1 最近使用最新，n1 次之，o1 离线最旧。
+    // v1 最近使用最新，n1 次之，o1 离线最旧；n1 归属音乐，其余归属视频。
     await registry.add(_server(
         id: 'v1',
         kind: ServerKind.emby,
@@ -97,7 +101,8 @@ void main() {
         id: 'n1',
         kind: ServerKind.synology,
         url: 'http://n1:5000',
-        lastUsed: DateTime(2026, 1, 3)));
+        lastUsed: DateTime(2026, 1, 3),
+        service: AppServiceMode.music));
     await registry.add(_server(
         id: 'o1',
         kind: ServerKind.emby,
@@ -105,12 +110,21 @@ void main() {
         lastUsed: DateTime(2026, 1, 9)));
     await capturedRef.read(activeServerIdProvider.notifier).setActive('v1');
 
-    final items = capturedRef.read(switchableServersProvider);
-
-    expect(items.map((e) => e.server.id).toList(), ['v1', 'n1'],
-        reason: '离线台 o1 不应入清单；在线组按 lastUsed 倒序');
+    // 默认视频模式：只列视频归属在线台（音乐归属的 n1 被当前模式过滤，离线 o1 排除）
+    var items = capturedRef.read(switchableServersProvider);
+    expect(items.map((e) => e.server.id).toList(), ['v1']);
     expect(items.first.isActive, isTrue, reason: 'v1 为当前激活台');
-    expect(items.last.isActive, isFalse);
+
+    // 切到音乐模式：只列音乐归属在线台 n1
+    await capturedRef
+        .read(serviceModeProvider.notifier)
+        .setMode(AppServiceMode.music);
+    await tester.pumpAndSettle();
+    expect(capturedRef.read(serviceModeProvider), AppServiceMode.music,
+        reason: '模式已切到音乐');
+    items = capturedRef.read(switchableServersProvider);
+    expect(items.map((e) => e.server.id).toList(), ['n1']);
+    expect(items.single.isActive, isFalse);
   });
 
   testWidgets('仅单台在线时清单只含一条（入口据此隐藏）', (tester) async {

@@ -51,10 +51,15 @@ class ServiceModeNotifier extends StateNotifier<AppServiceMode> {
     _loadFromStorage();
   }
 
+  /// 启动加载为异步 fire-and-forget：若加载返回前用户已手动切换，晚到的加载
+  /// 不得再把模式覆盖回旧值。
+  bool _manualSet = false;
+
   Future<void> _loadFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final value = prefs.getString(_kStorageKeyServiceMode);
+      if (_manualSet) return; // 期间已手动切换，不覆盖
       // 校验值合法（避免旧版配置或异常值导致类型错误）
       state = AppServiceMode.fromStorage(value);
     } catch (_) {
@@ -64,6 +69,7 @@ class ServiceModeNotifier extends StateNotifier<AppServiceMode> {
 
   /// 切换服务模式（持久化）
   Future<void> setMode(AppServiceMode mode) async {
+    _manualSet = true;
     state = mode;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -73,6 +79,10 @@ class ServiceModeNotifier extends StateNotifier<AppServiceMode> {
   }
   }
 
-  /// 从本地存储重新加载模式（应用启动时自动调用；也可用于外部刷新）
-  Future<void> reload() => _loadFromStorage();
+  /// 从本地存储重新加载模式（应用启动时自动调用；也可用于外部刷新）。
+  /// 显式重载解除手动守卫，以存储值为准。
+  Future<void> reload() async {
+    _manualSet = false;
+    await _loadFromStorage();
+  }
 }

@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/server_registry_provider.dart';
+import '../providers/service_mode_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../utils/logger.dart';
 import '../utils/constants.dart';
@@ -216,6 +217,8 @@ class _ServersViewState extends ConsumerState<ServersView> {
     var username = server?.username ?? '';
     var password = '';
     var kind = server?.kind ?? ServerKind.emby;
+    // 服务归属与类型正交、可独立修改；新增时默认跟随类型，编辑保留原值。
+    var service = server?.service ?? defaultServiceForKind(kind);
     var networkMode = server?.networkMode ?? NetworkMode.auto;
 
     await showModalBottomSheet<void>(
@@ -264,10 +267,38 @@ class _ServersViewState extends ConsumerState<ServersView> {
                       ],
                       selected: {kind},
                       showSelectedIcon: false,
-                      onSelectionChanged: (s) =>
-                          setSheetState(() => kind = s.first),
+                      onSelectionChanged: (s) => setSheetState(() {
+                        kind = s.first;
+                        // 类型切换后归属默认跟随类型；用户仍可在下方独立改回。
+                        service = defaultServiceForKind(kind);
+                      }),
                     ),
                   if (!isEdit) const SizedBox(height: 14),
+                  // 服务归属（视频服务 / 音乐服务），与类型正交、可独立修改
+                  Text(
+                    '服务归属',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SegmentedButton<AppServiceMode>(
+                    segments: [
+                      for (final m in AppServiceMode.values)
+                        ButtonSegment(
+                          value: m,
+                          label: Text(m.label),
+                          icon: Icon(m.icon, size: 15),
+                        ),
+                    ],
+                    selected: {service},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) =>
+                        setSheetState(() => service = s.first),
+                  ),
+                  const SizedBox(height: 14),
                   _field(scheme, '名称（如：家里的 Emby）', Icons.label_outline,
                       initialValue: name, onChanged: (v) => name = v),
                   const SizedBox(height: 10),
@@ -382,6 +413,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                           libraryIds: server?.libraryIds ??
                               existing?.libraryIds ??
                               const <String>[],
+                          service: service,
                         );
                         // 编辑且用户名/端点变化：旧 sid 属于旧身份/旧台，先清掉
                         // 残留会话凭据，避免下次切换拿失效 sid 走一次无效恢复校验。
@@ -629,6 +661,12 @@ class _ServerCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           '网络：${server.networkMode.label}',
+                          style: TextStyle(
+                              fontSize: 11, color: scheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '服务：${server.service.label}',
                           style: TextStyle(
                               fontSize: 11, color: scheme.onSurfaceVariant),
                         ),

@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:embytok_flutter/providers/auth_provider.dart'
     show secureStorageProvider;
 import 'package:embytok_flutter/providers/server_registry_provider.dart';
+import 'package:embytok_flutter/providers/service_mode_provider.dart';
 
 import '../mocks/mock_secure_storage.dart';
 
@@ -38,6 +39,7 @@ void main() {
     NetworkMode networkMode = NetworkMode.auto,
     bool isDefault = false,
     List<String> libraryIds = const <String>[],
+    AppServiceMode? service,
   }) {
     return ServerProfile(
       id: id,
@@ -51,6 +53,7 @@ void main() {
       isDefault: isDefault,
       lastUsed: DateTime(2026, 1, 1),
       libraryIds: libraryIds,
+      service: service ?? AppServiceMode.video,
     );
   }
 
@@ -292,6 +295,54 @@ void main() {
       await registry.reload(); // 模拟重启：从 prefs 重新加载
       final restored = container.read(serverRegistryProvider).single;
       expect(restored.libraryIds, <String>['libA', 'libB']);
+    });
+  });
+
+  group('服务归属（service 字段）', () {
+    test('旧 JSON 无 service 字段：按类型兜底（群晖→音乐，其余→视频）', () {
+      final legacySyno = {
+        'id': 's1',
+        'kind': 'synology',
+        'name': 'NAS',
+        'url': 'http://192.168.1.6:5000',
+        'username': 'u',
+        'lastUsed': '2026-01-01T00:00:00',
+      };
+      expect(ServerProfile.fromJson(legacySyno).service, AppServiceMode.music);
+
+      final legacyEmby = {
+        'id': 's2',
+        'kind': 'emby',
+        'name': 'E',
+        'url': 'http://192.168.1.10:8096',
+        'username': 'u',
+        'lastUsed': '2026-01-01T00:00:00',
+      };
+      expect(ServerProfile.fromJson(legacyEmby).service, AppServiceMode.video);
+    });
+
+    test('JSON 指定 service 正确读取，非法值回退类型兜底', () {
+      final json = {
+        'id': 's1',
+        'kind': 'emby',
+        'name': 'E',
+        'url': 'http://192.168.1.10:8096',
+        'username': 'u',
+        'lastUsed': '2026-01-01T00:00:00',
+        'service': 'music',
+      };
+      expect(ServerProfile.fromJson(json).service, AppServiceMode.music);
+
+      final bad = {...json, 'service': 'weird'};
+      expect(ServerProfile.fromJson(bad).service, AppServiceMode.video);
+    });
+
+    test('service roundtrip 与 copyWith 可改', () {
+      final p = profile(service: AppServiceMode.music);
+      expect(ServerProfile.fromJson(p.toJson()).service, AppServiceMode.music);
+      expect(p.copyWith().service, AppServiceMode.music);
+      expect(p.copyWith(service: AppServiceMode.video).service,
+          AppServiceMode.video);
     });
   });
 }

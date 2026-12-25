@@ -296,6 +296,7 @@ ServerProfile _profile({
     url: url,
     username: username,
     lastUsed: DateTime(2026, 1, 1),
+    service: defaultServiceForKind(kind),
   );
 }
 

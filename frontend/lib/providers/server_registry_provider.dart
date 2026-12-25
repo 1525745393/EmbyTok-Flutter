@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/logger.dart';
 import 'auth_provider.dart' show secureStorageProvider;
+import 'service_mode_provider.dart' show AppServiceMode;
 
 /// 服务器类型（与服务模式正交：服务模式决定首页内容，类型决定登录协议）
 enum ServerKind {
@@ -58,6 +59,20 @@ enum NetworkMode {
   }
 }
 
+/// 类型 → 默认服务归属的兜底映射。
+///
+/// 归属与类型正交、可在表单内独立修改；此映射仅用于：新增条目未指定归属时
+/// 的默认值，以及旧版本/损坏 JSON 缺少归属字段时的迁移兜底。
+AppServiceMode defaultServiceForKind(ServerKind kind) =>
+    kind == ServerKind.synology ? AppServiceMode.music : AppServiceMode.video;
+
+/// 解析持久化归属值；非法/缺失时按类型兜底。
+AppServiceMode _resolveService(String? value, ServerKind kind) {
+  if (value == AppServiceMode.music.storageValue) return AppServiceMode.music;
+  if (value == AppServiceMode.video.storageValue) return AppServiceMode.video;
+  return defaultServiceForKind(kind);
+}
+
 /// 服务器配置条目
 class ServerProfile {
 
@@ -73,12 +88,14 @@ class ServerProfile {
     this.isDefault = false,
     required this.lastUsed,
     this.libraryIds = const <String>[],
+    this.service = AppServiceMode.video,
   });
 
   factory ServerProfile.fromJson(Map<String, dynamic> json) {
+    final kind = ServerKind.fromStorage(json['kind'] as String?);
     return ServerProfile(
       id: json['id'] as String? ?? '',
-      kind: ServerKind.fromStorage(json['kind'] as String?),
+      kind: kind,
       name: json['name'] as String? ?? '',
       url: json['url'] as String? ?? '',
       internalUrl: json['internalUrl'] as String?,
@@ -91,6 +108,7 @@ class ServerProfile {
       libraryIds:
           (json['libraryIds'] as List?)?.whereType<String>().toList() ??
               const <String>[],
+      service: _resolveService(json['service'] as String?, kind),
     );
   }
   final String id;
@@ -115,6 +133,10 @@ class ServerProfile {
 
   /// 该服务器记忆的媒体库 ID（媒体库多选变更时写回，切换激活服务器时恢复）
   final List<String> libraryIds;
+
+  /// 服务归属：视频服务 / 音乐服务。与类型正交、可在表单内独立修改，
+  /// 决定登录/切换后进入的首页模式，以及弹窗按当前模式过滤的口径。
+  final AppServiceMode service;
 
   /// 按网络模式解析实际连接地址（auto：内网优先，无内网地址用主地址）
   /// 同时防御性补全 http:// 协议（用户可能只填 IP/主机名）
@@ -174,6 +196,7 @@ class ServerProfile {
     bool? isDefault,
     DateTime? lastUsed,
     List<String>? libraryIds,
+    AppServiceMode? service,
   }) {
     return ServerProfile(
       id: id,
@@ -187,6 +210,7 @@ class ServerProfile {
       isDefault: isDefault ?? this.isDefault,
       lastUsed: lastUsed ?? this.lastUsed,
       libraryIds: libraryIds ?? this.libraryIds,
+      service: service ?? this.service,
     );
   }
 
@@ -204,6 +228,7 @@ class ServerProfile {
         'isDefault': isDefault,
         'lastUsed': lastUsed.toIso8601String(),
         'libraryIds': libraryIds,
+        'service': service.storageValue,
       };
 }
 

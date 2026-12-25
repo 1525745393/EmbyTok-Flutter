@@ -245,6 +245,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
         // P3 修复（登录界面复审）：update 是按 id 整体替换，必须显式继承
         // libraryIds，否则重新登录会把该服务器记忆的媒体库多选清空
         libraryIds: existing?.libraryIds ?? const <String>[],
+        service: existing?.service ?? defaultServiceForKind(kind),
       );
       if (existing != null) {
         // P3 修复（登录界面审查 F6）：取消「记住密码」时显式清除注册表里的
@@ -796,8 +797,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         break;
       }
     }
-    final isSynoActive = active?.kind == ServerKind.synology;
-    if (isSynoActive ||
+    final isMusicActive = active?.service == AppServiceMode.music;
+    if (isMusicActive ||
         (active == null &&
             ref.read(serviceModeProvider) == AppServiceMode.music)) {
       final syno = ref.watch(synologyAuthProvider);
@@ -828,7 +829,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   /// 账号选择 / 快速切换弹窗：列出注册表中已配置服务器，点击即切换。
   ///
-  /// - [filterKinds]：传入时只列出该类型的账号（顶部卡片场景）；null 列出全部
+  /// - [filterKinds]：传入时只列出该协议类型的账号（顶部卡片场景）；null 列出全部
   ///   （底部「账户」行场景）。
   /// - [title]：弹窗标题，默认「切换服务器」。
   /// - [showAddNew]：是否显示「添加新服务器」入口（卡片场景：关闭弹窗后回落
@@ -1264,16 +1265,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
           _otpRequired = false;
         });
         _otpController.clear();
-        // 账号类型与模式对称联动：群晖登录成功 → 音乐模式；Emby/Plex 登录成功
-        // → 视频模式。避免登录成功后首页模式与激活账号割裂（与退出登录回退
-        // video、服务模式选择器切换互为对称）。
+        // 服务归属与首页模式对称联动：按落库账号的归属字段进入音乐/视频模式，
+        // 避免登录成功后首页模式与激活账号割裂（与退出登录回退 video、
+        // 服务模式选择器切换互为对称）。
         final modeNotifier = ref.read(serviceModeProvider.notifier);
-        if (_serverType == ServerType.synology) {
-          if (ref.read(serviceModeProvider) != AppServiceMode.music) {
-            await modeNotifier.setMode(AppServiceMode.music);
-          }
-        } else if (ref.read(serviceModeProvider) != AppServiceMode.video) {
-          await modeNotifier.setMode(AppServiceMode.video);
+        final target = savedProfile.service;
+        if (ref.read(serviceModeProvider) != target) {
+          await modeNotifier.setMode(target);
         }
         if (!mounted) return;
         context.go('/');

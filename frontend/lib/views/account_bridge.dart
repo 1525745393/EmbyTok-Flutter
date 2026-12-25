@@ -75,6 +75,7 @@ Future<ServerProfile?> bridgeAccountToRegistry(
     isDefault: existing?.isDefault ?? servers.isEmpty,
     lastUsed: DateTime.now(),
     libraryIds: existing?.libraryIds ?? const <String>[],
+    service: existing?.service ?? defaultServiceForKind(ServerKind.synology),
   );
   try {
     if (existing != null) {

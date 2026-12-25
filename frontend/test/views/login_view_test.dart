@@ -403,6 +403,7 @@ void main() {
       url: 'http://nas.test:5000',
       username: 'tester',
       lastUsed: DateTime.now(),
+      service: defaultServiceForKind(ServerKind.synology),
     );
     await container.read(serverRegistryProvider.notifier).add(profile);
     await mockStorage.write(key: 'server_password_s1', value: 'pass');
@@ -460,6 +461,7 @@ void main() {
       url: 'http://jellyfin.test:8096',
       username: 'tester',
       lastUsed: DateTime.now(),
+      service: defaultServiceForKind(ServerKind.jellyfin),
     );
     await container.read(serverRegistryProvider.notifier).add(profile);
     container.read(activeServerIdProvider.notifier).setActive('s1');
@@ -749,6 +751,7 @@ void main() {
       url: 'http://nas.test:5000',
       username: 'tester',
       lastUsed: DateTime.now(),
+      service: defaultServiceForKind(ServerKind.synology),
     );
     await container.read(serverRegistryProvider.notifier).add(profile);
     await mockStorage.write(key: 'server_password_s1', value: 'pass');
@@ -809,6 +812,7 @@ void main() {
           url: 'http://nas.test:5000',
           username: 'syno',
           lastUsed: DateTime.now(),
+          service: defaultServiceForKind(ServerKind.synology),
         ));
 
     final router = GoRouter(
