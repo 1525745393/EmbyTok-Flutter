@@ -726,8 +726,11 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
   String _newPlaySessionId() =>
       'emb-flutter-${DateTime.now().microsecondsSinceEpoch}';
 
+  /// 本地条目不上报服务端（判定收口在 [MediaItem.isLocalPlayback]）。
+  bool _isLocalPlaybackItem() => widget.item.isLocalPlayback;
+
   void _reportPlaybackStart() {
-    if (_hasStartedReported) return;
+    if (_hasStartedReported || _isLocalPlaybackItem()) return;
     _hasStartedReported = true;
     // 如果来自预加载会话，则复用其 playSessionId，保证预加载和播放使用同一个会话
     // 空字符串视为无效，生成新的会话 ID
@@ -758,6 +761,9 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
   }
 
   void _safeReport(Future<void> Function() action, String operation) {
+    // 本地条目不上报服务端（原因见 _isLocalPlaybackItem）；
+    // 本方法只拦截服务端请求，各调用方后续的 MediaSession/缓存清理逻辑照常执行。
+    if (_isLocalPlaybackItem()) return;
     safeUnawaited(
       action(),
       context: 'report:$operation(itemId:${widget.item.id})',

@@ -397,6 +397,11 @@ class MediaItem {
   // 文件名/路径（从 rawJson 读取 Path）
   String? get path => rawJson?['Path'] as String?;
 
+  /// 是否为本地条目（本地文件，或 id 带 `local_` 前缀）。
+  /// 本地条目不向 Emby 服务端上报播放状态：服务端 OnPlaybackProgress 会对
+  /// ItemId 强制 Guid 解析，`local_` 前缀等非 Guid、非纯数字 id 会触发 500。
+  bool get isLocalPlayback => isLocalFile || id.startsWith('local_');
+
   /// 是否为 ISO 原盘文件（Emby 的 /Videos/{id}/stream 端点对 ISO 会挂起，
   /// 需要改用 /Items/{id}/Download 并由支持 ISO 的引擎（VLC）播放）
   bool get isIso {

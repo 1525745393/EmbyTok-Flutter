@@ -537,6 +537,41 @@ void main() {
       });
     });
 
+    group('isLocalPlayback', () {
+      test('isLocalFile=true 判定为本地条目', () {
+        const item = MediaItem(
+          id: '136647',
+          title: '本地',
+          type: 'Movie',
+          isLocalFile: true,
+        );
+        expect(item.isLocalPlayback, true);
+      });
+
+      test('id 带 local_ 前缀判定为本地条目', () {
+        const item = MediaItem(
+          id: 'local_ab12cd',
+          title: '本地前缀',
+          type: 'Movie',
+        );
+        expect(item.isLocalPlayback, true);
+      });
+
+      test('服务端纯数字 id 判定为非本地', () {
+        const item = MediaItem(id: '136647', title: '在线', type: 'Movie');
+        expect(item.isLocalPlayback, false);
+      });
+
+      test('服务端 Guid id 判定为非本地', () {
+        const item = MediaItem(
+          id: '4f8302d5bfde4cb6971483585f36cc6c',
+          title: '在线',
+          type: 'Movie',
+        );
+        expect(item.isLocalPlayback, false);
+      });
+    });
+
     group('toJson', () {
       test('正确序列化为 JSON', () {
         const item = MediaItem(
