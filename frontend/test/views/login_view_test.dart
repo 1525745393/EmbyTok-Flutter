@@ -679,6 +679,75 @@ void main() {
     expect(find.text('服务器配置保存失败，请重试或在服务器管理中手动添加'), findsOneWidget);
   });
 
+  testWidgets('群晖注册表写失败时回滚会话并清空凭据层 current', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final mockStorage = MockFlutterSecureStorage();
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(mockStorage),
+        synologyAudioApiProvider
+            .overrideWith((ref) => _FakeSynoLoginAudioApi()),
+        serviceModeProvider.overrideWith((ref) => ServiceModeNotifier()),
+        serverRegistryProvider
+            .overrideWith((ref) => _FailingRegistryNotifier(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginView()),
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: Text('首页'))),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: ThemeData(splashFactory: InkRipple.splashFactory),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 等凭据 provider 构造期异步 _load 落定，避免晚到覆盖后续写入的凭据
+    container.read(synoAccountsProvider);
+    await tester.pump(const Duration(milliseconds: 10));
+
+    // 前置：凭据列表已有一台群晖账号并绑定为当前，模拟上次记住密码遗留
+    await container.read(synoAccountsProvider.notifier).addAccount(
+          serverUrl: 'http://nas.test:5000',
+          username: 'tester',
+          password: 'pass',
+        );
+    expect(container.read(synoAccountsProvider).current?.username, 'tester',
+        reason: '前置凭据 current 应已绑定群晖账号');
+
+    await tester.tap(find.text('群晖音乐'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextFormField).at(0), 'http://nas.test:5000');
+    await tester.enterText(find.byType(TextFormField).at(1), 'tester');
+    await tester.enterText(find.byType(TextFormField).at(2), 'pass');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // 会话回滚、激活指针清空、凭据 current 对称清除，未进首页
+    expect(container.read(synologyAuthProvider).isLoggedIn, isFalse,
+        reason: '注册表写失败应回滚刚建立的群晖会话');
+    expect(container.read(activeServerIdProvider), isNull,
+        reason: '注册表写失败应清空激活服务器指针');
+    expect(container.read(synoAccountsProvider).current, isNull,
+        reason: '回滚应对称清空凭据层 current，避免残留指向刚回滚的账号');
+    expect(find.text('首页'), findsNothing, reason: '写失败不应跳转首页');
+    expect(find.text('服务器配置保存失败，请重试或在服务器管理中手动添加'),
+        findsOneWidget);
+  });
+
   testWidgets('本地媒体库模式隐藏记住密码勾选，切回视频模式恢复', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(buildLogin());
@@ -860,7 +929,7 @@ class _FakeSynoLoginAudioApi extends SynologyAudioApi {
   }
 }
 
-/// 测试专用注册表 Notifier：add 直接抛错，模拟注册表持久化写入失败。
+/// 测试专用注册表 Notifier：add/update 直接抛错，模拟注册表持久化写入失败。
 class _FailingRegistryNotifier extends ServerRegistryNotifier {
   _FailingRegistryNotifier(super.ref);
 
@@ -868,5 +937,16 @@ class _FailingRegistryNotifier extends ServerRegistryNotifier {
   Future<void> add(ServerProfile profile,
       {String? password, String? synoSid}) async {
     throw Exception('simulated registry add failure');
+  }
+
+  @override
+  Future<void> update(
+    ServerProfile updated, {
+    String? password,
+    bool clearPassword = false,
+    String? synoSid,
+    bool clearSynoSid = false,
+  }) async {
+    throw Exception('simulated registry update failure');
   }
 }

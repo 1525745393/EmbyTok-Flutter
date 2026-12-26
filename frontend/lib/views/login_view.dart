@@ -214,7 +214,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ServerType.jellyfin => ServerKind.jellyfin,
         ServerType.plex => ServerKind.plex,
         ServerType.synology => ServerKind.synology,
-        ServerType.local => ServerKind.emby, // 本地模式不写注册表，兜底
+        // 本地模式走 _enterLocalMode，不写注册表；此分支不可达，仅为枚举穷尽兜底。
+        ServerType.local => ServerKind.emby,
       };
       final registry = ref.read(serverRegistryProvider.notifier);
       // 查重复用注册表单一口径（host+端口端点 + 用户名 + 类型）；登录落库沿用
@@ -272,6 +273,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
         final notifier = ref.read(synologyAuthProvider.notifier);
         final key = notifier.activeSessionId;
         if (key != null) await notifier.logoutSession(key);
+        // 对称清凭据层 current：注册表写失败时本次账号未落注册表，凭据 current
+        // 不应残留指向刚回滚的账号（列表条目本身不删，仅清当前指针）。
+        await ref.read(synoAccountsProvider.notifier).clearCurrent();
       } else {
         final notifier = ref.read(authProvider.notifier);
         final key = notifier.activeSessionId;
@@ -299,7 +303,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final authState = ref.watch(authProvider);
     final isLoading = authState.isLoading;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    // 类型卡片折叠态：已有激活服务器时折叠为单行，且表单类型跟随激活服务器
+    // 折叠态下表单类型跟随激活服务器。这里仅做派生字段对齐：只写字段、不调
+    // setState、不触发重建（Flutter 允许在 build 内同步派生状态）；用户展开类型
+    // 卡片后（_typeSelectorExpanded）不再跟随。activeType 供折叠行渲染。
     final activeType = _resolveActiveServerType(ref);
     if (activeType != null && !_typeSelectorExpanded) {
       _serverType = activeType;
@@ -842,16 +848,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ? registry
         : registry.where((s) => filterKinds.contains(s.kind)).toList();
     final activeId = ref.read(activeServerIdProvider);
-    final auth = ref.read(authProvider);
-    final synoAuth = ref.read(synologyAuthProvider);
-    final isVideoOnline = ref.read(authProvider.notifier).isSessionOnline;
-    final isSynoOnline =
-        ref.read(synologyAuthProvider.notifier).isSessionOnline;
-    bool onlineOf(ServerProfile s) =>
-        isRegistryServerOnline(s, auth, isVideoOnline, synoAuth,
-            isSynoSessionOnline: isSynoOnline);
-    // 在线置顶：在线在前，未登录在后
-    final sorted = sortServersByOnline(servers, onlineOf);
+    // 在线置顶：在线在前，未登录在后（复用 _isRegistryOnline 统一口径）
+    final sorted = sortServersByOnline(servers, _isRegistryOnline);
     final scheme = Theme.of(context).colorScheme;
 
     showModalBottomSheet<void>(
@@ -876,7 +874,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
             else
               ...sorted.map((s) {
                 final isActive = s.id == activeId;
-                final online = onlineOf(s);
+                final online = _isRegistryOnline(s);
                 return ListTile(
                   leading: Icon(
                     isActive
@@ -1055,8 +1053,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
     }
   }
 
-  /// 删除指定服务器历史条目
+  /// 删除指定服务器历史条目（索引过期/越界时直接忽略，避免竞态下 removeAt 崩溃）
   Future<void> _deleteHistoryEntry(int index) async {
+    if (index < 0 || index >= _serverHistory.length) return;
     setState(() => _serverHistory.removeAt(index));
     await _persistHistory();
   }
@@ -1318,6 +1317,17 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ServerType.local => const {},
       };
 
+  /// 注册表条目在线判定：账号切换弹窗排序与类型下拉复用同一口径（视频/群晖
+  /// 分别看各自会话在线态），避免两处闭包重复构造、口径漂移。
+  bool _isRegistryOnline(ServerProfile s) {
+    final auth = ref.read(authProvider);
+    final synoAuth = ref.read(synologyAuthProvider);
+    final videoOnline = ref.read(authProvider.notifier).isSessionOnline;
+    final synoOnline = ref.read(synologyAuthProvider.notifier).isSessionOnline;
+    return isRegistryServerOnline(s, auth, videoOnline, synoAuth,
+        isSynoSessionOnline: synoOnline);
+  }
+
   /// 取注册表中匹配该类型的已保存账号，在线置顶（复用切换编排的在线判定与排序口径）。
   List<ServerProfile> _profilesForType(ServerType type) {
     final kinds = _kindsOf(type);
@@ -1325,13 +1335,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final registry = ref.read(serverRegistryProvider);
     final matched =
         registry.where((s) => kinds.contains(s.kind)).toList();
-    final auth = ref.read(authProvider);
-    final syno = ref.read(synologyAuthProvider);
-    final videoOnline = ref.read(authProvider.notifier).isSessionOnline;
-    final synoOnline = ref.read(synologyAuthProvider.notifier).isSessionOnline;
-    bool onlineOf(ServerProfile s) => isRegistryServerOnline(s, auth,
-        videoOnline, syno, isSynoSessionOnline: synoOnline);
-    return sortServersByOnline(matched, onlineOf);
+    return sortServersByOnline(matched, _isRegistryOnline);
   }
 
   /// 点击顶部类型卡片：切换类型并重置连接测试/两步验证状态；该类型已有保存
@@ -1586,7 +1590,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     );
   }
 
-  /// 解析当前激活服务器的登录类型（无激活服务器返回 null）
+  /// 解析当前激活服务器的登录类型（无激活服务器返回 null）。
   ServerType? _resolveActiveServerType(WidgetRef ref) {
     final activeId = ref.watch(activeServerIdProvider);
     if (activeId == null) return null;
