@@ -1,3 +1,10 @@
+## [2.415.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.0...v2.415.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* 服务器管理口径收口（无密码提示/模式联动/竞态守卫/校验与并发禁用） ([90ddc27](https://github.com/1525745393/EmbyTok-Flutter/commit/90ddc27f67804d8d564d5aaf499e535138db7725))
+
 # [2.415.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.414.8...v2.415.0) (2026-12-25)
 
 
