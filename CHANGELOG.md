@@ -1,3 +1,10 @@
+## [2.415.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.1...v2.415.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* 服务器管理第二轮口径收口（查重复用/凭据加载守卫/地址校验/异常兜底） ([b925cc6](https://github.com/1525745393/EmbyTok-Flutter/commit/b925cc6475907d5e6205283edee7c656d5e9c97e))
+
 ## [2.415.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.0...v2.415.1) (2026-12-26)
 
 
