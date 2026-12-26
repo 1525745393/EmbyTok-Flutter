@@ -208,14 +208,16 @@ Future<void> _logoutByServer(WidgetRef ref, ServerProfile server) async {
         await videoNotifier.logoutSession(matchedKey);
         return;
       }
-      // 兜底：无槽可定位时，按当前激活槽端点（host+端口）匹配，按槽登出当前槽；
-      // 不调全局 logout，避免连带清掉其他并行在线视频槽。
+      // 兜底：无槽可定位时，按当前激活槽端点（host+端口）+ 账号匹配，按槽登出
+      // 当前槽；不调全局 logout，避免连带清掉其他并行在线视频槽。
       final current = videoNotifier.activeSessionId;
       final auth = ref.read(authProvider);
+      final currentAccount = auth.loginName ?? auth.user?.name;
       if (current != null &&
           auth.isAuthenticated &&
           auth.embyServerUrl != null &&
-          sameEndpoint(auth.embyServerUrl!, server.url)) {
+          sameEndpoint(auth.embyServerUrl!, server.url) &&
+          (currentAccount == null || currentAccount == server.username)) {
         await videoNotifier.logoutSession(current);
       }
     case ServerKind.synology:
@@ -402,8 +404,7 @@ Future<void> _syncSynoAccountAfterSwitch(
   final accountsState = ref.read(synoAccountsProvider);
   SynoAccount? matched;
   for (final a in accountsState.accounts) {
-    if (a.username == server.username &&
-        sameEndpoint(a.serverUrl, server.url)) {
+    if (matchesAccountIdentity(a.username, a.serverUrl, server.username, server.url)) {
       matched = a;
       break;
     }

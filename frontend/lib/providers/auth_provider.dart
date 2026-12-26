@@ -27,6 +27,7 @@ class AuthState {
     this.backendUrl,
     this.embyServerUrl,
     this.token,
+    this.loginName,
     this.isLoading = false,
     this.error,
   });
@@ -35,6 +36,9 @@ class AuthState {
   final String? backendUrl;
   final String? embyServerUrl;
   final String? token;
+
+  /// 登录时输入的账号名（登录名）；对外状态从当前激活槽派生，供槽定位/账号比对。
+  final String? loginName;
   final bool isLoading;
   // error 使用 Object? 以兼容 String 与 AppError 两种错误形式，
   // 避免调用方传入 String 时触发类型转换异常
@@ -49,6 +53,7 @@ class AuthState {
     String? backendUrl,
     String? embyServerUrl,
     String? token,
+    String? loginName,
     bool? isLoading,
     Object? error = _sentinel,
   }) {
@@ -58,6 +63,7 @@ class AuthState {
       backendUrl: backendUrl ?? this.backendUrl,
       embyServerUrl: embyServerUrl ?? this.embyServerUrl,
       token: token ?? this.token,
+      loginName: loginName ?? this.loginName,
       isLoading: isLoading ?? this.isLoading,
       // 不再强制转换为 AppError?，保留原始错误类型（String / AppError / null）
       error: identical(error, _sentinel) ? this.error : error,
@@ -145,6 +151,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       backendUrl: s?.backendUrl,
       embyServerUrl: s?.embyServerUrl,
       token: s?.token,
+      loginName: s?.loginName,
       isLoading: _isLoading,
       error: _error,
     );

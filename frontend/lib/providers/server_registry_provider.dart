@@ -262,6 +262,16 @@ bool sameEndpoint(String a, String b) {
   }
 }
 
+/// 判断「账号 + 端点」是否同一身份：账号精确相等，端点按 host+端口归一化。
+/// 注册表条目、群晖账号列表查重与双向同步联动统一复用，避免各处手写遍历口径分叉。
+bool matchesAccountIdentity(
+    String? userA, String? urlA, String? userB, String? urlB) {
+  if (userA == null || userA.isEmpty || userB == null || userB.isEmpty) {
+    return false;
+  }
+  return userA == userB && sameEndpoint(urlA ?? '', urlB ?? '');
+}
+
 /// 服务器注册表 Provider
 final serverRegistryProvider =
     StateNotifierProvider<ServerRegistryNotifier, List<ServerProfile>>(
@@ -282,15 +292,6 @@ final activeServerProvider = Provider<ServerProfile?>((ref) {
     if (s.id == id) return s;
   }
   return null;
-});
-
-/// 默认服务器（无默认时取第一个）
-final defaultServerProvider = Provider<ServerProfile?>((ref) {
-  final servers = ref.watch(serverRegistryProvider);
-  for (final s in servers) {
-    if (s.isDefault) return s;
-  }
-  return servers.isEmpty ? null : servers.first;
 });
 
 class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
@@ -332,8 +333,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
   }) {
     for (final s in state) {
       if (s.kind == kind &&
-          s.username == username &&
-          sameEndpoint(s.url, url) &&
+          matchesAccountIdentity(s.username, s.url, username, url) &&
           (service == null || s.service == service)) {
         return s;
       }

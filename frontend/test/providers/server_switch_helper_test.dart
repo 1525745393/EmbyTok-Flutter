@@ -985,6 +985,38 @@ void main() {
     expect(capturedRef.read(authProvider).isAuthenticated, isTrue);
   });
 
+  // ---- O-15：兜底登出必须同账号，同端点不同账号不得误登出 ----
+
+  testWidgets('视频兜底：同端点不同账号不匹配，不误登出当前槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withEmby: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(authProvider);
+    embyAuth!.currentKey = 'srv_emby_c';
+    embyAuth!.state = const AuthState(
+      isAuthenticated: true,
+      embyServerUrl: 'http://emby-c.test:8096',
+      loginName: 'bob',
+      token: 'tok-c',
+    );
+
+    // 同端点、不同账号的条目（另一台视频服务的用户）。
+    final server = _profile(
+      id: 'srv_emby_c',
+      kind: ServerKind.emby,
+      url: 'http://emby-c.test:8096',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(embyAuth!.logoutSessionCalls, 0,
+        reason: '账号不同，兜底不得登出当前槽');
+    expect(capturedRef.read(authProvider).isAuthenticated, isTrue);
+  });
+
   testWidgets('群晖兜底：同 host 不同端口不匹配，不误登出当前槽', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({});
@@ -1012,6 +1044,36 @@ void main() {
 
     expect(synoAuth!.logoutSessionCalls, 0,
         reason: '端口不同端点不匹配，兜底不得登出当前槽');
+    expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isTrue);
+  });
+
+  testWidgets('群晖兜底：同端点不同账号不匹配，不误登出当前槽', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = _FakeSecureStorage({});
+
+    await tester.pumpWidget(buildHost(storage: storage, withSyno: true));
+    await tester.pumpAndSettle();
+    capturedRef.read(synologyAuthProvider);
+    synoAuth!.currentKey = 'srv_nas_c';
+    synoAuth!.state = const SynologyAuthState(
+      isLoggedIn: true,
+      serverUrl: 'http://nas-c.test:5000',
+      account: 'bob',
+      sid: 'sid-c',
+    );
+
+    // 同端点、不同账号的条目（另一台群晖用户）。
+    final server = _profile(
+      id: 'srv_nas_c',
+      kind: ServerKind.synology,
+      url: 'http://nas-c.test:5000',
+      username: 'alice',
+    );
+
+    await logoutMatchingSession(capturedRef, server);
+
+    expect(synoAuth!.logoutSessionCalls, 0,
+        reason: '账号不同，兜底不得登出当前槽');
     expect(capturedRef.read(synologyAuthProvider).isLoggedIn, isTrue);
   });
 

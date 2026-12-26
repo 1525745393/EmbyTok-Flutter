@@ -17,7 +17,7 @@ import '../services/synology_audio_api.dart';
 import '../utils/logger.dart';
 import 'auth_provider.dart' show secureStorageProvider;
 import 'server_registry_provider.dart'
-    show kStorageKeyServerRegistry, sameEndpoint;
+    show kStorageKeyServerRegistry, sameEndpoint, matchesAccountIdentity;
 import 'service_mode_provider.dart';
 import 'syno_accounts_provider.dart';
 
@@ -191,8 +191,8 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
     if (cur != null) {
       for (final s in _sessions.values) {
         // 同时比对账号与端点：同用户名两台 NAS 不能只凭用户名挂错槽。
-        if (s.account == cur.username &&
-            sameEndpoint(s.serverUrl, cur.serverUrl)) {
+        if (matchesAccountIdentity(
+            s.account, s.serverUrl, cur.username, cur.serverUrl)) {
           _currentId = s.id;
           break;
         }
@@ -232,8 +232,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
         final pUser = p['username'] as String? ?? '';
         final matches = pId == s.id ||
             (pUser.isNotEmpty &&
-                pUser == s.account &&
-                sameEndpoint(pUrl, s.serverUrl));
+                matchesAccountIdentity(pUser, pUrl, s.account, s.serverUrl));
         if (!matches) continue;
         final lastUsed = DateTime.tryParse(p['lastUsed'] as String? ?? '');
         if (lastUsed == null) continue;
@@ -519,8 +518,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
       final accounts = _ref.read(synoAccountsProvider);
       String? matchedId;
       for (final a in accounts.accounts) {
-        if (a.username == s.account &&
-            sameEndpoint(a.serverUrl, s.serverUrl)) {
+        if (matchesAccountIdentity(a.username, a.serverUrl, s.account, s.serverUrl)) {
           matchedId = a.accountId;
           break;
         }
@@ -542,7 +540,7 @@ class SynologyAuthNotifier extends StateNotifier<SynologyAuthState> {
   String? findOnlineSession(
       {required String serverUrl, required String account}) {
     for (final s in _sessions.values) {
-      if (sameEndpoint(s.serverUrl, serverUrl) && s.account == account) {
+      if (matchesAccountIdentity(s.account, s.serverUrl, account, serverUrl)) {
         return s.id;
       }
     }

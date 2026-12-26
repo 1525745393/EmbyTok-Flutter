@@ -57,8 +57,7 @@ Future<ServerProfile?> bridgeAccountToRegistry(
   ServerProfile? existing;
   for (final s in servers) {
     if (s.kind == ServerKind.synology &&
-        s.username == username &&
-        sameEndpoint(s.url, serverUrl)) {
+        matchesAccountIdentity(s.username, s.url, username, serverUrl)) {
       existing = s;
       break;
     }
@@ -98,8 +97,8 @@ Future<void> bridgeRemoveRegistryToAccounts(
   if (profile.kind != ServerKind.synology) return;
   final accounts = ref.read(synoAccountsProvider);
   for (final a in accounts.accounts) {
-    if (a.username == profile.username &&
-        sameEndpoint(a.serverUrl, profile.url)) {
+    if (matchesAccountIdentity(
+        a.username, a.serverUrl, profile.username, profile.url)) {
       try {
         await ref
             .read(synoAccountsProvider.notifier)
@@ -119,8 +118,8 @@ Future<void> bridgeRemoveAccountToRegistry(
   final servers = ref.read(serverRegistryProvider);
   for (final s in servers) {
     if (s.kind == ServerKind.synology &&
-        s.username == account.username &&
-        sameEndpoint(s.url, account.serverUrl)) {
+        matchesAccountIdentity(
+            s.username, s.url, account.username, account.serverUrl)) {
       try {
         await ref.read(serverRegistryProvider.notifier).remove(s.id);
       } catch (e) {

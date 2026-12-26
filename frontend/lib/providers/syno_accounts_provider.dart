@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/logger.dart';
 import 'auth_provider.dart' show secureStorageProvider;
-import 'server_registry_provider.dart' show sameEndpoint;
+import 'server_registry_provider.dart' show matchesAccountIdentity;
 
 /// 一个已保存的群晖账号
 class SynoAccount {
@@ -148,7 +148,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
     _manualSet = true;
     final existing = state.accounts
         .where((a) =>
-            a.username == username && sameEndpoint(a.serverUrl, serverUrl))
+            matchesAccountIdentity(a.username, a.serverUrl, username, serverUrl))
         .toList();
     if (existing.isNotEmpty) {
       // 更新密码（可能改了密码），并切为当前；空密码表示未记住，不覆盖已存凭据

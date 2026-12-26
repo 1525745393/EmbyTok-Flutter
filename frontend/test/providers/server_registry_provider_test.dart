@@ -124,6 +124,36 @@ void main() {
       expect(ServerProfile.isValidAddress(''), isFalse);
       expect(ServerProfile.isValidAddress('   '), isFalse);
     });
+
+    test('matchesAccountIdentity：账号 + 端点同身份判定', () {
+      // 同账号、host+端口一致，协议/尾斜杠差异归一化后命中
+      expect(
+        matchesAccountIdentity('admin', 'http://nas:5000', 'admin',
+            'https://nas:5000/'),
+        isTrue,
+      );
+      // 账号不同不命中
+      expect(
+        matchesAccountIdentity(
+            'admin', 'http://nas:5000', 'guest', 'http://nas:5000'),
+        isFalse,
+      );
+      // 端口不同不命中
+      expect(
+        matchesAccountIdentity(
+            'admin', 'http://nas:5000', 'admin', 'http://nas:5001'),
+        isFalse,
+      );
+      // 账号为空/null 不命中
+      expect(
+        matchesAccountIdentity('', 'http://nas:5000', 'admin', 'http://nas:5000'),
+        isFalse,
+      );
+      expect(
+        matchesAccountIdentity(null, 'http://nas:5000', null, 'http://nas:5000'),
+        isFalse,
+      );
+    });
   });
 
   group('ServerRegistryNotifier', () {

@@ -1216,7 +1216,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         final accountsState = ref.read(synoAccountsProvider);
         SynoAccount? matched;
         for (final a in accountsState.accounts) {
-          if (a.username == username && sameEndpoint(a.serverUrl, server)) {
+          if (matchesAccountIdentity(
+              a.username, a.serverUrl, username, server)) {
             matched = a;
             break;
           }
