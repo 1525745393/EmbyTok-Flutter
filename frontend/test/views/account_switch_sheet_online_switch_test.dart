@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:embytok_flutter/providers/auth_provider.dart'
     show secureStorageProvider;
 import 'package:embytok_flutter/providers/server_registry_provider.dart';
+import 'package:embytok_flutter/providers/service_mode_provider.dart';
 import 'package:embytok_flutter/providers/syno_accounts_provider.dart';
 import 'package:embytok_flutter/providers/synology_auth_provider.dart';
 import 'package:embytok_flutter/providers/synology_music_provider.dart';
@@ -144,6 +145,7 @@ void main() {
       name: 'nas2',
       url: a2.serverUrl,
       username: a2.username,
+      service: AppServiceMode.music,
       lastUsed: DateTime(2026, 1, 1),
     ));
 

@@ -218,6 +218,38 @@ void main() {
       );
     });
 
+    test('findExisting 按归属维度区分：同类型/用户名/端点但归属不同不命中', () async {
+      final container = buildContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(serverRegistryProvider.notifier);
+      await notifier.add(profile(service: AppServiceMode.video));
+
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.emby,
+            username: 'user',
+            url: 'http://192.168.1.10:8096',
+            service: AppServiceMode.video),
+        isNotNull,
+        reason: '归属一致应命中',
+      );
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.emby,
+            username: 'user',
+            url: 'http://192.168.1.10:8096',
+            service: AppServiceMode.music),
+        isNull,
+        reason: '归属不同不应命中',
+      );
+      expect(
+        notifier.findExisting(
+            kind: ServerKind.emby, username: 'user', url: 'http://192.168.1.10:8096'),
+        isNotNull,
+        reason: '不传归属时保持向后兼容、不做归属匹配',
+      );
+    });
+
     test('setDefault 保证唯一默认', () async {
       final container = buildContainer();
       addTearDown(container.dispose);

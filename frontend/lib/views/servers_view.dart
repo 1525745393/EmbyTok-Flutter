@@ -73,10 +73,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
                     onToggleOnline: _switching
                         ? null
                         : (value) => _toggleOnline(context, ref, server, value),
-                    onEdit: () => _showEditSheet(context, ref, server: server),
-                    onDelete: () => _confirmDelete(context, ref, server),
-                    onSetDefault: () =>
-                        ref.read(serverRegistryProvider.notifier).setDefault(server.id),
+                    onEdit: _switching
+                        ? null
+                        : () => _showEditSheet(context, ref, server: server),
+                    onDelete: _switching
+                        ? null
+                        : () => _confirmDelete(context, ref, server),
+                    onSetDefault: _switching
+                        ? null
+                        : () =>
+                            ref.read(serverRegistryProvider.notifier).setDefault(server.id),
                   ),
               ],
             ),
@@ -373,6 +379,17 @@ class _ServersViewState extends ConsumerState<ServersView> {
                                       '名称、服务器地址与用户名为必填项')));
                           return;
                         }
+                        // 基本格式校验：补全协议后必须能解析出主机名/IP，
+                        // 拦截空协议、纯端口、乱填等非法地址，避免落到连接阶段才报错。
+                        if (Uri.tryParse(ServerProfile.ensureScheme(savedUrl))
+                                ?.host
+                                .isEmpty ??
+                            true) {
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              const SnackBar(
+                                  content: Text('服务器地址格式不正确，请填写主机名或 IP')));
+                          return;
+                        }
                         final registry =
                             ref.read(serverRegistryProvider.notifier);
                         final savedPassword = password;
@@ -382,6 +399,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
                           kind: kind,
                           username: savedUser,
                           url: ServerProfile.ensureScheme(savedUrl),
+                          service: service,
                         );
                         // 编辑场景命中自身条目不算重复；其余命中视为查重复用。
                         final existing = (matched != null &&
@@ -450,6 +468,15 @@ class _ServersViewState extends ConsumerState<ServersView> {
                           }
                           await bridgeRegistryToAccounts(
                               ref, profile, savedPassword.isEmpty ? null : savedPassword);
+                        }
+                        // 更新的是当前激活台：归属若与当前首页模式不一致，联动到
+                        // 归属对应模式，避免激活台归属与首页模式割裂（与登录成功、
+                        // 切换编排的模式联动口径对称）。
+                        if (profile.id == ref.read(activeServerIdProvider) &&
+                            profile.service != ref.read(serviceModeProvider)) {
+                          await ref
+                              .read(serviceModeProvider.notifier)
+                              .setMode(profile.service);
                         }
                         if (sheetContext.mounted) Navigator.pop(sheetContext);
                         if (context.mounted) {
@@ -550,9 +577,9 @@ class _ServerCard extends StatelessWidget {
     required this.isLoggedIn,
     required this.onTap,
     required this.onToggleOnline,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onSetDefault,
+    this.onEdit,
+    this.onDelete,
+    this.onSetDefault,
   });
   final ServerProfile server;
   final bool active;
@@ -561,9 +588,10 @@ class _ServerCard extends StatelessWidget {
   final VoidCallback? onTap;
   /// 在线开关回调：取消勾选触发登出确认；勾选保持在线；null 时禁用
   final ValueChanged<bool?>? onToggleOnline;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onSetDefault;
+  /// 可空：切换进行中为 null，对应入口禁用
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onSetDefault;
 
   @override
   Widget build(BuildContext context) {
@@ -684,20 +712,26 @@ class _ServerCard extends StatelessWidget {
                 tooltip: '编辑',
                 onPressed: onEdit,
               ),
-              PopupMenuButton<String>(
-                tooltip: '更多',
-                onSelected: (value) {
-                  switch (value) {
-                    case 'default':
-                      onSetDefault();
-                    case 'delete':
-                      onDelete();
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'default', child: Text('设为默认')),
-                  PopupMenuItem(value: 'delete', child: Text('删除')),
-                ],
+              AbsorbPointer(
+                absorbing: onEdit == null,
+                child: Opacity(
+                  opacity: onEdit == null ? 0.4 : 1,
+                  child: PopupMenuButton<String>(
+                    tooltip: '更多',
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'default':
+                          onSetDefault?.call();
+                        case 'delete':
+                          onDelete?.call();
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'default', child: Text('设为默认')),
+                      PopupMenuItem(value: 'delete', child: Text('删除')),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),

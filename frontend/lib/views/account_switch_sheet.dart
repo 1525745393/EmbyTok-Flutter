@@ -12,6 +12,7 @@ import '../providers/synology_auth_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import '../providers/server_registry_provider.dart'
     show activeServerIdProvider, serverRegistryProvider, ServerKind;
+import '../providers/service_mode_provider.dart' show AppServiceMode, serviceModeProvider;
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
 import 'account_bridge.dart';
@@ -189,13 +190,20 @@ class _AccountSheet extends ConsumerWidget {
         // 按 lastUsed 选槽时选中旧台。
         final reg = ref.read(serverRegistryProvider.notifier);
         final matched = reg.findExisting(
-            kind: ServerKind.synology, username: a.username, url: a.serverUrl);
+            kind: ServerKind.synology,
+            username: a.username,
+            url: a.serverUrl,
+            service: AppServiceMode.music);
         if (matched != null) {
           await reg.touch(matched.id);
           await ref.read(activeServerIdProvider.notifier).setActive(matched.id);
         }
         // 无匹配注册表条目（历史断链的在线槽）时不写激活指针：无可指向的
         // 合法条目，强行绑定不存在的 id 反而会让服务器管理页按旧台定位。
+      }
+      // 群晖账号归属音乐服务：切换成功后联动到音乐模式，与登录成功/切换编排口径对称。
+      if (ref.read(serviceModeProvider) != AppServiceMode.music) {
+        await ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.music);
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       // 按账号隔离：重载该账号的音乐首页/播放历史/统计数据/歌单
@@ -339,6 +347,10 @@ class _AccountSheet extends ConsumerWidget {
         await synoNotifier.rekeySession(currentKey, profile.id);
       }
       await ref.read(activeServerIdProvider.notifier).setActive(profile.id);
+      // 群晖账号归属音乐服务：添加成功后联动到音乐模式，与切换口径对称。
+      if (ref.read(serviceModeProvider) != AppServiceMode.music) {
+        await ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.music);
+      }
       await ref
           .read(synoAccountsProvider.notifier)
           .setCurrent(account.accountId);

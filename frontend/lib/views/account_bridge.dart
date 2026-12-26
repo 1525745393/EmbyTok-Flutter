@@ -107,7 +107,6 @@ Future<void> bridgeRemoveRegistryToAccounts(
       } catch (e) {
         AppLogger.warn('注册表删除联动群晖账号失败', data: {'error': e.toString()});
       }
-      return;
     }
   }
 }
@@ -127,7 +126,6 @@ Future<void> bridgeRemoveAccountToRegistry(
       } catch (e) {
         AppLogger.warn('账号删除联动注册表失败', data: {'error': e.toString()});
       }
-      return;
     }
   }
 }

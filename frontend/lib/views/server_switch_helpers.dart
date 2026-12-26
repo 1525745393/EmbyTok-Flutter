@@ -320,7 +320,7 @@ enum ServerSwitchOutcome {
 ///    （阶段 1-B 多会话并行，对端会话后台保留，不再跨类型登出）；
 /// 3. 目标登录失败时异常向上抛，对端会话保持不变。
 ///
-/// 视频类无保存密码时返回 [ServerSwitchOutcome.missingPassword]，不抛异常。
+/// 视频类 / 群晖无保存密码时返回 [ServerSwitchOutcome.missingPassword]，不抛异常。
 Future<ServerSwitchOutcome> switchRegistryServer(
   WidgetRef ref,
   ServerProfile server,
@@ -343,12 +343,18 @@ Future<ServerSwitchOutcome> switchRegistryServer(
       videoNotifier.switchTo(server.id);
     }
   } else if (server.kind == ServerKind.synology) {
-    await loginSynologyTarget(
-      ref,
-      server,
-      storage,
-      requestOtp: requestOtp,
-    );
+    // 群晖未保存密码与视频类口径一致：返回 missingPassword 专用结果，
+    // 由调用方给出统一友好提示，不走通用异常文案。
+    try {
+      await loginSynologyTarget(
+        ref,
+        server,
+        storage,
+        requestOtp: requestOtp,
+      );
+    } on MissingSavedPasswordException {
+      return ServerSwitchOutcome.missingPassword;
+    }
   } else {
     final password = await readSavedServerPassword(storage, server.id);
     if (password == null || password.isEmpty) {

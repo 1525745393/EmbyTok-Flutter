@@ -296,7 +296,12 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
   final Ref _ref;
   late final FlutterSecureStorage _secureStorage;
 
+  /// 启动加载为异步 fire-and-forget：加载返回前若已有写入，晚到的加载不得再
+  /// 用旧存储值覆盖内存状态。任一写入方法置位，[reload] 显式重载时解除。
+  bool _manualSet = false;
+
   Future<void> _loadFromStorage() async {
+    if (_manualSet) return; // 期间已有写入，不覆盖
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(kStorageKeyServerRegistry);
@@ -312,16 +317,18 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
     }
   }
 
-  /// 按类型 + 用户名 + 端点查重；命中返回既有条目，否则 null。
+  /// 按类型 + 用户名 + 端点查重；传了 [service] 时再按归属匹配，命中返回既有条目，否则 null。
   ServerProfile? findExisting({
     required ServerKind kind,
     required String username,
     required String url,
+    AppServiceMode? service,
   }) {
     for (final s in state) {
       if (s.kind == kind &&
           s.username == username &&
-          sameEndpoint(s.url, url)) {
+          sameEndpoint(s.url, url) &&
+          (service == null || s.service == service)) {
         return s;
       }
     }
@@ -330,6 +337,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
 
   /// 添加服务器（密码可选：记住密码时写入安全存储）
   Future<void> add(ServerProfile profile, {String? password, String? synoSid}) async {
+    _manualSet = true;
     final next = [...state, profile];
     state = next;
     await _persist();
@@ -351,6 +359,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
     String? synoSid,
     bool clearSynoSid = false,
   }) async {
+    _manualSet = true;
     state = [
       for (final s in state) s.id == updated.id ? updated : s,
     ];
@@ -371,6 +380,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
 
   /// 删除服务器（同时清理密码/sid 与激活状态）
   Future<void> remove(String id) async {
+    _manualSet = true;
     state = [for (final s in state) if (s.id != id) s];
     await _persist();
     try {
@@ -387,6 +397,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
 
   /// 设为默认（唯一）
   Future<void> setDefault(String id) async {
+    _manualSet = true;
     state = [
       for (final s in state)
         s.id == id ? s.copyWith(isDefault: true) : s.copyWith(isDefault: false),
@@ -396,6 +407,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
 
   /// 更新该服务器记忆的媒体库 ID（媒体库多选变更写回 / 切换恢复用）
   Future<void> setLibraryIds(String id, List<String> libraryIds) async {
+    _manualSet = true;
     state = [
       for (final s in state) s.id == id ? s.copyWith(libraryIds: libraryIds) : s,
     ];
@@ -404,6 +416,7 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
 
   /// 更新最近使用时间
   Future<void> touch(String id) async {
+    _manualSet = true;
     state = [
       for (final s in state)
         s.id == id ? s.copyWith(lastUsed: DateTime.now()) : s,
@@ -411,8 +424,11 @@ class ServerRegistryNotifier extends StateNotifier<List<ServerProfile>> {
     await _persist();
   }
 
-  /// 重新从本地存储加载（测试用）
-  Future<void> reload() => _loadFromStorage();
+  /// 重新从本地存储加载（测试用；显式重载解除手动守卫，以存储值为准）
+  Future<void> reload() async {
+    _manualSet = false;
+    await _loadFromStorage();
+  }
 
   Future<void> _persist() async {
     try {
@@ -433,7 +449,12 @@ class ActiveServerNotifier extends StateNotifier<String?> {
     _loadFromStorage();
   }
 
+  /// 启动加载为异步 fire-and-forget：加载返回前已有 setActive 写入时，晚到的
+  /// 加载不得覆盖当前激活指针；[reload] 显式重载时解除守卫。
+  bool _manualSet = false;
+
   Future<void> _loadFromStorage() async {
+    if (_manualSet) return; // 期间已有写入，不覆盖
     try {
       final prefs = await SharedPreferences.getInstance();
       final id = prefs.getString(kStorageKeyActiveServerId);
@@ -443,10 +464,14 @@ class ActiveServerNotifier extends StateNotifier<String?> {
   }
   }
 
-  /// 重新从本地存储加载（测试用）
-  Future<void> reload() => _loadFromStorage();
+  /// 重新从本地存储加载（测试用；显式重载解除手动守卫，以存储值为准）
+  Future<void> reload() async {
+    _manualSet = false;
+    await _loadFromStorage();
+  }
 
   Future<void> setActive(String? id) async {
+    _manualSet = true;
     state = id;
     try {
       final prefs = await SharedPreferences.getInstance();

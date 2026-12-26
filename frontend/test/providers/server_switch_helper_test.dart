@@ -351,7 +351,7 @@ void main() {
     );
   }
 
-  testWidgets('跨类型切群晖失败（无保存密码）：对端 Emby 会话保留、logout 不被调用', (tester) async {
+  testWidgets('跨类型切群晖失败（无保存密码）：返回 missingPassword、对端 Emby 会话保留', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({});
 
@@ -374,11 +374,9 @@ void main() {
         );
     final nas = capturedRef.read(serverRegistryProvider).single;
 
-    // 目标登录失败：无保存密码抛 MissingSavedPasswordException
-    await expectLater(
-      switchRegistryServer(capturedRef, nas, storage),
-      throwsA(isA<MissingSavedPasswordException>()),
-    );
+    // P3-1：群晖无保存密码与视频类口径一致，返回 missingPassword 专用结果，不抛异常
+    final outcome = await switchRegistryServer(capturedRef, nas, storage);
+    expect(outcome, ServerSwitchOutcome.missingPassword);
 
     // 顺序不变量：对端 Emby 会话不得被清理
     expect(embyAuth!.logoutCalls, 0, reason: '目标登录失败时不得先 purge 对端会话');
@@ -514,7 +512,7 @@ void main() {
     expect(capturedRef.read(serviceModeProvider), AppServiceMode.music);
   });
 
-  testWidgets('群晖 sid 恢复校验失败且无保存密码：清除注册表失效 sid 后抛缺失密码', (tester) async {
+  testWidgets('群晖 sid 恢复校验失败且无保存密码：清除失效 sid 后返回 missingPassword', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _FakeSecureStorage({
       serverSynoSidKey('srv_nas'): 'dead-sid',
@@ -539,10 +537,8 @@ void main() {
         );
     final nas = capturedRef.read(serverRegistryProvider).single;
 
-    await expectLater(
-      switchRegistryServer(capturedRef, nas, storage),
-      throwsA(isA<MissingSavedPasswordException>()),
-    );
+    final outcome = await switchRegistryServer(capturedRef, nas, storage);
+    expect(outcome, ServerSwitchOutcome.missingPassword);
 
     // 失效 sid 必须从注册表清除，下次切换不再拿失效 sid 做无效恢复校验。
     expect(await storage.read(key: serverSynoSidKey('srv_nas')), isNull,
