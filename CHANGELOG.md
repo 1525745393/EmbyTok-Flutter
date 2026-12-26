@@ -1,3 +1,10 @@
+## [2.415.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.2...v2.415.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* 本地条目拦截服务端播放上报，规避 ItemId 非 Guid 触发 Progress 500 ([c580821](https://github.com/1525745393/EmbyTok-Flutter/commit/c58082152f627533edca14788a39ebc8afdf4d02))
+
 ## [2.415.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.1...v2.415.2) (2026-12-26)
 
 
