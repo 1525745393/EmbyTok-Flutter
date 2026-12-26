@@ -94,10 +94,21 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
   /// 避免晚到的 _load 覆盖内存写入 / 读到空 state。
   late final Future<void> _loadFuture;
 
+  /// 启动加载为异步 fire-and-forget：加载返回前若已有写入，晚到的 _load 不得再
+  /// 用旧持久化值覆盖内存状态。任一写入方法置位，[reload] 显式重载时解除。
+  bool _manualSet = false;
+
   /// 等待构造期凭据加载落定（未完成时阻塞，已完成时立即返回）。
   Future<void> ensureLoaded() => _loadFuture;
 
+  /// 重新从本地存储加载（测试用；显式重载解除手动守卫，以存储值为准）。
+  Future<void> reload() async {
+    _manualSet = false;
+    await _load();
+  }
+
   Future<void> _load() async {
+    if (_manualSet) return; // 期间已有写入，不覆盖
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_kListKey);
@@ -134,6 +145,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
     required String username,
     required String password,
   }) async {
+    _manualSet = true;
     final existing = state.accounts
         .where((a) =>
             a.username == username && sameEndpoint(a.serverUrl, serverUrl))
@@ -189,6 +201,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
 
   /// 标记当前账号（异步：等持久化完成再返回，确保后续 reload 读到新账号）
   Future<void> setCurrent(String accountId) async {
+    _manualSet = true;
     final list = state.accounts
         .map((a) => a.accountId == accountId
             ? a.copyWith(lastUsedAtMs: DateTime.now().millisecondsSinceEpoch)
@@ -200,6 +213,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
 
   /// 登出时解除当前账号指针（保留已保存账号列表与密码，仅清空 current 绑定）。
   Future<void> clearCurrent() async {
+    _manualSet = true;
     state = SynoAccountsState(accounts: state.accounts, currentAccountId: null);
     await _persist();
   }
@@ -215,6 +229,7 @@ class SynoAccountsNotifier extends StateNotifier<SynoAccountsState> {
       AppLogger.warn('拒绝删除当前登录账号', data: {'accountId': accountId});
       return false;
     }
+    _manualSet = true;
     try {
       await _secure.delete(key: _pwdKey(accountId));
     } catch (e) { AppLogger.warn('删除账号保存密码失败', data: {'error': e.toString()}); }

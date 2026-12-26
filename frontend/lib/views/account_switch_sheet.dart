@@ -11,7 +11,7 @@ import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import '../providers/server_registry_provider.dart'
-    show activeServerIdProvider, serverRegistryProvider, ServerKind;
+    show activeServerIdProvider, serverRegistryProvider, ServerKind, ServerProfile;
 import '../providers/service_mode_provider.dart' show AppServiceMode, serviceModeProvider;
 import '../utils/constants.dart';
 import 'server_switch_helpers.dart';
@@ -308,6 +308,15 @@ class _AccountSheet extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('服务器地址、用户名与密码均为必填项')));
+      }
+      return;
+    }
+    // 地址基本格式校验：补全协议后必须能解析出主机名/IP，乱填纯端口/缺协议
+    // 靠登录阶段报错兜底的口径与服务器管理页对称。
+    if (!ServerProfile.isValidAddress(serverUrl)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('服务器地址格式不正确，请填写主机名或 IP')));
       }
       return;
     }

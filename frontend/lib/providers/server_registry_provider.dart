@@ -186,6 +186,12 @@ class ServerProfile {
 
   static String _ensureScheme(String url) => ensureScheme(url);
 
+  /// 校验地址补全协议后能否解析出非空 host（主机名/IP）。用于添加/编辑表单
+  /// 的地址格式前置校验，拦截空协议、纯端口、乱填等非法地址；与 ensureScheme
+  /// 同一规范化口径。
+  static bool isValidAddress(String url) =>
+      Uri.tryParse(ensureScheme(url))?.host.isNotEmpty ?? false;
+
   ServerProfile copyWith({
     String? name,
     String? url,

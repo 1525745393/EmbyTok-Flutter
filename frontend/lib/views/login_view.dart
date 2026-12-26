@@ -217,17 +217,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ServerType.local => ServerKind.emby, // 本地模式不写注册表，兜底
       };
       final registry = ref.read(serverRegistryProvider.notifier);
-      ServerProfile? existing;
-      for (final s in ref.read(serverRegistryProvider)) {
-        // batch34-F1 用 host+port 精确匹配端点，避免字符串包含误合并
-        // （192.168.1.1 与 192.168.1.10 前缀混淆）及同 host 不同端口互相覆盖
-        if (s.kind == kind &&
-            s.username == username &&
-            sameEndpoint(s.url, server)) {
-          existing = s;
-          break;
-        }
-      }
+      // 查重复用注册表单一口径（host+端口端点 + 用户名 + 类型）；登录落库沿用
+      // existing 的归属，新增时按类型兜底，故此处不额外限定归属维度。
+      final existing = registry.findExisting(
+        kind: kind,
+        username: username,
+        url: server,
+      );
       final profile = ServerProfile(
         id: existing?.id ?? 'srv_${DateTime.now().microsecondsSinceEpoch}',
         kind: kind,
@@ -1119,6 +1115,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   /// 友好的错误提示
   String _friendlyError(dynamic e) {
+    // 未保存密码：统一友好提示，避免落到通用「登录失败：」兜底文案
+    if (e is MissingSavedPasswordException) {
+      return '未保存该服务器的密码，请编辑后重试';
+    }
     // 群晖两步验证：提示输入验证码并显示 OTP 输入框
     if (e is SynologyOtpRequiredException) {
       return '该账号开启了两步验证，请输入验证码';

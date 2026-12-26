@@ -115,6 +115,15 @@ void main() {
         'http://10.0.0.5:5000',
       );
     });
+
+    test('isValidAddress：合法主机名/IP 通过，纯端口/空白不通过', () {
+      expect(ServerProfile.isValidAddress('192.168.1.6'), isTrue);
+      expect(ServerProfile.isValidAddress('http://nas.local:5000'), isTrue);
+      expect(ServerProfile.isValidAddress('https://emby.example.com'), isTrue);
+      expect(ServerProfile.isValidAddress(':5000'), isFalse);
+      expect(ServerProfile.isValidAddress(''), isFalse);
+      expect(ServerProfile.isValidAddress('   '), isFalse);
+    });
   });
 
   group('ServerRegistryNotifier', () {

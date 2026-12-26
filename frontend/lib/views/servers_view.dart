@@ -381,13 +381,20 @@ class _ServersViewState extends ConsumerState<ServersView> {
                         }
                         // 基本格式校验：补全协议后必须能解析出主机名/IP，
                         // 拦截空协议、纯端口、乱填等非法地址，避免落到连接阶段才报错。
-                        if (Uri.tryParse(ServerProfile.ensureScheme(savedUrl))
-                                ?.host
-                                .isEmpty ??
-                            true) {
+                        if (!ServerProfile.isValidAddress(savedUrl)) {
                           ScaffoldMessenger.of(sheetContext).showSnackBar(
                               const SnackBar(
                                   content: Text('服务器地址格式不正确，请填写主机名或 IP')));
+                          return;
+                        }
+                        // 可选的内外网地址：填写了同样做格式校验，与主地址口径对称。
+                        if ((internal.trim().isNotEmpty &&
+                                !ServerProfile.isValidAddress(internal.trim())) ||
+                            (external.trim().isNotEmpty &&
+                                !ServerProfile.isValidAddress(external.trim()))) {
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              const SnackBar(
+                                  content: Text('内网/外网地址格式不正确，请填写主机名或 IP')));
                           return;
                         }
                         final registry =
