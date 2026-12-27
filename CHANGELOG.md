@@ -1,3 +1,10 @@
+## [2.415.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.3...v2.415.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* 无头像人物不再裸拼服务端 Primary 头像，规避 GetImage 空引用 500 ([d665fd1](https://github.com/1525745393/EmbyTok-Flutter/commit/d665fd125e69ca636d12c0f5a48f0989f7cabb07))
+
 ## [2.415.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.2...v2.415.3) (2026-12-26)
 
 
