@@ -51,6 +51,24 @@ void main() {
       expect(formatDuration(90.5), '1:30');
       expect(formatDuration(90.9), '1:30');
     });
+
+    group('clock 时钟格式', () {
+      test('null 返回 00:00', () {
+        expect(formatDuration(null, clock: true), '00:00');
+      });
+
+      test('30 秒返回 00:30', () {
+        expect(formatDuration(30, clock: true), '00:30');
+      });
+
+      test('90 秒返回 01:30', () {
+        expect(formatDuration(90, clock: true), '01:30');
+      });
+
+      test('3661 秒返回 01:01:01', () {
+        expect(formatDuration(3661, clock: true), '01:01:01');
+      });
+    });
   });
 
   group('formatWatchProgress', () {

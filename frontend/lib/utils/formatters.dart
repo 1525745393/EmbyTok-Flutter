@@ -1,16 +1,22 @@
 // 通用格式化工具函数
 
-// 将秒数格式化为 "12:34"，超过 1 小时则格式化为 "2h 14m"
-String formatDuration(double? seconds) {
-  if (seconds == null || seconds <= 0) return '0:00';
+// 将秒数格式化为 "12:34"，超过 1 小时则格式化为 "2h 14m"。
+// [clock] 为 true 时始终输出时钟格式 "mm:ss" / "hh:mm:ss"（卡片角标用）。
+String formatDuration(double? seconds, {bool clock = false}) {
+  if (seconds == null || seconds <= 0) return clock ? '00:00' : '0:00';
   final total = seconds.toInt();
   final hours = total ~/ 3600;
   final minutes = (total % 3600) ~/ 60;
   final secs = total % 60;
-  if (hours > 0) {
-    return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
+  final mm = minutes.toString().padLeft(2, '0');
+  final ss = secs.toString().padLeft(2, '0');
+  if (clock) {
+    return hours > 0
+        ? '${hours.toString().padLeft(2, '0')}:$mm:$ss'
+        : '$mm:$ss';
   }
-  return '${minutes.toString()}:${secs.toString().padLeft(2, '0')}';
+  if (hours > 0) return '${hours}h ${mm}m';
+  return '${minutes.toString()}:$ss';
 }
 
 // 格式化观看进度百分比：例如 "已观看 75%"

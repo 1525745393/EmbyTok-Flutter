@@ -15,7 +15,10 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import '../utils/image_cache_manager.dart';
 import '../utils/logger.dart';
+import '../utils/formatters.dart';
+import '../utils/library_type_icon.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/video/quality_badge.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
 
@@ -546,7 +549,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
   Future<void> _playAll() async {
     if (_items.isEmpty) return;
     final all = await _loadAllItems();
-    if (all.isEmpty) return;
+    if (all.isEmpty || !mounted) return;
     ref.read(playbackListProvider.notifier).setPlaybackList(all, all.first.id);
     context.push('/play/${all.first.id}', extra: all.first);
   }
@@ -555,7 +558,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
   Future<void> _playRandom() async {
     if (_items.isEmpty) return;
     final all = await _loadAllItems();
-    if (all.isEmpty) return;
+    if (all.isEmpty || !mounted) return;
     final item = all[Random().nextInt(all.length)];
     ref.read(playbackListProvider.notifier).setPlaybackList(all, item.id);
     context.push('/play/${item.id}', extra: item);
@@ -674,116 +677,6 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
       if (mounted) {
         setState(() => _bulkBusy = false);
         _exitSelectionMode();
-      }
-    }
-  }
-
-  Future<void> _showItemActions(BuildContext context, MediaItem item) async {
-    final auth = ref.read(authProvider);
-    final service = ref.read(embytokServiceProvider);
-    final played = item.isWatched;
-    final favorites = ref.read(favoritesProvider);
-    final isFav = favorites.favoriteIds.contains(item.id);
-
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(kSpacingLg),
-              child: Text(
-                item.title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.play_arrow),
-              title: const Text('播放'),
-              onTap: () => Navigator.pop(context, 'play'),
-            ),
-            ListTile(
-              leading: Icon(
-                isFav ? Icons.favorite : Icons.favorite_border,
-                color: isFav ? Theme.of(context).colorScheme.primary : null,
-              ),
-              title: Text(isFav ? '取消收藏' : '收藏'),
-              onTap: () => Navigator.pop(context, 'favorite'),
-            ),
-            ListTile(
-              leading: Icon(played ? Icons.visibility_off : Icons.visibility),
-              title: Text(played ? '标记为未观看' : '标记为已观看'),
-              onTap: () => Navigator.pop(context, 'toggle_played'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: const Text('查看详情'),
-              onTap: () => Navigator.pop(context, 'details'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (result == 'play') {
-      if (context.mounted) {
-        ref
-            .read(playbackListProvider.notifier)
-            .setPlaybackList([item], item.id);
-        context.push('/play/${item.id}', extra: item);
-      }
-    } else if (result == 'favorite') {
-      ref.read(favoritesProvider.notifier).toggleFavorite(item);
-    } else if (result == 'toggle_played') {
-      // 乐观更新：先改本地列表，再调 API，失败回滚
-      final idx = _items.indexWhere((e) => e.id == item.id);
-      MediaItem? rolledBack;
-      if (idx >= 0) {
-        final old = _items[idx];
-        rolledBack = old;
-        final newData = UserData(
-          playbackPositionTicks: old.userData?.playbackPositionTicks ?? 0,
-          isFavorite: old.userData?.isFavorite ?? false,
-          played: !played,
-          unplayedItemCount: old.userData?.unplayedItemCount ?? 0,
-          lastPlayedDate: old.userData?.lastPlayedDate,
-          playCount: old.userData?.playCount ?? 0,
-          rating: old.userData?.rating,
-        );
-        setState(() {
-          _items[idx] = old.copyWith(userData: newData);
-        });
-      }
-      try {
-        if (played) {
-          await service.markAsUnplayed(item.id,
-              serverUrl: auth.embyServerUrl, token: auth.token);
-        } else {
-          await service.markAsPlayed(item.id,
-              serverUrl: auth.embyServerUrl, token: auth.token);
-        }
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(played ? '已标记为未观看' : '已标记为已观看')),
-        );
-      } catch (e, st) {
-        AppLogger.error('标记观看状态失败', error: e, stackTrace: st);
-        if (context.mounted && rolledBack != null && idx >= 0) {
-          setState(() => _items[idx] = rolledBack!);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('操作失败，请重试')),
-          );
-        }
-      }
-    } else if (result == 'details') {
-      if (context.mounted) {
-        context.push('/item/${item.id}', extra: item);
       }
     }
   }
@@ -1487,7 +1380,6 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
 
   /// 构建 genreFilterBar
   Widget _buildGenreFilterBar() {
-    final scheme = Theme.of(context).colorScheme;
     return FutureBuilder<List<String>>(
       future: _loadServerGenres(),
       builder: (context, snapshot) {
@@ -1870,13 +1762,8 @@ class _LibraryCard extends ConsumerWidget {
   final Library library;
   final VoidCallback onTap;
 
-  IconData get _icon {
-    final type = library.type;
-    if (type.contains('movie')) return Icons.movie_outlined;
-    if (type.contains('tv')) return Icons.tv_outlined;
-    if (type.contains('music')) return Icons.library_music_outlined;
-    return Icons.video_library_outlined;
-  }
+  IconData get _icon =>
+      libraryTypeIcon(library.type, fallback: Icons.video_library_outlined);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2027,12 +1914,6 @@ class _LibraryListItem extends ConsumerWidget {
   final VoidCallback? onLongPress;
   final bool selected;
   final bool selectionMode;
-
-  String _formatDuration(double seconds) {
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    return h > 0 ? '${h}h ${m}m' : '${m}m';
-  }
 
   /// 提取音频编码摘要（如 "DTS"、"AAC 5.1"）
   String? _audioCodecLabel(MediaItem item) {
@@ -2194,7 +2075,7 @@ class _LibraryListItem extends ConsumerWidget {
                                 item.durationSeconds! > 0) ...[
                               const SizedBox(width: 8),
                               Text(
-                                _formatDuration(item.durationSeconds!),
+                                formatDuration(item.durationSeconds),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: scheme.onSurfaceVariant,
@@ -2202,27 +2083,10 @@ class _LibraryListItem extends ConsumerWidget {
                               ),
                             ],
                             // HD/4K 标签
-                            if (item.videoHeight != null &&
-                                item.videoHeight! >= 1080) ...[
+                            if (item.videoHeight != null) ...[
                               const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 3, vertical: 0.5),
-                                decoration: BoxDecoration(
-                                  color: item.videoHeight! >= 2160
-                                      ? Colors.amber[700]
-                                      : Colors.blue,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                                child: Text(
-                                  item.videoHeight! >= 2160 ? '4K' : 'HD',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
+                              QualityBadge(
+                                  videoHeight: item.videoHeight, dense: true),
                             ],
                             // 音频编码
                             if (audioCodec != null) ...[

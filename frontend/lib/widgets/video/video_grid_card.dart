@@ -7,8 +7,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../utils/image_cache_manager.dart';
+import '../../utils/formatters.dart';
 import '../last_watched_badge.dart';
 import '../../utils/constants.dart';
+import 'quality_badge.dart';
 
 // 网格卡片组件
 class VideoGridCard extends ConsumerWidget {
@@ -109,29 +111,11 @@ class VideoGridCard extends ConsumerWidget {
                           child: _buildDurationBadge(duration, scheme),
                         ),
                       // HD/4K 分辨率标签（左上角，蓝色圆点右侧）
-                      if (item.videoHeight != null && item.videoHeight! >= 1080)
-                        Positioned(
-                          left: 20,
-                          top: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: item.videoHeight! >= 2160
-                                  ? Colors.amber[700]
-                                  : Colors.blue,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                            child: Text(
-                              item.videoHeight! >= 2160 ? '4K' : 'HD',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
+                      Positioned(
+                        left: 20,
+                        top: 6,
+                        child: QualityBadge(videoHeight: item.videoHeight),
+                      ),
                       // 未观看蓝色圆点角标（对标 Emby Web）
                       if (!item.isWatched && progress == 0)
                         Positioned(
@@ -276,7 +260,7 @@ class VideoGridCard extends ConsumerWidget {
   }
 
   Widget _buildDurationBadge(num seconds, ColorScheme scheme) {
-    final duration = _formatDuration(seconds.toDouble());
+    final duration = formatDuration(seconds.toDouble(), clock: true);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -306,18 +290,6 @@ class VideoGridCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _formatDuration(double seconds) {
-    final totalSeconds = seconds.round();
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final secs = totalSeconds % 60;
-
-    if (hours > 0) {
-      return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-    }
-    return '${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 }
 

@@ -6,6 +6,7 @@ import '../providers/providers.dart';
 import '../providers/file_sources_provider.dart';
 import '../providers/local_video_provider.dart';
 import '../utils/app_preferences.dart' show FeedType;
+import '../utils/library_type_icon.dart';
 import 'loading_state_card.dart';
 import 'tv_focusable.dart';
 import '../utils/constants.dart';
@@ -535,7 +536,7 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                   !_localIsFavorites && _localSelectedIds.contains(lib.id);
               return _buildLibraryCard(
                 scheme: scheme,
-                icon: _getLibraryIcon(lib.type),
+                icon: libraryTypeIcon(lib.type),
                 name: lib.name,
                 count: lib.itemCount,
                 isSelected: isSelected,
@@ -770,26 +771,6 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
     );
   }
 
-  // 根据媒体库类型获取图标
-  IconData _getLibraryIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'movies':
-      case 'movie':
-        return Icons.movie;
-      case 'tvshows':
-        return Icons.tv;
-      case 'music':
-        return Icons.music_note;
-      case 'musicvideos':
-        return Icons.music_video;
-      case 'boxsets':
-        return Icons.collections;
-      case 'playlists':
-        return Icons.playlist_play;
-      default:
-        return Icons.folder;
-    }
-  }
 
   // 显示收藏类型筛选弹窗
   void _showFavoriteTypeFilter(BuildContext context, ColorScheme scheme) {
