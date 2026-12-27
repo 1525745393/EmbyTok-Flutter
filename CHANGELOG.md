@@ -1,3 +1,10 @@
+## [2.415.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.4...v2.415.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **下载:** 空文件校验/队列标志防御/去重补查索引与池标志对称 ([0071b0b](https://github.com/1525745393/EmbyTok-Flutter/commit/0071b0b4b3bd510d74bd14bb187fea5bb7207094))
+
 ## [2.415.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.3...v2.415.4) (2026-12-27)
 
 
