@@ -556,9 +556,12 @@ Widget _buildSortChip(String label, String mode) {
 
     if (isSearchEmpty) {
       final query = ref.read(actorsProvider).searchQuery;
-      return _SearchNoResultHint(
-        query: query,
-        onClear: () {
+      return EmptyStateCard(
+        icon: Icons.search_off,
+        title: '没有找到「$query」',
+        subtitle: '换个关键词试试，或者清空搜索词',
+        actionLabel: '清空搜索词',
+        onAction: () {
           _searchController.clear();
           ref.read(actorsProvider.notifier).clearSearch();
           _saveSearchQuery('');
@@ -1014,65 +1017,6 @@ class _ActorCard extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: chipColor,
         ),
-      ),
-    );
-  }
-}
-
-// 搜索无结果提示组件：复用收藏页空状态视觉模式
-class _SearchNoResultHint extends StatelessWidget {
-  const _SearchNoResultHint({
-    required this.query,
-    required this.onClear,
-  });
-  final String query;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 64,
-            color: scheme.onSurface.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '没有找到「$query」',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '换个关键词试试，或者清空搜索词',
-            style: TextStyle(
-              fontSize: 14,
-              color: scheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: onClear,
-            icon: const Icon(Icons.clear, size: 18),
-            label: const Text('清空搜索词'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: scheme.primary,
-              side: BorderSide(color: scheme.primary.withValues(alpha: 0.5)),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

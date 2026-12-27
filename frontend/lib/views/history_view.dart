@@ -262,6 +262,7 @@ class _HistoryTile extends ConsumerWidget { // 完整列表
     final progressSec = progressTicks / 10000000.0;
     final progressPct =
         durationSec > 0 ? (progressSec / durationSec).clamp(0.0, 1.0) : 0.0;
+    final lastPlayedDate = item.userData?.lastPlayedDate;
 
     return InkWell(
       onTap: () {
@@ -299,69 +300,66 @@ class _HistoryTile extends ConsumerWidget { // 完整列表
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: () {
-                final lastPlayedDate = item.userData?.lastPlayedDate;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.type,
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 12,
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.type,
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 12,
                     ),
-                    const SizedBox(height: 8),
-                    // 进度条
-                    if (progressPct > 0) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: progressPct,
-                                backgroundColor:
-                                    scheme.onSurface.withValues(alpha: 0.08),
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  scheme.primary,
-                                ),
-                                minHeight: 4,
+                  ),
+                  const SizedBox(height: 8),
+                  // 进度条
+                  if (progressPct > 0) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: progressPct,
+                              backgroundColor:
+                                  scheme.onSurface.withValues(alpha: 0.08),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                scheme.primary,
                               ),
+                              minHeight: 4,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${(progressPct * 100).toInt()}%',
-                            style: TextStyle(
-                                color: scheme.onSurface.withValues(alpha: 0.5),
-                                fontSize: 12),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    if (lastPlayedDate != null)
-                      Text(
-                        '上次观看：${lastPlayedDate.split('T').first}',
-                        style: TextStyle(
-                            color: scheme.onSurface.withValues(alpha: 0.4),
-                            fontSize: 11),
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${(progressPct * 100).toInt()}%',
+                          style: TextStyle(
+                              color: scheme.onSurface.withValues(alpha: 0.5),
+                              fontSize: 12),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                   ],
-                );
-              }(),
+                  if (lastPlayedDate != null)
+                    Text(
+                      '上次观看：${lastPlayedDate.split('T').first}',
+                      style: TextStyle(
+                          color: scheme.onSurface.withValues(alpha: 0.4),
+                          fontSize: 11),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

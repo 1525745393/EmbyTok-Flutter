@@ -251,7 +251,6 @@ class _RecommendViewState extends ConsumerState<RecommendView> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) => _buildPage(context);
 
   // P1-1：错误态卡片 —— 根据错误类型展示不同 CTA，避免用户看完文案无下一步可走

@@ -464,7 +464,8 @@ class _SearchViewState extends ConsumerState<SearchView>
                 );
               }
               final item = state.results[index];
-              return _SearchResultTile(key: Key(item.id), item: item);
+              return _SearchResultTile(
+                  key: Key(item.id), item: item, results: state.results);
             },
           ),
         ),
@@ -596,8 +597,9 @@ class _Centered extends StatelessWidget {
 }
 
 class _SearchResultTile extends ConsumerWidget {
-  const _SearchResultTile({super.key, required this.item});
+  const _SearchResultTile({super.key, required this.item, required this.results});
   final MediaItem item;
+  final List<MediaItem> results;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -611,7 +613,11 @@ class _SearchResultTile extends ConsumerWidget {
 
     return ListTile(
       onTap: () {
-        context.push('/play/${item.id}', extra: item);
+        // 带上本次搜索结果列表，播放页可左右/上下切换，与其他列表入口口径一致
+        context.push('/play/${item.id}', extra: {
+          'item': item,
+          'items': results,
+        });
       },
       contentPadding: const EdgeInsets.symmetric(vertical: kSpacingSm),
       leading: ClipRRect(
