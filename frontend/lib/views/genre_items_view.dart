@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
 
@@ -120,48 +122,23 @@ class _GenreItemsViewState extends ConsumerState<GenreItemsView> {
 
   Widget _buildBody() {
     if (_error != null && _items.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(
-              height: MediaQuery.of(context).size.height * 0.6,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.error_outline, size: 48),
-                    const SizedBox(height: 16),
-                    Text('加载失败: $_error'),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _loadMore,
-                      child: const Text('重试'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      return ErrorStateCard(
+        title: '加载失败',
+        subtitle: _error,
+        actionLabel: '重试',
+        onAction: _loadMore,
       );
     }
     if (_items.isEmpty && _isLoading) {
       return LoadingStateCard.generic();
     }
     if (_items.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(
-              height: 300,
-              child: Center(child: Text('暂无影片，下拉刷新')),
-            ),
-          ],
-        ),
+      return EmptyStateCard(
+        icon: Icons.movie_outlined,
+        title: '暂无影片',
+        subtitle: '下拉刷新或检查媒体库后重试',
+        actionLabel: '刷新',
+        onAction: _refresh,
       );
     }
     return GridView.builder(

@@ -25,6 +25,7 @@ import '../providers/providers.dart';
 import '../utils/image_cache_manager.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/error_state_card.dart';
+import '../widgets/loading_state_card.dart';
 import '../utils/constants.dart';
 part 'favorites_widgets.dart';
 part 'favorites_widgets_cards2.dart';
@@ -467,13 +468,22 @@ class _FavoritesViewState extends ConsumerState<FavoritesView>
 
   // === 合并自 favorites_actions.dart ===
   List<MediaItem> _filter(List<MediaItem> items) {
-    var result = items;
-    if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      result =
-          result.where((item) => item.title.toLowerCase().contains(q)).toList();
-    }
-    return _sort(result);
+    if (_searchQuery.isEmpty) return _sort(items);
+    final q = _searchQuery.toLowerCase();
+    // 匹配范围：标题、所属剧集名、类型、年份、类型标签、出品方
+    final matched = items.where((item) {
+      final year = item.productionYear ?? item.year;
+      final haystack = <String>[
+        item.title,
+        if (item.seriesName != null) item.seriesName!,
+        item.type,
+        if (year != null) '$year',
+        ...item.displayGenres,
+        ...item.studioNames ?? const <String>[],
+      ].map((s) => s.toLowerCase());
+      return haystack.any((s) => s.contains(q));
+    }).toList();
+    return _sort(matched);
   }
 
   List<MediaItem> _sort(List<MediaItem> items) {
@@ -986,7 +996,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView>
         state.movies.isEmpty &&
         state.boxSets.isEmpty &&
         state.people.isEmpty) {
-      return Center(child: CircularProgressIndicator(color: scheme.primary));
+      return LoadingStateCard.generic();
     }
 
     // 全局错误（且全部为空）

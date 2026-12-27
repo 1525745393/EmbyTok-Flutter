@@ -174,8 +174,19 @@ class _TestAuthNotifier extends AuthNotifier {
 }
 
 /// 构造测试用 MediaItem（不带 imageTags，避免 CachedNetworkImage 发起网络请求）
-MediaItem _movieItem({String id = 'movie-1', String title = '测试影片'}) {
-  return MediaItem(id: id, title: title, type: 'Movie');
+MediaItem _movieItem({
+  String id = 'movie-1',
+  String title = '测试影片',
+  List<String>? genreNames,
+  int? productionYear,
+}) {
+  return MediaItem(
+    id: id,
+    title: title,
+    type: 'Movie',
+    genreNames: genreNames,
+    productionYear: productionYear,
+  );
 }
 
 void main() {
@@ -403,10 +414,16 @@ void main() {
       int movieCount = 6,
       int boxSetCount = 2,
       int personCount = 4,
+      String? movieGenre,
     }) {
       final movies = List<MediaItem>.generate(
         movieCount,
-        (i) => _movieItem(id: 'm-$i', title: '影片${i + 1}'),
+        (i) => _movieItem(
+          id: 'm-$i',
+          title: '影片${i + 1}',
+          // 仅首条影片带上指定类型标签，用于验证按标签搜索命中
+          genreNames: i == 0 && movieGenre != null ? [movieGenre] : null,
+        ),
       );
       final boxSets = List<MediaItem>.generate(
         boxSetCount,
@@ -544,6 +561,43 @@ void main() {
       expect(movie1InGrid, findsNothing);
       // 影片2仍保留在影片列表 GridView 中
       expect(movie2InGrid, findsOneWidget);
+    });
+
+    testWidgets('搜索可按类型标签命中（不仅匹配标题）', (tester) async {
+      stubLoadAllThree(movieGenre: '科幻');
+      when(mockService.toggleFavorite(
+        itemId: anyNamed('itemId'),
+        isFavorite: anyNamed('isFavorite'),
+        userId: anyNamed('userId'),
+        serverUrl: anyNamed('serverUrl'),
+        token: anyNamed('token'),
+      )).thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        buildProviderScope(child: const FavoritesView()),
+      );
+      await tester.pumpAndSettle();
+
+      final searchField = find.byWidgetPredicate((w) => w is TextField);
+      final inListView = find.descendant(
+        of: find.byType(ListView).first,
+        matching: find.byType(GridView),
+      );
+      final movie1InGrid = find.descendant(
+        of: inListView.first,
+        matching: find.text('影片1'),
+      );
+      final movie2InGrid = find.descendant(
+        of: inListView.first,
+        matching: find.text('影片2'),
+      );
+
+      // 按类型标签搜索：影片1 带「科幻」标签应命中，影片2 无标签被过滤
+      await tester.enterText(searchField.first, '科幻');
+      await tester.pumpAndSettle();
+
+      expect(movie1InGrid, findsOneWidget);
+      expect(movie2InGrid, findsNothing);
     });
 
     testWidgets('点击分组标题可折叠/展开分组（影片组默认展开）',

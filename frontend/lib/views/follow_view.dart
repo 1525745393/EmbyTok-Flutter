@@ -15,10 +15,16 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import '../utils/playback_position_memory.dart';
 import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/resume_play_banner.dart';
 import '../widgets/skeleton_loading.dart';
 import '../utils/constants.dart';
+
+// 网格布局常量：滚动定位与 GridView delegate 共用，避免两处数值漂移
+const double _followGridSpacing = 12.0;
+const double _followGridMaxExtent = 160.0;
+const double _followGridAspectRatio = 2 / 3;
 
 class FollowView extends ConsumerStatefulWidget {
   const FollowView({super.key});
@@ -164,10 +170,10 @@ class _FollowViewState extends ConsumerState<FollowView> {
       final position = _gridController.position;
       final viewportWidth = position.viewportDimension;
       // 与 GridView 配置保持一致：padding 12、间距 12、maxCrossAxisExtent 160、比例 2/3
-      const padding = 12.0;
-      const spacing = 12.0;
-      const maxExtent = 160.0;
-      const aspectRatio = 2 / 3;
+      const padding = kSpacingMd;
+      const spacing = _followGridSpacing;
+      const maxExtent = _followGridMaxExtent;
+      const aspectRatio = _followGridAspectRatio;
       final contentWidth = viewportWidth - padding * 2;
       final cols = ((contentWidth + spacing) / (maxExtent + spacing)).ceil();
       final cellWidth = (contentWidth - spacing * (cols - 1)) / cols;
@@ -217,59 +223,21 @@ class _FollowViewState extends ConsumerState<FollowView> {
     // 2) 全量追剧源为空 → 引导关注演员 / 收藏剧集
     if (items.isEmpty) {
       final hasFullContent = actorItems.isNotEmpty || seriesItems.isNotEmpty;
-      return LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: constraints.maxHeight,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    hasFullContent
-                        ? Icons.filter_alt_off_outlined
-                        : Icons.person_search_outlined,
-                    size: 48,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    hasFullContent ? '当前分类暂无内容' : '关注后这里会展示最新内容',
-                    style:
-                        TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      hasFullContent
-                          ? '切换分类后，其他分类的内容仍可浏览'
-                          : '收藏演员可看他们的最新作品；收藏剧集会跟踪未看新集',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: scheme.onSurfaceVariant, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (hasFullContent)
-                    OutlinedButton.icon(
-                      onPressed: () => setState(() => _kindFilter = null),
-                      icon: const Icon(Icons.apps, size: 18),
-                      label: const Text('查看全部'),
-                    )
-                  else
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          ref.read(recommendProvider.notifier).refresh(),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('刷新'),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      if (hasFullContent) {
+        return EmptyStateCard(
+          icon: Icons.filter_alt_off_outlined,
+          title: '当前分类暂无内容',
+          subtitle: '切换分类后，其他分类的内容仍可浏览',
+          actionLabel: '查看全部',
+          onAction: () => setState(() => _kindFilter = null),
+        );
+      }
+      return EmptyStateCard(
+        icon: Icons.person_search_outlined,
+        title: '关注后这里会展示最新内容',
+        subtitle: '收藏演员可看他们的最新作品；收藏剧集会跟踪未看新集',
+        actionLabel: '刷新',
+        onAction: () => ref.read(recommendProvider.notifier).refresh(),
       );
     }
 
@@ -296,10 +264,10 @@ class _FollowViewState extends ConsumerState<FollowView> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(kSpacingMd),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 160,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 2 / 3,
+              maxCrossAxisExtent: _followGridMaxExtent,
+              mainAxisSpacing: _followGridSpacing,
+              crossAxisSpacing: _followGridSpacing,
+              childAspectRatio: _followGridAspectRatio,
             ),
             itemCount: items.length,
             itemBuilder: (context, i) => PosterCard(

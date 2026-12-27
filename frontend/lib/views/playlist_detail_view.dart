@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/playlists_provider.dart';
 import '../providers/synology_playback_provider.dart';
+import '../widgets/empty_state_card.dart';
+import '../widgets/error_state_card.dart';
 import '../utils/constants.dart';
 
 class PlaylistDetailView extends ConsumerWidget {
@@ -20,7 +22,7 @@ class PlaylistDetailView extends ConsumerWidget {
     if (pl == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('歌单')),
-        body: const Center(child: Text('歌单不存在或已删除')),
+        body: const ErrorStateCard(title: '歌单不存在或已删除'),
       );
     }
     return Scaffold(
@@ -66,9 +68,11 @@ class PlaylistDetailView extends ConsumerWidget {
                   .playQueue(pl.songs, 0),
             ),
       body: pl.songs.isEmpty
-          ? const Center(
-              child: Text('歌单为空，去歌曲列表把歌曲加入歌单',
-                  style: TextStyle(color: Colors.grey)))
+          ? const EmptyStateCard(
+              icon: Icons.queue_music,
+              title: '歌单为空',
+              subtitle: '去歌曲列表把歌曲加入歌单',
+            )
           : ReorderableListView(
               padding: const EdgeInsets.symmetric(vertical: kSpacingSm),
               onReorderItem: (int oldIndex, int newIndex) => ref

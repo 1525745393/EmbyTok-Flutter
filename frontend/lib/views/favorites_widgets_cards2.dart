@@ -77,9 +77,12 @@ class _MoviePosterCard extends ConsumerWidget {
   const _MoviePosterCard({
     required this.item,
     required this.allItems,
+    this.selectMode = false,
   });
   final MediaItem item;
   final List<MediaItem> allItems;
+  // 选择模式：禁用卡片跳转与长按菜单，避免与外层选择手势双触发
+  final bool selectMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,13 +97,15 @@ class _MoviePosterCard extends ConsumerWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(_kMoviePosterRadius),
-      onTap: () {
-        ref
-            .read(playbackListProvider.notifier)
-            .setPlaybackList(allItems, item.id);
-        context.push('/play/${item.id}', extra: item);
-      },
-      onLongPress: () => _showMenu(context, ref),
+      onTap: selectMode
+          ? null
+          : () {
+              ref
+                  .read(playbackListProvider.notifier)
+                  .setPlaybackList(allItems, item.id);
+              context.push('/play/${item.id}', extra: item);
+            },
+      onLongPress: selectMode ? null : () => _showMenu(context, ref),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -179,9 +184,11 @@ class _MoviePosterCard extends ConsumerWidget {
                       right: _kHeartBadgeOffset,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => ref
-                            .read(favoritesProvider.notifier)
-                            .toggleFavorite(item),
+                        onTap: selectMode
+                            ? null
+                            : () => ref
+                                .read(favoritesProvider.notifier)
+                                .toggleFavorite(item),
                         child: Container(
                           padding: const EdgeInsets.all(kSpacingXs),
                           decoration: BoxDecoration(

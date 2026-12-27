@@ -408,6 +408,7 @@ class _MovieGrid extends StatelessWidget {
               child: _MoviePosterCard(
                 item: item,
                 allItems: allItems,
+                selectMode: selectMode,
               ),
             );
           },
@@ -452,7 +453,7 @@ class _BoxSetList extends StatelessWidget {
               selectMode: selectMode,
               selected: selectedIds.contains(item.id),
               onTap: () => onToggle(item.id),
-              child: _BoxSetTile(item: item),
+              child: _BoxSetTile(item: item, selectMode: selectMode),
             ),
           ),
         ),
@@ -524,7 +525,7 @@ class _PersonGrid extends StatelessWidget {
               selectMode: selectMode,
               selected: selectedIds.contains(item.id),
               onTap: () => onToggle(item.id),
-              child: _PersonTile(item: item),
+              child: _PersonTile(item: item, selectMode: selectMode),
             );
           },
         ),

@@ -9,8 +9,16 @@ import '../utils/app_preferences.dart' show FeedType, ViewMode;
 import '../utils/image_cache_manager.dart';
 import '../utils/logger.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../widgets/tv_focusable.dart';
 import '../utils/constants.dart';
+
+// 网格布局常量：定位计算与 GridView delegate 共用，避免两处数值漂移
+const int _gridCrossAxisCount = 3;
+const double _gridChildAspectRatio = 0.65;
+const double _gridCrossAxisSpacing = 8.0;
+const double _gridMainAxisSpacing = 8.0;
+const double _gridPadding = kSpacingSm;
 
 /// 海报墙视图：网格布局展示视频缩略图
 /// 参考 EmbyX 实现：
@@ -128,20 +136,16 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
 
       final viewportWidth = MediaQuery.of(context).size.width;
       final viewportHeight = controller.position.viewportDimension;
-      const padding = 8.0;
-      const crossAxisSpacing = 8.0;
-      const mainAxisSpacing = 8.0;
-      const crossAxisCount = 3;
-      const childAspectRatio = 0.65;
 
       final availableWidth =
-          viewportWidth - padding * 2 - (crossAxisCount - 1) * crossAxisSpacing;
-      final itemWidth = availableWidth / crossAxisCount;
-      final itemHeight = itemWidth / childAspectRatio;
-      final rowHeight = itemHeight + mainAxisSpacing;
-      final row = indexInGrid ~/ 3;
+          viewportWidth - _gridPadding * 2 -
+          (_gridCrossAxisCount - 1) * _gridCrossAxisSpacing;
+      final itemWidth = availableWidth / _gridCrossAxisCount;
+      final itemHeight = itemWidth / _gridChildAspectRatio;
+      final rowHeight = itemHeight + _gridMainAxisSpacing;
+      final row = indexInGrid ~/ _gridCrossAxisCount;
 
-      final targetTop = padding + row * rowHeight;
+      final targetTop = _gridPadding + row * rowHeight;
       final scrollOffset = targetTop - (viewportHeight / 2) + (itemHeight / 2);
 
       final maxScroll = controller.position.maxScrollExtent;
@@ -182,13 +186,12 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
     }
 
     if (gridItems.isEmpty && videoState.isLoading) {
-      return const Center(child: LoadingStateCard(title: '加载中...'));
+      return const LoadingStateCard(title: '加载中...');
     }
     if (gridItems.isEmpty) {
-      return Center(
-        child: Text('暂无视频',
-            style: TextStyle(
-                color: scheme.onSurface.withValues(alpha: 0.7), fontSize: 16)),
+      return const EmptyStateCard(
+        icon: Icons.movie_outlined,
+        title: '暂无视频',
       );
     }
 
@@ -249,36 +252,37 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
                 ),
                 const SizedBox(width: 8),
                 // 总数 + 换一批按钮
-                GestureDetector(
-                  onTap: () {
-                    // 换一批：随机获取 150 条
-                    ref.read(videoListProvider.notifier).shuffleRandom();
-                  },
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingXs),
-                    decoration: BoxDecoration(
-                      color: scheme.onSurface.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          countStr,
-                          style: TextStyle(
-                            color: scheme.primary.withValues(alpha: 0.7),
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                Material(
+                  color: scheme.onSurface.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      // 换一批：随机获取 150 条
+                      ref.read(videoListProvider.notifier).shuffleRandom();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: kSpacingSm, vertical: kSpacingXs),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            countStr,
+                            style: TextStyle(
+                              color: scheme.primary.withValues(alpha: 0.7),
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.auto_awesome,
-                          size: 14,
-                          color: scheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.auto_awesome,
+                            size: 14,
+                            color: scheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -352,12 +356,12 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
         Expanded(
           child: GridView.builder(
             controller: widget.scrollController,
-            padding: const EdgeInsets.all(kSpacingSm),
+            padding: const EdgeInsets.all(_gridPadding),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 0.65,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
+              crossAxisCount: _gridCrossAxisCount,
+              childAspectRatio: _gridChildAspectRatio,
+              crossAxisSpacing: _gridCrossAxisSpacing,
+              mainAxisSpacing: _gridMainAxisSpacing,
             ),
             itemCount:
                 gridItems.length + (videoState.hasMore && !showPager ? 1 : 0),

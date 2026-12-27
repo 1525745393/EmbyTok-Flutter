@@ -13,6 +13,7 @@ import '../providers/providers.dart';
 import '../utils/image_cache_manager.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/error_state_card.dart';
+import '../widgets/loading_state_card.dart';
 import '../utils/constants.dart';
 
 class HistoryView extends ConsumerStatefulWidget {
@@ -139,7 +140,6 @@ class _HistoryViewState extends ConsumerState<HistoryView>
 
   Widget _buildBody(WatchHistoryState state) {
     final authState = ref.watch(authProvider);
-    final scheme = Theme.of(context).colorScheme;
 
     // 未登录时显示明确提示
     if (!authState.isAuthenticated) {
@@ -149,22 +149,7 @@ class _HistoryViewState extends ConsumerState<HistoryView>
     }
 
     if (state.isLoading && state.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: scheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              '正在加载观看历史...',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-      );
+      return const LoadingStateCard(title: '正在加载观看历史...');
     }
     final error = state.error;
     if (error != null && state.items.isEmpty) {

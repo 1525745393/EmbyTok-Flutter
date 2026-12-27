@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/playlists_provider.dart';
+import '../widgets/empty_state_card.dart';
 
 class PlaylistsView extends ConsumerWidget {
   const PlaylistsView({super.key});
@@ -27,9 +28,11 @@ class PlaylistsView extends ConsumerWidget {
       ),
       body: SafeArea(
         child: playlists.isEmpty
-            ? const Center(
-                child: Text('还没有歌单，点右上角 + 新建',
-                    style: TextStyle(color: Colors.grey)))
+            ? const EmptyStateCard(
+                icon: Icons.queue_music,
+                title: '还没有歌单',
+                subtitle: '点右上角 + 新建',
+              )
             : ListView.separated(
                 itemCount: playlists.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
@@ -87,6 +90,7 @@ class PlaylistsView extends ConsumerWidget {
     if (ok == true && ctl.text.trim().isNotEmpty) {
       await ref.read(playlistsProvider.notifier).create(ctl.text);
     }
+    ctl.dispose();
   }
 
   Future<void> _showRenameDialog(
@@ -114,6 +118,7 @@ class PlaylistsView extends ConsumerWidget {
     if (ok == true && ctl.text.trim().isNotEmpty) {
       await ref.read(playlistsProvider.notifier).rename(pl.id, ctl.text);
     }
+    ctl.dispose();
   }
 
   Future<void> _confirmDelete(

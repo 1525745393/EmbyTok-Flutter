@@ -3,8 +3,10 @@
 part of 'favorites_view.dart';
 
 class _BoxSetTile extends ConsumerWidget {
-  const _BoxSetTile({required this.item});
+  const _BoxSetTile({required this.item, this.selectMode = false});
   final MediaItem item;
+  // 选择模式：禁用卡片跳转与长按菜单，避免与外层选择手势双触发
+  final bool selectMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,8 +22,8 @@ class _BoxSetTile extends ConsumerWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => context.push('/boxset/${item.id}', extra: item),
-      onLongPress: () => _showMenu(context, ref),
+      onTap: selectMode ? null : () => context.push('/boxset/${item.id}', extra: item),
+      onLongPress: selectMode ? null : () => _showMenu(context, ref),
       child: Container(
         padding: const EdgeInsets.all(kSpacingSm),
         decoration: BoxDecoration(
@@ -167,8 +169,10 @@ class _BoxSetTile extends ConsumerWidget {
 
 /// 人物头像 + 名称
 class _PersonTile extends ConsumerWidget {
-  const _PersonTile({required this.item});
+  const _PersonTile({required this.item, this.selectMode = false});
   final MediaItem item;
+  // 选择模式：禁用卡片跳转与长按菜单，避免与外层选择手势双触发
+  final bool selectMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -183,8 +187,8 @@ class _PersonTile extends ConsumerWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => context.push('/person/${item.id}', extra: item),
-      onLongPress: () => _showMenu(context, ref),
+      onTap: selectMode ? null : () => context.push('/person/${item.id}', extra: item),
+      onLongPress: selectMode ? null : () => _showMenu(context, ref),
       child: Column(
         children: [
           Expanded(

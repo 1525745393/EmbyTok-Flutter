@@ -229,7 +229,14 @@ Widget _buildUnfavoriteTile({
       Navigator.pop(ctx);
       final notifier = ref.read(favoritesProvider.notifier);
       // P3 修复：记录本次取消收藏请求，撤销时先等待其落定再 toggle
-      _pendingUnfavorites[item.id] = notifier.toggleFavorite(item);
+      final pending = notifier.toggleFavorite(item);
+      _pendingUnfavorites[item.id] = pending;
+      // 请求落定后自清理 entry，避免退出页面后未撤销条目长期残留
+      pending.whenComplete(() {
+        if (identical(_pendingUnfavorites[item.id], pending)) {
+          _pendingUnfavorites.remove(item.id);
+        }
+      });
       final messenger = ScaffoldMessenger.of(stateContext);
       messenger.showSnackBar(
         SnackBar(
@@ -377,7 +384,7 @@ class _FavoritesCategoryViewState extends ConsumerState<FavoritesCategoryView> {
     ColorScheme scheme,
   ) {
     if (state.isLoading && items.isEmpty && error == null) {
-      return Center(child: CircularProgressIndicator(color: scheme.primary));
+      return LoadingStateCard.generic();
     }
 
     if (error != null && items.isEmpty) {

@@ -21,6 +21,11 @@ import '../widgets/resume_play_banner.dart';
 import '../widgets/skeleton_loading.dart';
 import '../utils/constants.dart';
 
+// 网格布局常量：滚动定位与 GridView delegate 共用，避免两处数值漂移
+const double _discoverGridSpacing = 12.0;
+const double _discoverGridMaxExtent = 160.0;
+const double _discoverGridAspectRatio = 2 / 3;
+
 class DiscoverView extends ConsumerStatefulWidget {
   const DiscoverView({super.key});
 
@@ -108,10 +113,10 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
       final position = _gridController.position;
       final viewportWidth = position.viewportDimension;
       // 与 GridView 配置保持一致：padding 12、间距 12、maxCrossAxisExtent 160、比例 2/3
-      const padding = 12.0;
-      const spacing = 12.0;
-      const maxExtent = 160.0;
-      const aspectRatio = 2 / 3;
+      const padding = kSpacingMd;
+      const spacing = _discoverGridSpacing;
+      const maxExtent = _discoverGridMaxExtent;
+      const aspectRatio = _discoverGridAspectRatio;
       final contentWidth = viewportWidth - padding * 2;
       final cols = ((contentWidth + spacing) / (maxExtent + spacing)).ceil();
       final cellWidth = (contentWidth - spacing * (cols - 1)) / cols;
@@ -176,10 +181,10 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             controller: _gridController,
             padding: const EdgeInsets.all(kSpacingMd),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 160,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 2 / 3,
+              maxCrossAxisExtent: _discoverGridMaxExtent,
+              mainAxisSpacing: _discoverGridSpacing,
+              crossAxisSpacing: _discoverGridSpacing,
+              childAspectRatio: _discoverGridAspectRatio,
             ),
             itemCount: state.items.length,
             itemBuilder: (context, i) => PosterCard(

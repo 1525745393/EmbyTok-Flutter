@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import '../models/audio_models.dart';
 import '../providers/synology_auth_provider.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../providers/synology_playback_provider.dart';
 
 class FolderBrowseView extends ConsumerStatefulWidget {
@@ -148,35 +150,17 @@ class _FolderBrowseViewState extends ConsumerState<FolderBrowseView> {
       return LoadingStateCard.generic();
     }
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: scheme.error),
-            const SizedBox(height: 12),
-            Text('加载失败：$_error',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _loadFolder,
-              icon: const Icon(Icons.refresh),
-              label: const Text('重试'),
-            ),
-          ],
-        ),
+      return ErrorStateCard(
+        title: '加载失败',
+        subtitle: _error,
+        actionLabel: '重试',
+        onAction: _loadFolder,
       );
     }
     if (_items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.folder_open, size: 48, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text('此文件夹为空', style: TextStyle(color: scheme.onSurfaceVariant)),
-          ],
-        ),
+      return const EmptyStateCard(
+        icon: Icons.folder_open,
+        title: '此文件夹为空',
       );
     }
     return ListView.builder(
