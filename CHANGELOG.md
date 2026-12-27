@@ -1,3 +1,10 @@
+## [2.415.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.5...v2.415.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* 搜索结果跳转补传播放列表并收口推荐页死代码、空态复用 ([64acd01](https://github.com/1525745393/EmbyTok-Flutter/commit/64acd01aa6a4e65bfa626b1b30274b97056bc34e))
+
 ## [2.415.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.4...v2.415.5) (2026-12-27)
 
 
