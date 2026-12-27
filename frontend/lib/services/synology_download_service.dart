@@ -254,6 +254,11 @@ class SynologyDownloadService {
             t.status == DownloadStatus.completed))) {
       return;
     }
+    // 补查已下载索引：任务记录已被清理但索引残留、且文件仍在时，同样视为已下载跳过，
+    // 避免脏数据场景下重复入队覆盖已落盘文件。
+    final downloaded = await loadDownloaded();
+    final existing = downloaded[song.id];
+    if (existing != null && await File(existing.path).exists()) return;
     final dir = await _downloadsDir();
     final savedPath = '${dir.path}/${song.id}.audio';
     tasks.add(DownloadTask(
@@ -284,6 +289,7 @@ class SynologyDownloadService {
       void Function(List<DownloadTask> tasks) onProgress) async {
     if (_queueRunning) return;
     _queueRunning = true;
+    try {
     while (true) {
       final tasks = await loadTasks();
       // batch86-F1: failed 任务不进自动队列——失败原因（流地址失效/网络拒绝）
@@ -327,7 +333,11 @@ class SynologyDownloadService {
       // 等待一小段，让下载任务进入 downloading 状态后再补槽
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
-    _queueRunning = false;
+    } finally {
+      // 主体异常也必须释放运行标志，否则后续 enqueue/retry 直接 return，
+      // 队列会僵死在「运行中」而不再调度。
+      _queueRunning = false;
+    }
   }
 
   Future<void> _downloadOne({
@@ -367,15 +377,24 @@ class SynologyDownloadService {
         },
       );
 
-      // 完成
+      // 完成：先校验落地文件非空，避免对端返回空 body / 截断残片被记为可离线播放。
+      // localPathFor 只校验文件存在、不校验大小，空文件若入索引会被当成可播曲目。
+      final downloaded = await loadDownloaded();
+      final file = File(task.savedPath!);
+      final size = await file.exists() ? await file.length() : 0;
+      if (!hasOfflineContent(size)) {
+        await _safeDelete(task.savedPath);
+        await _updateTask(task.copyWith(
+          status: DownloadStatus.failed,
+          errorMessage: '文件为空或下载不完整',
+        ));
+        AppLogger.warn('下载文件为空，已标记失败', data: {'song': task.title});
+        return;
+      }
       await _updateTask(task.copyWith(
         status: DownloadStatus.completed,
         progress: 1,
       ));
-      // 写入已下载索引
-      final downloaded = await loadDownloaded();
-      final file = File(task.savedPath!);
-      final size = await file.exists() ? await file.length() : 0;
       downloaded[task.songId] = DownloadedSong(
         songId: task.songId,
         path: task.savedPath!,
@@ -410,6 +429,9 @@ class SynologyDownloadService {
       onProgress(await loadTasks());
     }
   }
+
+  /// 下载落盘文件大小是否可接受为有效离线曲目（非空）
+  static bool hasOfflineContent(int bytes) => bytes > 0;
 
   /// 安全删除指定路径文件（忽略不存在/删除失败）
   Future<void> _safeDelete(String? path) async {

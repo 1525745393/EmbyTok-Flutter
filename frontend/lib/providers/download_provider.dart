@@ -95,8 +95,8 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
   /// 加入下载队列
   Future<void> enqueue(AudioSong song) async {
+    // service 内部入队后已通过 onProgress 回调刷新一次状态，此处不再重复刷新
     await _svc.enqueue(song: song, onProgress: (_) => _refresh());
-    _refresh();
   }
 
   /// 取消任务

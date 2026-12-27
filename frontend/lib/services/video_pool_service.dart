@@ -214,11 +214,14 @@ class VideoPoolService {
     return session;
   }
 
-  /// 归还一个会话到池中（用于非当前页释放时复用）
+  /// 归还一个会话到池中（预留复用，当前生产路径未接线）
   ///
-  /// 使用场景：VideoPlayerWidget 在非当前页 2 秒延迟后释放 controller 时，
-  /// 调用本方法将会话归还到池，而非直接 dispose。
-  /// 后续用户来回滑动回到该 item 时，可从池中 take 直接复用，避免重新 initialize。
+  /// 使用场景：VideoPlayerWidget 在非当前页延迟释放 controller 时，
+  /// 调用本方法将会话归还到池，而非直接 dispose；后续用户来回滑动回到该
+  /// item 时可从池中 take 直接复用，避免重新 initialize。
+  ///
+  /// 注意：当前 feed / 独立播放页取出会话后用完即 dispose，尚未接入归还链路；
+  /// 本方法与对应测试用于锁定归还语义，将来接线时直接复用。
   ///
   /// 行为：
   /// - 若池中已有该 itemId 的会话：直接 dispose 传入的会话（避免重复）
@@ -293,6 +296,7 @@ class VideoPoolService {
   /// 重置已销毁标记，使池可重新使用（如重新登录后复用同一实例）
   void reset() {
     _disposed = false;
+    _disposing = false;
   }
 
   /// 当前池中的会话数
