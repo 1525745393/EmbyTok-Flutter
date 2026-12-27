@@ -851,14 +851,17 @@ class _PersonChipList extends ConsumerWidget {
         final display = role != null && role.isNotEmpty && role != p.name
             ? '${p.name} ($role)'
             : p.name;
-        // 构造演员头像 URL：优先用 imageUrl，否则用 serverUrl + personId
-        final imageUrl = p.imageUrl ??
-            (p.id != null &&
-                    p.id!.isNotEmpty &&
-                    serverUrl != null &&
-                    serverUrl.isNotEmpty
-                ? '$serverUrl/Items/${p.id}/Images/Primary?maxWidth=200'
-                : null);
+        // 构造演员头像 URL：无头像时不拼服务端 Primary 兜底，避免无图人物触发 500
+        final imageUrl = p.hasPrimaryImage
+            ? (p.imageUrl ??
+                (p.id != null &&
+                        p.id!.isNotEmpty &&
+                        serverUrl != null &&
+                        serverUrl.isNotEmpty &&
+                        (p.primaryImageTag?.isNotEmpty ?? false)
+                    ? '$serverUrl/Items/${p.id}/Images/Primary?maxWidth=200&Tag=${Uri.encodeQueryComponent(p.primaryImageTag!)}'
+                    : null))
+            : null;
         return GestureDetector(
           onTap: () {
             final messenger = ScaffoldMessenger.of(context);

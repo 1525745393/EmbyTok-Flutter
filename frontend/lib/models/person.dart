@@ -23,7 +23,8 @@ class Person { // 演员简介
           (json['image_url'] as String?) ??
           (json['imageUrl'] as String?),
       primaryImageTag: (json['PrimaryImageTag'] as String?) ??
-          (json['primaryImageTag'] as String?),
+          (json['primaryImageTag'] as String?) ??
+          _primaryImageTagFromImageTags(json['ImageTags']),
       itemId: (json['ItemId'] as int?) ??
           (json['itemId'] as int?) ??
           (json['item_id'] as int?),
@@ -39,6 +40,16 @@ class Person { // 演员简介
   final int? itemId; // 关联的媒体项 ID（如存在）
   final String? overview;
 
+  /// 是否存在可显示的头像：有 Primary 图片 tag，或 imageUrl 已是完整 http 地址。
+  /// 无头像时调用方不应再拼接服务端 /Items/{id}/Images/Primary 兜底，
+  /// 否则无图人物会触发服务端 GetImage 空引用 500。
+  bool get hasPrimaryImage {
+    final tag = primaryImageTag;
+    if (tag != null && tag.isNotEmpty) return true;
+    final url = imageUrl;
+    return url != null && url.startsWith('http');
+  }
+
   Map<String, dynamic> toJson() => {
         'name': name,
         'id': id,
@@ -49,4 +60,13 @@ class Person { // 演员简介
         'item_id': itemId,
         'overview': overview,
       };
+
+  /// 从兼容结构 `ImageTags: {Primary: tag}` 兜底取 tag；脏数据（非 Map）返回 null。
+  static String? _primaryImageTagFromImageTags(Object? imageTags) {
+    if (imageTags is Map) {
+      final tag = imageTags['Primary'];
+      if (tag is String && tag.isNotEmpty) return tag;
+    }
+    return null;
+  }
 }

@@ -82,7 +82,11 @@ class PosterAvatar extends ConsumerWidget {
       final actorImageUrl = (embyServerUrl != null && token != null)
           ? (actorId.startsWith('person_') || actorId.startsWith('demo_')
               ? 'https://picsum.photos/seed/embytok_$actorId/200/200'
-              : '$embyServerUrl/Items/$actorId/Images/Primary?MaxWidth=200')
+              : firstActor.imageUrl?.startsWith('http') == true
+                  ? firstActor.imageUrl
+                  : (firstActor.primaryImageTag?.isNotEmpty ?? false)
+                      ? '$embyServerUrl/Items/$actorId/Images/Primary?MaxWidth=200&Tag=${Uri.encodeQueryComponent(firstActor.primaryImageTag!)}'
+                      : null)
           : firstActor.imageUrl;
       final headers = item.authHeaders(token);
       final isFavorited =

@@ -854,18 +854,23 @@ class _ActorCard extends StatelessWidget {
     final rawId = actor.id; // String?，不能直接 isNotEmpty
     final rawServer = embyServerUrl; // String?，不能直接 isNotEmpty
     String? url;
-    if (actorImageUrl != null && actorImageUrl.isNotEmpty) {
-      url = actorImageUrl;
-    } else if (rawId != null &&
-        rawId.isNotEmpty &&
-        rawServer != null &&
-        rawServer.isNotEmpty) {
-      // 在已校验非空后再提取一次到 final 局部变量，触发 Dart 类型提升
-      final id = rawId;
-      final server = rawServer;
-      final tk = token;
-      url = '$server/Items/$id/Images/Primary?MaxWidth=200'
-          '${tk != null ? '&api_key=$tk' : ''}';
+    // 无头像时不拼服务端 Primary 兜底，避免无图人物触发 500
+    if (actor.hasPrimaryImage) {
+      if (actorImageUrl != null && actorImageUrl.isNotEmpty) {
+        url = actorImageUrl;
+      } else if (rawId != null &&
+          rawId.isNotEmpty &&
+          rawServer != null &&
+          rawServer.isNotEmpty &&
+          (actor.primaryImageTag?.isNotEmpty ?? false)) {
+        // 在已校验非空后再提取一次到 final 局部变量，触发 Dart 类型提升
+        final id = rawId;
+        final server = rawServer;
+        final tk = token;
+        url = '$server/Items/$id/Images/Primary?MaxWidth=200'
+            '&Tag=${Uri.encodeQueryComponent(actor.primaryImageTag!)}'
+            '${tk != null ? '&api_key=$tk' : ''}';
+      }
     }
     if (url == null || url.isEmpty) {
       return Center(

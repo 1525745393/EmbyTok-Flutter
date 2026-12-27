@@ -777,24 +777,23 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                 String? avatarUrl;
                 final pid = person.id ?? '';
                 final imgTag = person.primaryImageTag ?? '';
-                if (pid.isNotEmpty &&
-                    authState.embyServerUrl != null &&
-                    authState.token != null) {
+                // 无头像时不拼服务端 Primary 兜底，避免无图人物触发 500
+                if (person.hasPrimaryImage) {
                   // TMDB 演员：profile_path 以 / 开头，直拼 TMDB CDN
                   if (imgTag.startsWith('/')) {
                     avatarUrl = 'https://image.tmdb.org/t/p/w200$imgTag';
                   } else if (pid.startsWith('person_') || pid.startsWith('demo_')) {
                     avatarUrl = 'https://picsum.photos/seed/embytok_$pid/200/200';
-                  } else {
-                    final tagParam = imgTag.isNotEmpty
-                        ? '&Tag=${Uri.encodeQueryComponent(imgTag)}'
-                        : '';
+                  } else if (person.imageUrl != null &&
+                      person.imageUrl!.startsWith('http')) {
+                    avatarUrl = person.imageUrl;
+                  } else if (authState.embyServerUrl != null &&
+                      authState.token != null &&
+                      imgTag.isNotEmpty) {
+                    final tagParam = '&Tag=${Uri.encodeQueryComponent(imgTag)}';
                     avatarUrl =
                         '${authState.embyServerUrl}/Items/$pid/Images/Primary?MaxWidth=200$tagParam&api_key=${authState.token}';
                   }
-                } else if (person.imageUrl != null &&
-                    person.imageUrl!.startsWith('http')) {
-                  avatarUrl = person.imageUrl;
                 }
                 return _CastCard(
                   key: Key(person.id ?? person.name),

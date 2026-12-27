@@ -42,6 +42,43 @@ void main() {
         expect(person.role, '');
         expect(person.type, 'Actor');
       });
+
+      test('从 ImageTags.Primary 兜底解析 primaryImageTag', () {
+        final person = Person.fromJson({
+          'Name': 'Tag Person',
+          'Id': 'p-tag',
+          'ImageTags': {'Primary': 'abc123hash'},
+        });
+        expect(person.primaryImageTag, 'abc123hash');
+        expect(person.hasPrimaryImage, isTrue);
+      });
+    });
+
+    group('hasPrimaryImage', () {
+      test('有 PrimaryImageTag 视为有头像', () {
+        const person = Person(name: 'A', id: 'p1', primaryImageTag: 'hash123');
+        expect(person.hasPrimaryImage, isTrue);
+      });
+
+      test('imageUrl 为完整 http 地址视为有头像', () {
+        const person = Person(name: 'B', id: 'p2', imageUrl: 'https://image.tmdb.org/t/p/w200/x.jpg');
+        expect(person.hasPrimaryImage, isTrue);
+      });
+
+      test('无 tag 且无 http imageUrl 视为无头像', () {
+        const person = Person(name: 'C', id: 'p3');
+        expect(person.hasPrimaryImage, isFalse);
+      });
+
+      test('空字符串 tag 与非 http imageUrl 视为无头像', () {
+        const person = Person(
+          name: 'D',
+          id: 'p4',
+          primaryImageTag: '',
+          imageUrl: 'local/path.png',
+        );
+        expect(person.hasPrimaryImage, isFalse);
+      });
     });
 
     group('toJson', () {
