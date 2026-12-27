@@ -9,6 +9,9 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import '../utils/image_cache_manager.dart';
 import '../utils/utils.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
+import '../widgets/expandable_text.dart';
 part 'person_detail_widgets.dart';
 
 class PersonDetailView extends ConsumerStatefulWidget {
@@ -179,6 +182,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
     // 使用加载的详情数据，fallback 到原始 person
     final person = _personDetail ?? widget.person;
 
+    // 简介优先用加载的详情，为空时 fallback 到原始 person
+    final overview = _personDetail?.overview ?? widget.person.overview;
+
     // personType 为空时优先用 _personDetail.type 兜底（deeplink 场景）
     final effectiveType = widget.personType ?? _personDetail?.type;
 
@@ -328,57 +334,52 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: () {
-                        // 修复：overview 优先用 _personDetail，为空时 fallback 到 widget.person
-                        final overview =
-                            _personDetail?.overview ?? widget.person.overview;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 8),
-                            Text(
-                              person.title,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 8),
+                          Text(
+                            person.title,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            personTypeLabelFromCode(effectiveType),
+                            style: TextStyle(
+                                color:
+                                    scheme.onSurface.withValues(alpha: 0.5),
+                                fontSize: 13),
+                          ),
+                          if (overview != null && overview.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            ExpandableText(
+                              text: overview,
+                              maxLines: 6,
                               style: TextStyle(
-                                color: scheme.onSurface,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
+                                color:
+                                    scheme.onSurface.withValues(alpha: 0.7),
+                                fontSize: 13,
+                                height: 1.4,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                          ] else ...[
+                            const SizedBox(height: 12),
                             Text(
-                              personTypeLabelFromCode(effectiveType),
+                              '暂无简介',
                               style: TextStyle(
-                                  color:
-                                      scheme.onSurface.withValues(alpha: 0.5),
-                                  fontSize: 13),
+                                color:
+                                    scheme.onSurface.withValues(alpha: 0.4),
+                                fontSize: 13,
+                                fontStyle: FontStyle.italic,
+                              ),
                             ),
-                            if (overview != null && overview.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              _ExpandableText(
-                                text: overview,
-                                maxLines: 6,
-                                style: TextStyle(
-                                  color:
-                                      scheme.onSurface.withValues(alpha: 0.7),
-                                  fontSize: 13,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ] else ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                '暂无简介',
-                                style: TextStyle(
-                                  color:
-                                      scheme.onSurface.withValues(alpha: 0.4),
-                                  fontSize: 13,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ],
                           ],
-                        );
-                      }(),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -411,19 +412,12 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                 ),
               )
             else if (_error != null)
-              SliverToBoxAdapter(child: _buildError(scheme))
+              SliverToBoxAdapter(child: _buildError())
             else if (_works.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(kSpacingXxl),
-                  child: Center(
-                    child: Text(
-                      '暂无作品',
-                      style: TextStyle(
-                          color: scheme.onSurface.withValues(alpha: 0.5),
-                          fontSize: 14),
-                    ),
-                  ),
+              const SliverToBoxAdapter(
+                child: EmptyStateCard(
+                  icon: Icons.movie_outlined,
+                  title: '暂无作品',
                 ),
               )
             else
@@ -555,34 +549,12 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
     );
   }
 
-  Widget _buildError(ColorScheme scheme) {
-    return Padding(
-      padding: const EdgeInsets.all(kSpacingXl),
-      child: Column(
-        children: [
-          Icon(Icons.error_outline, color: scheme.error, size: 36),
-          const SizedBox(height: 8),
-          Text(
-            _error ?? '加载失败',
-            style: TextStyle(
-                color: scheme.onSurface.withValues(alpha: 0.7), fontSize: 14),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingSm),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('重试'),
-            onPressed: _loadData,
-          ),
-        ],
-      ),
+  Widget _buildError() {
+    return ErrorStateCard(
+      title: '加载失败',
+      subtitle: _error,
+      actionLabel: '重试',
+      onAction: _loadData,
     );
   }
 }

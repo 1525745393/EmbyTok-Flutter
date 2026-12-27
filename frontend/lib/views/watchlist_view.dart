@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/providers.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../utils/image_cache_manager.dart';
 
 class WatchlistView extends ConsumerWidget {
@@ -21,35 +23,18 @@ class WatchlistView extends ConsumerWidget {
       ),
       body: watchlistAsync.when(
         loading: () => LoadingStateCard.generic(),
-        error: (e, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 12),
-              Text('加载失败: $e'),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => ref.invalidate(watchlistProvider),
-                child: const Text('重试'),
-              ),
-            ],
-          ),
+        error: (e, _) => ErrorStateCard(
+          title: '加载失败',
+          subtitle: e.toString(),
+          actionLabel: '重试',
+          onAction: () => ref.invalidate(watchlistProvider),
         ),
         data: (items) {
           if (items.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.bookmark_border, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('暂无稍后观看的影片'),
-                  SizedBox(height: 8),
-                  Text('在影片详情页点击书签按钮即可添加',
-                      style: TextStyle(color: Colors.grey, fontSize: 13)),
-                ],
-              ),
+            return const EmptyStateCard(
+              icon: Icons.bookmark_border,
+              title: '暂无稍后观看的影片',
+              subtitle: '在影片详情页点击书签按钮即可添加',
             );
           }
           return GridView.builder(
@@ -63,8 +48,9 @@ class WatchlistView extends ConsumerWidget {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
-              return GestureDetector(
+              return InkWell(
                 onTap: () => context.push('/item/${item.id}', extra: item),
+                borderRadius: BorderRadius.circular(8),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Stack(
@@ -78,6 +64,11 @@ class WatchlistView extends ConsumerWidget {
                             '',
                         fit: BoxFit.cover,
                         cacheManager: AppImageCacheManager.thumbnail,
+                        placeholder: (_, __) => Container(
+                          color: scheme.surfaceContainerHighest,
+                          child: const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2)),
+                        ),
                         errorWidget: (_, __, ___) => Container(
                           color: scheme.surfaceContainerHighest,
                           child: const Icon(Icons.movie, size: 36),

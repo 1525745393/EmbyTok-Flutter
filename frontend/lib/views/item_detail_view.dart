@@ -14,6 +14,10 @@ import '../utils/image_cache_manager.dart';
 import '../utils/logger.dart';
 import '../widgets/person_avatar_image.dart';
 import '../widgets/video/video_sheet_utils.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
+import '../widgets/loading_state_card.dart';
+import '../widgets/expandable_text.dart';
 part 'item_detail_widgets.dart';
 
 class ItemDetailView extends ConsumerStatefulWidget {
@@ -39,8 +43,6 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
   List<MediaItem> _episodes = const <MediaItem>[];
   String? _selectedSeasonId;
   bool _loadingEpisodes = false;
-  // 简介展开状态
-  bool _overviewExpanded = false;
   bool _studiosExpanded = false;
   bool _genresExpanded = false;
   // 相关推荐
@@ -86,17 +88,16 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
 
   Widget _buildBody(AuthState authState, bool favorited, ColorScheme scheme) {
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(color: scheme.primary),
-      );
+      return LoadingStateCard.generic();
     }
     if (_error != null) {
-      return _buildErrorView(scheme);
+      return _buildErrorView();
     }
     final item = _item;
     if (item == null) {
-      return Center(
-        child: Text('未找到内容', style: TextStyle(color: scheme.onSurfaceVariant)),
+      return const EmptyStateCard(
+        icon: Icons.movie_outlined,
+        title: '未找到内容',
       );
     }
     final overview = item.overview;
@@ -385,8 +386,9 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                   ),
                 ),
                 if (item.studioNames!.length > 3)
-                  GestureDetector(
+                  InkWell(
                     onTap: () => setState(() => _studiosExpanded = !_studiosExpanded),
+                    borderRadius: BorderRadius.circular(6),
                     child: Text(
                       _studiosExpanded ? '收起' : '展开全部(${item.studioNames!.length})',
                       style: TextStyle(
@@ -592,14 +594,15 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GestureDetector(
+            InkWell(
               onTap: () =>
                   context.push('/genre/${Uri.encodeComponent(g)}'),
+              borderRadius: BorderRadius.circular(6),
               child: _buildInfoChip(g),
             ),
             const SizedBox(width: 2),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
               onTap: () {
                 final notifier = ref.read(discoverProvider.notifier);
                 if (selected) {
@@ -616,7 +619,7 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                   selected ? Icons.favorite : Icons.favorite_border,
                   size: 14,
                   color: selected
-                      ? Colors.red
+                      ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -635,8 +638,9 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
   // 展开/收起标签
   Widget _buildExpandChip(String text, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
@@ -699,41 +703,13 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
             ),
           ),
           const SizedBox(height: 8),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _overviewExpanded = !_overviewExpanded;
-              });
-            },
-            child: Text(
-              overview,
-              maxLines: _overviewExpanded ? null : 3,
-              overflow: _overviewExpanded
-                  ? TextOverflow.visible
-                  : TextOverflow.ellipsis,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _overviewExpanded = !_overviewExpanded;
-              });
-            },
-            child: Padding(
-              padding: const EdgeInsets.only(top: kSpacingXs),
-              child: Text(
-                _overviewExpanded ? '收起' : '展开',
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+          ExpandableText(
+            text: overview,
+            maxLines: 3,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 14,
+              height: 1.5,
             ),
           ),
         ],
@@ -855,8 +831,9 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                 itemBuilder: (context, index) {
                   final season = _seasons[index];
                   final isSelected = season.id == _selectedSeasonId;
-                  return GestureDetector(
+                  return InkWell(
                     onTap: () => _selectSeason(season.id),
+                    borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: kSpacingLg,
                         vertical: kSpacingSm,),
@@ -988,33 +965,12 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
   }
 
   // 错误视图
-  Widget _buildErrorView(ColorScheme scheme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(kSpacingXxl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, color: scheme.error, size: 48),
-            const SizedBox(height: 12),
-            Text(
-              _error ?? '加载失败',
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: scheme.primary,
-                foregroundColor: scheme.onPrimary,
-              ),
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('重试'),
-              onPressed: _loadDetail,
-            ),
-          ],
-        ),
-      ),
+  Widget _buildErrorView() {
+    return ErrorStateCard(
+      title: '加载失败',
+      subtitle: _error,
+      actionLabel: '重试',
+      onAction: _loadDetail,
     );
   }
 
@@ -1044,13 +1000,26 @@ Future<void> _loadDetail() async {
       _loading = true;
       _error = null;
     });
+    final serverUrl = auth.embyServerUrl;
+    final token = auth.token;
+    // 会话过期或未登录时（url/token 为 null）友好提示并提前返回，
+    // 避免对 null 强制解包触发空指针崩溃；与 person_detail/boxset 口径一致
+    if (serverUrl == null || token == null) {
+      if (mounted) {
+        setState(() {
+          _error = '登录已过期，请重新登录';
+          _loading = false;
+        });
+      }
+      return;
+    }
     try {
       // 通过缓存仓库获取，减少重复 API 请求
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
       final item = await cachedRepo.getItemDetail(
         widget.itemId,
-        serverUrl: auth.embyServerUrl!,
-        token: auth.token!,
+        serverUrl: serverUrl,
+        token: token,
         userId: auth.user?.id,
       );
       if (!mounted) return;
@@ -1076,12 +1045,15 @@ Future<void> _loadDetail() async {
 
   /// 后台静默刷新完整详情数据，失败不影响已有 UI
   Future<void> _refreshFullDetail(AuthState auth) async {
+    final serverUrl = auth.embyServerUrl;
+    final token = auth.token;
+    if (serverUrl == null || token == null) return;
     try {
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
       final fresh = await cachedRepo.getItemDetail(
         widget.itemId,
-        serverUrl: auth.embyServerUrl!,
-        token: auth.token!,
+        serverUrl: serverUrl,
+        token: token,
         userId: auth.user?.id,
       );
       if (!mounted) return;
@@ -1103,13 +1075,16 @@ Future<void> _loadDetail() async {
   }
 
   Future<void> _loadSeasons(String seriesId) async {
+    final auth = ref.read(authProvider);
+    final serverUrl = auth.embyServerUrl;
+    final token = auth.token;
+    if (serverUrl == null || token == null) return;
     try {
-      final auth = ref.read(authProvider);
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
       final seasons = await cachedRepo.getSeasons(
         seriesId,
-        serverUrl: auth.embyServerUrl!,
-        token: auth.token!,
+        serverUrl: serverUrl,
+        token: token,
       );
       if (!mounted) return;
       setState(() {
@@ -1134,17 +1109,23 @@ Future<void> _loadDetail() async {
   }
 
   Future<void> _loadEpisodes(String seriesId, String seasonId) async {
+    final auth = ref.read(authProvider);
+    final serverUrl = auth.embyServerUrl;
+    final token = auth.token;
+    if (serverUrl == null || token == null) {
+      setState(() => _loadingEpisodes = false);
+      return;
+    }
     setState(() {
       _loadingEpisodes = true;
     });
     try {
-      final auth = ref.read(authProvider);
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
       final resp = await cachedRepo.getEpisodes(
         seriesId,
         seasonId: seasonId,
-        serverUrl: auth.embyServerUrl!,
-        token: auth.token!,
+        serverUrl: serverUrl,
+        token: token,
       );
       if (!mounted) return;
       // batch33-F1 切季竞态保护：快速切换季时旧请求响应后到，仅当前选中季的响应生效
@@ -1169,17 +1150,23 @@ Future<void> _loadDetail() async {
   }
 
   Future<void> _loadSimilarItems(String itemId) async {
+    final auth = ref.read(authProvider);
+    final serverUrl = auth.embyServerUrl;
+    final token = auth.token;
+    if (serverUrl == null || token == null) {
+      setState(() => _loadingSimilar = false);
+      return;
+    }
     setState(() {
       _loadingSimilar = true;
     });
     try {
-      final auth = ref.read(authProvider);
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
       final items = await cachedRepo.getSimilarItems(
         itemId,
         limit: 12,
-        serverUrl: auth.embyServerUrl!,
-        token: auth.token!,
+        serverUrl: serverUrl,
+        token: token,
       );
       if (!mounted) return;
       setState(() {

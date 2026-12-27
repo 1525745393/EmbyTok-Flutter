@@ -52,8 +52,9 @@ class _CastCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final imageUrl = avatarUrl ?? person.imageUrl;
     final role = person.role;
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         width: 80,
         child: Column(
@@ -259,8 +260,9 @@ class _SimilarCard extends StatelessWidget {
     );
     final headers = item.authHeaders(authState.token);
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         width: 100,
         child: Column(

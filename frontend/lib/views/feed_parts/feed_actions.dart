@@ -5,20 +5,22 @@ part of '../feed_view.dart';
 // ==================== _FeedActions ====================
 
 extension _FeedActions on _FeedViewState {
-  void _jumpToPageWhenReady(int targetIndex, {int retryCount = 0}) {
-    if (!mounted) return;
-    if (retryCount > 30) return;
-
-    // 越界守卫：与 _animateToPage 同一套边界逻辑。
-    // 外部跳页请求（全屏页下一集等）或位置恢复在列表变化后可能携带越界
-    // index，裸调 jumpToPage 会滚到无页面区域导致黑屏 + _currentIndex 污染。
-    if (targetIndex < 0) return;
+  /// 选取当前流对应的 controller 并做越界校验；index 越界或非法返回 null。
+  PageController? _validPageController(int targetIndex) {
+    if (targetIndex < 0) return null;
     final isLocal = ref.read(localFeedSourceIdProvider) != null;
     final ctrl = isLocal ? _localPageController : _pageController;
     if (!isLocal) {
       final items = ref.read(videoListProvider).items;
-      if (targetIndex >= items.length) return;
+      if (targetIndex >= items.length) return null;
     }
+    return ctrl;
+  }
+
+  void _jumpToPageWhenReady(int targetIndex, {int retryCount = 0}) {
+    if (!mounted || retryCount > 30) return;
+    final ctrl = _validPageController(targetIndex);
+    if (ctrl == null) return;
 
     if (ctrl.hasClients) {
       _currentIndex = targetIndex;
@@ -35,14 +37,8 @@ extension _FeedActions on _FeedViewState {
   Future<bool> _jumpToPageWhenReadyAsync(int targetIndex) async {
     for (int i = 0; i < 30; i++) {
       if (!mounted) return false;
-      // 越界守卫：与 _jumpToPageWhenReady 一致，避免列表变化后跳页黑屏
-      if (targetIndex < 0) return false;
-      final isLocal = ref.read(localFeedSourceIdProvider) != null;
-      final ctrl = isLocal ? _localPageController : _pageController;
-      if (!isLocal) {
-        final items = ref.read(videoListProvider).items;
-        if (targetIndex >= items.length) return false;
-      }
+      final ctrl = _validPageController(targetIndex);
+      if (ctrl == null) return false;
       if (ctrl.hasClients) {
         _currentIndex = targetIndex;
         _currentIndexNotifier.value = targetIndex;
@@ -71,14 +67,8 @@ extension _FeedActions on _FeedViewState {
     // _pageController 无 clients，必须用本地流独立 controller；
     // 本地流 index 来自合法 itemBuilder，跳过 Emby 列表长度检查（两列表长度可能不一致，
     // 误判会再次吞掉本地网格点击定位）
-    final isLocal = ref.read(localFeedSourceIdProvider) != null;
-    final ctrl = isLocal ? _localPageController : _pageController;
-    if (!ctrl.hasClients) return;
-    if (targetIndex < 0) return;
-    if (!isLocal) {
-      final items = ref.read(videoListProvider).items;
-      if (targetIndex >= items.length) return;
-    }
+    final ctrl = _validPageController(targetIndex);
+    if (ctrl == null || !ctrl.hasClients) return;
     ctrl.animateToPage(
       targetIndex,
       duration: const Duration(milliseconds: 300),

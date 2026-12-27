@@ -89,6 +89,7 @@ class _BoxsetDetailViewState extends ConsumerState<BoxsetDetailView> {
           apiKey: authState.token,
         );
     final headers = widget.item.authHeaders(authState.token);
+    final overview = widget.item.overview;
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -122,44 +123,41 @@ class _BoxsetDetailViewState extends ConsumerState<BoxsetDetailView> {
             ),
 
             // 标题和信息
-            () {
-              final overview = widget.item.overview;
-              return Padding(
-                padding: const EdgeInsets.all(kSpacingLg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.item.title,
-                      style: TextStyle(
+            Padding(
+              padding: const EdgeInsets.all(kSpacingLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.item.title,
+                    style: TextStyle(
                         color: scheme.onSurface,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _subtitleText,
+                    style: TextStyle(
+                      color: scheme.onSurface.withValues(alpha: 0.5),
+                      fontSize: 13,
                     ),
-                    const SizedBox(height: 8),
+                  ),
+                  if (overview != null && overview.isNotEmpty) ...[
+                    const SizedBox(height: 16),
                     Text(
-                      _subtitleText,
+                      overview,
                       style: TextStyle(
-                        color: scheme.onSurface.withValues(alpha: 0.5),
-                        fontSize: 13,
+                        color: scheme.onSurface.withValues(alpha: 0.7),
+                        fontSize: 14,
+                        height: 1.4,
                       ),
                     ),
-                    if (overview != null && overview.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        overview,
-                        style: TextStyle(
-                          color: scheme.onSurface.withValues(alpha: 0.7),
-                          fontSize: 14,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
                   ],
-                ),
-              );
-            }(),
+                ],
+              ),
+            ),
 
             // 包含的影片列表
             Padding(
