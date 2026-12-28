@@ -11,6 +11,7 @@ import '../providers/synology_music_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import '../models/audio_models.dart';
 import '../utils/constants.dart';
+import '../utils/colors.dart';
 
 enum _Range { week, month, all }
 
@@ -324,9 +325,9 @@ class _TopSection extends StatelessWidget {
                   color: rank == 1
                       ? Colors.amber
                       : rank == 2
-                          ? scheme.onSurfaceVariant
+                          ? scheme.onSurface
                           : rank == 3
-                              ? Colors.brown
+                              ? bronzeColor(scheme.brightness)
                               : scheme.onSurfaceVariant,
                 ),
               ),

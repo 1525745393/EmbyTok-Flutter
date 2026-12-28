@@ -163,7 +163,7 @@ class _MainViewState extends ConsumerState<MainView> {
               cancelToken: cancelToken,
               expectedSha256: release.sha256Digest,
             );
-            if (!ctx.mounted || cancelToken.isCancelled) return;
+            if (!mounted || !ctx.mounted || cancelToken.isCancelled) return;
             Navigator.pop(ctx);
             // 下载完成，弹窗提示安装
             showDialog<void>(
@@ -194,7 +194,7 @@ class _MainViewState extends ConsumerState<MainView> {
               if (ctx.mounted) Navigator.pop(ctx);
               return;
             }
-            if (!ctx.mounted) return;
+            if (!mounted || !ctx.mounted) return;
             Navigator.pop(ctx);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('下载失败：$e'), backgroundColor: scheme.error),

@@ -426,12 +426,12 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: isOnline ? Colors.greenAccent : scheme.onSurfaceVariant,
+            color: isOnline ? successColor(scheme.brightness) : scheme.onSurfaceVariant,
             shape: BoxShape.circle,
             boxShadow: isOnline
                 ? [
                     BoxShadow(
-                        color: Colors.greenAccent.withValues(alpha: 0.5),
+                        color: successColor(scheme.brightness).withValues(alpha: 0.5),
                         blurRadius: 4)
                   ]
                 : null,

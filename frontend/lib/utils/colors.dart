@@ -73,3 +73,19 @@ const Color grey700 = Color(0xFF616161);
 const Color grey800 = Color(0xFF424242);
 const Color grey850 = Color(0xFF303030);
 const Color grey900 = Color(0xFF212121);
+
+/// 成功/在线态语义色：浅色用深绿、深色用浅绿（与 surface 对比 ≥3:1）
+const Color successColorLight = Color(0xFF2E7D32);
+const Color successColorDark = Color(0xFF81C784);
+
+/// 按主题亮度取成功/在线态颜色
+Color successColor(Brightness brightness) =>
+    brightness == Brightness.dark ? successColorDark : successColorLight;
+
+/// 铜牌排名色：浅色深铜、深色提亮，避免暗色主题下铜色偏深
+const Color bronzeColorLight = Color(0xFF8D5524);
+const Color bronzeColorDark = Color(0xFFCD8F5A);
+
+/// 按主题亮度取铜牌排名色
+Color bronzeColor(Brightness brightness) =>
+    brightness == Brightness.dark ? bronzeColorDark : bronzeColorLight;

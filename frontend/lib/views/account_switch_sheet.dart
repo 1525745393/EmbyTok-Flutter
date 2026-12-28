@@ -14,6 +14,7 @@ import '../providers/server_registry_provider.dart'
     show activeServerIdProvider, serverRegistryProvider, ServerKind, ServerProfile;
 import '../providers/service_mode_provider.dart' show AppServiceMode, serviceModeProvider;
 import '../utils/constants.dart';
+import '../utils/colors.dart';
 import 'server_switch_helpers.dart';
 import 'account_bridge.dart';
 
@@ -56,14 +57,14 @@ class _AccountSheet extends ConsumerWidget {
             return ListTile(
               leading: Icon(
                 isCurrent ? Icons.check_circle : Icons.person_outline,
-                color: isCurrent ? Colors.green : scheme.onSurfaceVariant,
+                color: isCurrent ? successColor(scheme.brightness) : scheme.onSurfaceVariant,
               ),
               title: Text(a.username),
               subtitle: Text(a.serverUrl,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: isCurrent
-                  ? const Text('当前',
-                      style: TextStyle(color: Colors.green, fontSize: 12))
+                  ? Text('当前',
+                      style: TextStyle(color: successColor(scheme.brightness), fontSize: 12))
                   : IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20),
                       tooltip: '删除',

@@ -12,6 +12,7 @@ import '../providers/synology_music_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import 'account_switch_sheet.dart';
 import '../utils/constants.dart';
+import '../utils/colors.dart';
 import '../utils/auth_actions.dart';
 import '../utils/logger.dart';
 
@@ -194,7 +195,7 @@ class ProfileView extends ConsumerWidget {
                       height: 8,
                       decoration: BoxDecoration(
                         color:
-                            auth.isLoggedIn ? Colors.greenAccent : scheme.onSurfaceVariant,
+                            auth.isLoggedIn ? successColor(scheme.brightness) : scheme.onSurfaceVariant,
                         shape: BoxShape.circle,
                       ),
                     ),

@@ -302,7 +302,7 @@ extension _SettingsBuilders on SettingsView {
     final cacheSize = ref.watch(cacheSizeProvider);
     return settingsTapTile(
       icon: Icons.cleaning_services_outlined,
-      iconColor: Colors.grey,
+      iconColor: Colors.blueGrey,
       title: '清除缓存',
       subtitle: formatBytes(cacheSize),
       onTap: () => _showClearCacheDialog(context, ref),

@@ -2095,6 +2095,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       return;
     }
     if (action == 'delete') {
+      if (!mounted) return;
       final confirm = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
@@ -2135,6 +2136,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       return;
     }
     if (action == 'rescrape') {
+      if (!mounted) return;
       try {
         showDialog(
           context: context,

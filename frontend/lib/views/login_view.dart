@@ -651,12 +651,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
     );
   }
 
-  /// 成功态语义色：浅色下用深绿（与 surface 对比 ≥3:1），深色下用浅绿。
+  /// 成功态语义色：浅色下用深绿、深色下用浅绿（与 surface 对比 ≥3:1）。
   /// 硬编码 Colors.green(#4CAF50) 在浅色 surface 上只有 2.65:1，不满足图形元素对比度要求。
-  Color _successColor(ColorScheme scheme) =>
-      scheme.brightness == Brightness.dark
-          ? const Color(0xFF81C784)
-          : const Color(0xFF2E7D32);
+  Color _successColor(ColorScheme scheme) => successColor(scheme.brightness);
 
   /// 连接状态指示器（地址栏右侧：测试中转圈 / 成功对勾 / 失败叉号）。
   /// 空闲与已测态图标均可点击，手动触发一次连接测试（沿用 _testConnection 序号防过期）。
