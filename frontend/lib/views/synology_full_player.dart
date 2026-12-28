@@ -436,39 +436,42 @@ class _FullPlayerSheetState extends ConsumerState<_FullPlayerSheet> {
   Future<void> _openLyricsEditor(BuildContext context) async {
     final playback = ref.read(synologyPlaybackProvider);
     final ctrl = TextEditingController(text: playback.lyrics ?? '');
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('编辑歌词'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 12,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: '粘贴 LRC 格式歌词，每行一条\n[mm:ss.xx]歌词文字',
-            border: OutlineInputBorder(),
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('编辑歌词'),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 12,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: '粘贴 LRC 格式歌词，每行一条\n[mm:ss.xx]歌词文字',
+              border: OutlineInputBorder(),
+            ),
+            style: const TextStyle(fontSize: 13),
           ),
-          style: const TextStyle(fontSize: 13),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('保存'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-    if (saved == true) {
-      await ref
-          .read(synologyPlaybackProvider.notifier)
-          .saveEditedLyrics(ctrl.text);
-      if (mounted) setState(() {});
+      );
+      if (saved == true) {
+        await ref
+            .read(synologyPlaybackProvider.notifier)
+            .saveEditedLyrics(ctrl.text);
+        if (mounted) setState(() {});
+      }
+    } finally {
+      ctrl.dispose();
     }
-    ctrl.dispose();
   }
 
   // ============================
