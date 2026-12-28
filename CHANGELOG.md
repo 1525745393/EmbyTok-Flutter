@@ -1,3 +1,10 @@
+## [2.415.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.8...v2.415.9) (2026-12-28)
+
+
+### Bug Fixes
+
+* 设置项异步回调补 mounted 守卫，避免卸载后 setState 或取 messenger ([2ec2bbe](https://github.com/1525745393/EmbyTok-Flutter/commit/2ec2bbe9e9a5dfc867597e3ae907ca1f19fe108b))
+
 ## [2.415.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.7...v2.415.8) (2026-12-28)
 
 
