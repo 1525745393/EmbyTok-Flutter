@@ -614,7 +614,11 @@ class _SearchResultTile extends ConsumerWidget {
 
     return ListTile(
       onTap: () {
-        // 带上本次搜索结果列表，播放页可左右/上下切换，与其他列表入口口径一致
+        // 合集进专属详情；其余带上本次搜索结果列表，播放页可左右/上下切换，与其他列表入口口径一致
+        if (item.isBoxSet) {
+          context.push('/boxset/${item.id}', extra: item);
+          return;
+        }
         context.push('/play/${item.id}', extra: {
           'item': item,
           'items': results,

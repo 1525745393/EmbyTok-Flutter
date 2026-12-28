@@ -211,26 +211,28 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  // 播放按钮
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black87,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                  // 播放按钮（合集/人物/文件夹等不可播类型不展示）
+                  if (item.canPlay) ...[
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black87,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                       ),
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: Text(
+                        progress > 0 ? '继续观看 ${(progress * 100).round()}%' : '立即播放',
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      onPressed: () => _playItem(item),
                     ),
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: Text(
-                      progress > 0 ? '继续观看 ${(progress * 100).round()}%' : '立即播放',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                    onPressed: () => _playItem(item),
-                  ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 8),
+                  ],
                   // 收藏按钮（复用 build() 中已 watch 的 favorited，避免重复 watch）
                   _buildFavoriteButton(favorited, scheme, dark: true),
                   const SizedBox(width: 8),
@@ -953,8 +955,13 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                         key: Key(item.id),
                         item: item,
                         authState: authState,
-                        // 点击相似推荐：进入该影片详情页
-                        onTap: () => context.push('/item/${item.id}', extra: item),
+                        // 点击相似推荐：合集进专属详情，其余进通用详情页
+                        onTap: () => context.push(
+                          item.isBoxSet
+                              ? '/boxset/${item.id}'
+                              : '/item/${item.id}',
+                          extra: item,
+                        ),
                       );
                     },
                   ),
@@ -1195,6 +1202,8 @@ Future<void> _loadDetail() async {
   }
 
   void _playItem(MediaItem item) {
+    // 合集/人物/文件夹等不可播类型没有媒体流，禁止进入播放页
+    if (!item.canPlay) return;
     // 设置播放列表后再跳转（剧集使用 _episodes 作为播放列表）
     final items = item.type == 'Episode' ? _episodes : [item];
     ref.read(playbackListProvider.notifier).setPlaybackList(items, item.id);

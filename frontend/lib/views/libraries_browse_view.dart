@@ -24,6 +24,10 @@ import '../widgets/video/quality_badge.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
 
+/// 库浏览条目点击路由：合集（BoxSet）进专属合集详情，其余进通用详情页。
+String _browseItemRoute(MediaItem item) =>
+    item.isBoxSet ? '/boxset/${item.id}' : '/item/${item.id}';
+
 class LibrariesBrowseView extends ConsumerStatefulWidget {
   const LibrariesBrowseView({super.key});
 
@@ -191,7 +195,7 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                     apiKey: auth.token,
                   );
                   return GestureDetector(
-                    onTap: () => context.push('/item/${item.id}', extra: item),
+                    onTap: () => context.push(_browseItemRoute(item), extra: item),
                     child: SizedBox(
                       width: 180,
                       child: Stack(
@@ -838,7 +842,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                     setState(() => _folderPathStack.add(item.id));
                     _loadFolder();
                   } else {
-                    context.push('/item/${item.id}', extra: item);
+                    context.push(_browseItemRoute(item), extra: item);
                   }
                 },
               );
@@ -1548,7 +1552,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                     selectionMode: _selectionMode,
                     onTap: _selectionMode
                         ? () => _toggleSelection(item.id)
-                        : () => context.push('/item/${item.id}', extra: item),
+                        : () => context.push(_browseItemRoute(item), extra: item),
                     onLongPress: _selectionMode
                         ? null
                         : () => _enterSelectionMode(item.id),
@@ -1608,7 +1612,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                   return GestureDetector(
                     onTap: _selectionMode
                         ? () => _toggleSelection(item.id)
-                        : () => context.push('/item/${item.id}', extra: item),
+                        : () => context.push(_browseItemRoute(item), extra: item),
                     onLongPress: _selectionMode
                         ? null
                         : () => _enterSelectionMode(item.id),
@@ -1683,7 +1687,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                       selectionMode: _selectionMode,
                       onTap: _selectionMode
                           ? () => _toggleSelection(item.id)
-                          : () => context.push('/item/${item.id}', extra: item),
+                          : () => context.push(_browseItemRoute(item), extra: item),
                       onLongPress: _selectionMode
                           ? null
                           : () => _enterSelectionMode(item.id),

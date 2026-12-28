@@ -592,5 +592,30 @@ void main() {
         expect(json['thumbnail_url'], isNull);
       });
     });
+
+    group('canPlay 可播类型判据', () {
+      MediaItem make(String type) => MediaItem(id: 'x', title: 't', type: type);
+
+      test('可直接播放的类型返回 true', () {
+        expect(make('Movie').canPlay, true);
+        expect(make('Episode').canPlay, true);
+        expect(make('Series').canPlay, true);
+        expect(make('Video').canPlay, true);
+        expect(make('MusicVideo').canPlay, true);
+      });
+
+      test('合集/人物/文件夹等不可播类型返回 false', () {
+        expect(make('BoxSet').canPlay, false);
+        expect(make('Person').canPlay, false);
+        expect(make('Folder').canPlay, false);
+        expect(make('CollectionFolder').canPlay, false);
+      });
+
+      test('类型判断大小写不敏感', () {
+        expect(make('boxset').isBoxSet, true);
+        expect(make('boxset').canPlay, false);
+        expect(make('movie').canPlay, true);
+      });
+    });
   });
 }

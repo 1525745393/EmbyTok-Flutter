@@ -505,6 +505,17 @@ class MediaItem {
   bool get isPerson => type.toLowerCase() == 'person';
   bool get isMusicVideo => type.toLowerCase() == 'musicvideo';
 
+  /// 是否为可直接播放的媒体类型。
+  /// 合集（BoxSet）、人物（Person）、文件夹等不可播类型不应展示播放按钮或进入播放页。
+  bool get canPlay {
+    final t = type.toLowerCase();
+    return t == 'movie' ||
+        t == 'episode' ||
+        t == 'video' ||
+        t == 'musicvideo' ||
+        t == 'series';
+  }
+
   // 判断是否为横屏视频（根据媒体源的宽高）
   bool get isLandscape {
     final sources = mediaSources;
