@@ -99,6 +99,14 @@ class DiscoverNotifier extends StateNotifier<DiscoverState> {
   // 先启动(慢)的旧结果会覆盖新结果,丢失最新筛选内容。
   int _loadSeq = 0;
 
+  @override
+  void dispose() {
+    // 取消待触发的防抖 Timer：闭包持有本 Notifier 与 _ref，
+    // 不取消会在 provider 失效/重建窗口内拖住依赖链并触发一次旧 load。
+    _loadDebounce?.cancel();
+    super.dispose();
+  }
+
   AuthState get _auth => _ref.read(authProvider);
 
   Future<void> _init() async {
