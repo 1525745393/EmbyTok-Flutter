@@ -18,6 +18,8 @@ import '../utils/logger.dart';
 import '../utils/formatters.dart';
 import '../utils/library_type_icon.dart';
 import '../widgets/loading_state_card.dart';
+import '../widgets/error_state_card.dart';
+import '../widgets/empty_state_card.dart';
 import '../widgets/video/quality_badge.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
@@ -68,24 +70,17 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
 
     return librariesAsync.when(
       loading: () => LoadingStateCard.generic(),
-      error: (e, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 12),
-            const Text('加载失败，请稍后重试'),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => ref.invalidate(libraryListProvider),
-              child: const Text('重试'),
-            ),
-          ],
-        ),
+      error: (e, _) => ErrorStateCard(
+        title: '加载失败，请稍后重试',
+        actionLabel: '重试',
+        onAction: () => ref.invalidate(libraryListProvider),
       ),
       data: (libraries) {
         if (libraries.isEmpty) {
-          return const Center(child: Text('暂无媒体库'));
+          return const EmptyStateCard(
+            icon: Icons.video_library_outlined,
+            title: '暂无媒体库',
+          );
         }
         return Column(
           children: [
@@ -762,17 +757,10 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
       return LoadingStateCard.generic();
     }
     if (_folderError != null && _folderItems.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: scheme.error),
-            const SizedBox(height: 12),
-            const Text('加载失败'),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _loadFolder, child: const Text('重试')),
-          ],
-        ),
+      return ErrorStateCard(
+        title: '加载失败',
+        actionLabel: '重试',
+        onAction: _loadFolder,
       );
     }
     return Column(
@@ -1010,72 +998,45 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
 
   /// 构建错误态
   Widget _buildError() {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.error_outline, size: 48, color: scheme.error),
-          const SizedBox(height: 12),
-          Text('加载失败', style: TextStyle(fontSize: 16, color: scheme.onSurface)),
-          const SizedBox(height: 4),
-          Text('请检查网络后重试',
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => _loadItems(),
-            child: const Text('重试'),
-          ),
-        ],
-      ),
+    return ErrorStateCard(
+      title: '加载失败',
+      subtitle: '请检查网络后重试',
+      actionLabel: '重试',
+      onAction: () => _loadItems(),
     );
   }
 
   /// 构建空态（含清除筛选）
   Widget _buildEmpty() {
-    final scheme = Theme.of(context).colorScheme;
     // batch31-F1 评分筛选纳入可清除条件：仅评分筛选命中空结果时也能就地清除
     final hasFilter = _selectedGenre != null ||
         _selectedYear != null ||
         _filterLabel != '全部' ||
         _minRating > 0 ||
         _searchQuery.isNotEmpty;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.video_library_outlined,
-              size: 48, color: scheme.onSurfaceVariant),
-          const SizedBox(height: 12),
-          Text(
-            _searchQuery.isNotEmpty
-                ? '未找到相关影片'
-                : hasFilter
-                    ? '当前筛选条件下无影片'
-                    : '此媒体库暂无内容',
-            style: TextStyle(fontSize: 16, color: scheme.onSurface),
-          ),
-          if (hasFilter) ...[
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: () {
-                setState(() {
-                  _selectedGenre = null;
-                  _selectedYear = null;
-                  _filterLabel = '全部';
-                  _minRating = 0; // batch31-F1 一并清除评分筛选
-                  _showRatingFilter = false;
-                  _searchQuery = '';
-                  _searchController.clear();
-                });
-                _loadItems();
-              },
-              icon: const Icon(Icons.clear, size: 16),
-              label: const Text('清除筛选'),
-            ),
-          ],
-        ],
-      ),
+    final title = _searchQuery.isNotEmpty
+        ? '未找到相关影片'
+        : hasFilter
+            ? '当前筛选条件下无影片'
+            : '此媒体库暂无内容';
+    return EmptyStateCard(
+      icon: Icons.video_library_outlined,
+      title: title,
+      actionLabel: hasFilter ? '清除筛选' : null,
+      onAction: hasFilter
+          ? () {
+              setState(() {
+                _selectedGenre = null;
+                _selectedYear = null;
+                _filterLabel = '全部';
+                _minRating = 0; // batch31-F1 一并清除评分筛选
+                _showRatingFilter = false;
+                _searchQuery = '';
+                _searchController.clear();
+              });
+              _loadItems();
+            }
+          : null,
     );
   }
 
@@ -1089,7 +1050,10 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
         }
         final genres = snapshot.data ?? [];
         if (genres.isEmpty) {
-          return const Center(child: Text('暂无分类'));
+          return const EmptyStateCard(
+            icon: Icons.label_outline,
+            title: '暂无分类',
+          );
         }
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),

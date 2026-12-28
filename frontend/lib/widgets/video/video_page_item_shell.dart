@@ -8,7 +8,6 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
   late PageController _pageController;
   int _currentIndex = 0;
   late List<MediaItem> _items;
-  bool _isLoading = true;
 
   /// 播放位置记忆（离开播放页再返回时恢复上次视频索引）
   ///
@@ -127,7 +126,6 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
       _items = widget.items;
       final initialIndex = _items.indexWhere((i) => i.id == widget.item.id);
       _currentIndex = initialIndex >= 0 ? initialIndex : 0;
-      _isLoading = false;
       // 如果初始索引不是 0，滚动到对应位置
       if (initialIndex > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -143,7 +141,6 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
         _items = playbackState.items;
         final initialIndex = _items.indexWhere((i) => i.id == widget.item.id);
         _currentIndex = initialIndex >= 0 ? initialIndex : 0;
-        _isLoading = false;
         if (initialIndex > 0) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _pageController.hasClients) {
@@ -155,7 +152,6 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
         // 如果列表为空，只播放当前视频
         _items = [widget.item];
         _currentIndex = 0;
-        _isLoading = false;
       }
     }
   }
@@ -216,17 +212,6 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
         }
       }
     });
-
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: scheme.surface,
-        extendBody: true,
-        extendBodyBehindAppBar: true,
-        body: Center(
-          child: CircularProgressIndicator(color: scheme.primary),
-        ),
-      );
-    }
 
     return Scaffold(
       backgroundColor: scheme.surface,

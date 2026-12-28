@@ -11,6 +11,7 @@ import '../utils/image_cache_manager.dart';
 import '../utils/utils.dart';
 import '../widgets/error_state_card.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/loading_state_card.dart';
 import '../widgets/expandable_text.dart';
 part 'person_detail_widgets.dart';
 
@@ -404,12 +405,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
             // 作品列表 / loading / error / empty
             if (_loading)
               SliverToBoxAdapter(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(kSpacingXxl),
-                    child: CircularProgressIndicator(color: scheme.primary),
-                  ),
-                ),
+                child: LoadingStateCard.generic(),
               )
             else if (_error != null)
               SliverToBoxAdapter(child: _buildError())

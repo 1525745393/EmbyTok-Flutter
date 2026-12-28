@@ -33,6 +33,7 @@ import '../utils/safe_insets.dart';
 import '../utils/keyboard_shortcuts.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/error_state_card.dart';
+import '../widgets/loading_state_card.dart';
 import '../widgets/library_selector.dart';
 import '../widgets/poster_grid_view.dart';
 import '../widgets/local/local_video_thumbnail.dart';
@@ -538,9 +539,10 @@ class _FeedViewState extends ConsumerState<FeedView>
       items = items.where((it) => it.sourceId == localSource).toList();
     }
     if (items.isEmpty) {
-      return const Center(
-        child: Text('暂无本地视频，请先在设置里添加文件源并刮削',
-            style: TextStyle(color: Colors.white70)),
+      return const EmptyStateCard(
+        icon: Icons.sd_storage_outlined,
+        title: '暂无本地视频',
+        subtitle: '请先在设置里添加文件源并刮削',
       );
     }
     final mediaItems = LocalVideoAdapter.toMediaItems(items,
@@ -647,7 +649,7 @@ class _FeedViewState extends ConsumerState<FeedView>
           _buildTopBarButton(
             icon: Icons.folder_open,
             label: '本地',
-            onTap: () => Navigator.pushNamed(context, '/local-feed'),
+            onTap: () => context.push('/local-feed'),
           ),
           _buildTopBarButton(
             icon: Icons.play_circle_outline,
@@ -725,8 +727,9 @@ class _FeedViewState extends ConsumerState<FeedView>
     final mediaItems = LocalVideoAdapter.toMediaItems(items,
         scrapedMap: localState.scrapedMap);
     if (mediaItems.isEmpty) {
-      return const Center(
-        child: Text('暂无本地视频', style: TextStyle(color: Colors.white70)),
+      return const EmptyStateCard(
+        icon: Icons.sd_storage_outlined,
+        title: '暂无本地视频',
       );
     }
     return GridView.builder(
@@ -735,8 +738,8 @@ class _FeedViewState extends ConsumerState<FeedView>
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         childAspectRatio: 0.65,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
       ),
       itemCount: mediaItems.length,
       itemBuilder: (_, i) {
@@ -778,23 +781,7 @@ class _FeedViewState extends ConsumerState<FeedView>
     final error = videoState.error;
     final errorMsg = error?.message;
     if (videoState.items.isEmpty && videoState.isLoading) {
-      final scheme = Theme.of(context).colorScheme;
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: scheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              '正在加载视频...',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-      );
+      return const LoadingStateCard(title: '正在加载视频...');
     }
     if (videoState.items.isEmpty && errorMsg != null) {
       return ErrorStateCard(
