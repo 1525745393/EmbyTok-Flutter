@@ -50,6 +50,10 @@ class PlaybackCoordinator {
   String? _processedInitialItemId;
   Timer? _waitTimer;
 
+  /// 协调器已 detach（页面销毁）：置位后，已入队但尚未 fire 的定时回调直接返回，
+  /// 避免销毁后回调仍读 Provider 或触发 UI 跳页。
+  bool _detached = false;
+
   // ==================== 预加载协调 ====================
 
   /// 对指定 index 的上一条和下一条视频发起预加载
@@ -193,6 +197,7 @@ class PlaybackCoordinator {
   ///
   /// 返回 true 表示已触发跳页，false 表示仍在等待或超时。
   bool waitForInitialItem(String itemId) {
+    if (_detached) return false;
     // 防止重复处理同一 initialId
     if (_processedInitialItemId == itemId) return false;
     _processedInitialItemId = itemId;
@@ -203,6 +208,7 @@ class PlaybackCoordinator {
   /// 用 100ms 定时代替逐帧轮询（原 addPostFrameCallback 在静态界面下约 60fps 空转）。
   /// 最多约 5 秒（50 次），超时放弃。
   void _waitForInitialItemViaTimer(String itemId, {required int tick}) {
+    if (_detached) return;
     _waitTimer?.cancel();
     _waitTimer =
         Timer(const Duration(milliseconds: kInitialItemPollIntervalMs), () {
@@ -211,6 +217,7 @@ class PlaybackCoordinator {
   }
 
   void _tickInitialItem(String itemId, {required int tick}) {
+    if (_detached) return;
     // 最多等待约 5 秒（50 次 × 100ms），超时则放弃
     if (tick > kInitialItemPollMaxRetries) {
       AppLogger.error('路由初始项：等待目标视频超时', data: {'itemId': itemId});
@@ -277,6 +284,7 @@ class PlaybackCoordinator {
 
   /// 释放协调器资源
   void detach() {
+    _detached = true;
     _waitTimer?.cancel();
     _waitTimer = null;
     _processedInitialItemId = null;
