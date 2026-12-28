@@ -58,6 +58,12 @@ class _EnvironmentSwitchPageState extends ConsumerState<EnvironmentSwitchPage> {
   }
 
   @override
+  void dispose() {
+    _customController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('环境切换')),

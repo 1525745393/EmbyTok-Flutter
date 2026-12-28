@@ -71,6 +71,13 @@ class _ProxySettingsPageState extends ConsumerState<ProxySettingsPage> {
   }
 
   @override
+  void dispose() {
+    _hostController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('HTTP 代理设置')),
