@@ -1,3 +1,10 @@
+## [2.415.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.13...v2.415.14) (2026-12-28)
+
+
+### Bug Fixes
+
+* 合集BoxSet在库浏览/搜索/详情页分流到专属详情，不可播类型隐藏播放按钮 ([dde1afa](https://github.com/1525745393/EmbyTok-Flutter/commit/dde1afa9ab0b58dbad5d8a0aac70c1fa49cd2fd6))
+
 ## [2.415.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.12...v2.415.13) (2026-12-28)
 
 
