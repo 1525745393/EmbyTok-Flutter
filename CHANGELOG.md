@@ -1,3 +1,10 @@
+## [2.415.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.6...v2.415.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* 引擎重建令牌失效局部播放器兜底 dispose，收口音乐侧中性灰并补字幕选择器 mounted 守卫 ([e91d86f](https://github.com/1525745393/EmbyTok-Flutter/commit/e91d86ffe9d0bd216e35030d834c2429944fc417))
+
 ## [2.415.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.5...v2.415.6) (2026-12-27)
 
 
