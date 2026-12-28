@@ -1,3 +1,11 @@
+## [2.415.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.11...v2.415.12) (2026-12-28)
+
+
+### Bug Fixes
+
+* 歌词编辑对话框控制器改 try/finally 释放 ([878cf96](https://github.com/1525745393/EmbyTok-Flutter/commit/878cf96a26ad2d0235bd5455563b2123b12b8d77))
+* 释放 test_mode 调试页未 dispose 的 TextEditingController ([965e5d1](https://github.com/1525745393/EmbyTok-Flutter/commit/965e5d1b7aa39d21212749dfd02e09c76a9f48a4))
+
 ## [2.415.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.10...v2.415.11) (2026-12-28)
 
 
