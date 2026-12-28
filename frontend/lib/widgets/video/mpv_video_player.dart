@@ -192,12 +192,18 @@ class MpvVideoPlayerState extends State<MpvVideoPlayer> {
       final start = startPosition ?? widget.startPosition;
       if (start > Duration.zero) {
         await player.seek(start);
-        if (!mounted || token != _reinitToken) return;
+        if (!mounted || token != _reinitToken) {
+          player.dispose();
+          return;
+        }
       }
 
       // 静音（media_kit 音量范围 0~100，见 toMpvVolume）
       await player.setVolume(widget.muted ? 0.0 : 100.0);
-      if (!mounted || token != _reinitToken) return;
+      if (!mounted || token != _reinitToken) {
+        player.dispose();
+        return;
+      }
 
       // 加载外挂字幕（本地模式 P3）：media_kit 用 setSubtitleTrack(uri) 加载
       for (final subPath in widget.externalSubtitlePaths) {
@@ -210,7 +216,10 @@ class MpvVideoPlayerState extends State<MpvVideoPlayer> {
               data: {'path': subPath, 'error': e.toString()});
         }
       }
-      if (!mounted || token != _reinitToken) return;
+      if (!mounted || token != _reinitToken) {
+        player.dispose();
+        return;
+      }
 
       // 监听播放结束
       _completeSub = player.stream.completed.listen((completed) {

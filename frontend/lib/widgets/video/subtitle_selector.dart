@@ -255,6 +255,7 @@ class SubtitleSelector extends ConsumerWidget {
             dialogTitle: '选择本地字幕文件',
           );
           if (result == null || result.files.single.path == null) return;
+          if (!context.mounted) return;
 
           final path = result.files.single.path!;
           final name = path.split(Platform.pathSeparator).last;

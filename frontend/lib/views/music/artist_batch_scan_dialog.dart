@@ -188,7 +188,7 @@ class _ArtistBatchScanDialogState extends ConsumerState<ArtistBatchScanDialog> {
       children: [
         _buildStatItem('成功', _success, Colors.green, scheme),
         _buildStatItem('失败', _failed, Colors.red, scheme),
-        _buildStatItem('跳过', _skipped, Colors.grey, scheme),
+        _buildStatItem('跳过', _skipped, scheme.onSurfaceVariant, scheme),
       ],
     );
   }

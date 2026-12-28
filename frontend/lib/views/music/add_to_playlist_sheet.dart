@@ -31,6 +31,7 @@ class _AddSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playlists = ref.watch(playlistsProvider);
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -84,10 +85,10 @@ class _AddSheet extends ConsumerWidget {
           ),
           const Divider(),
           if (playlists.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(kSpacingXl),
+            Padding(
+              padding: const EdgeInsets.all(kSpacingXl),
               child: Text('还没有歌单，先新建一个',
-                  style: TextStyle(color: Colors.grey)),
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
             ),
           ...playlists.map((pl) {
             final already = pl.songs.any((s) => s.id == song.id);

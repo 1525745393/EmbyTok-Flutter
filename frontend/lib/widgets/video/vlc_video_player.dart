@@ -92,7 +92,10 @@ class VlcVideoPlayerState extends State<VlcVideoPlayer> {
 
       if (!widget.isCurrentPage || widget.muted) {
         await controller.pause();
-        if (!mounted || token != _reinitToken) return;
+        if (!mounted || token != _reinitToken) {
+          controller.dispose();
+          return;
+        }
       }
       // 加载外挂字幕（本地模式 P3）
       for (final subPath in widget.externalSubtitlePaths) {
