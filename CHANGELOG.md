@@ -1,3 +1,10 @@
+## [2.415.16](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.15...v2.415.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* 人物作品列表与库浏览播放队列排除不可播合集 ([8488a18](https://github.com/1525745393/EmbyTok-Flutter/commit/8488a188b9a4c0f6e32076b109e4a9ca90b1c528))
+
 ## [2.415.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.14...v2.415.15) (2026-12-28)
 
 
