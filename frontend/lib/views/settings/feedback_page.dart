@@ -71,14 +71,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('反馈与帮助')),
       body: ListView(
         padding: const EdgeInsets.all(kSpacingLg),
         children: [
-          const Text(
+          Text(
             '遇到播放失败、闪退或连接问题？请描述问题，我们会尽快修复。',
-            style: TextStyle(fontSize: 14, color: Colors.grey),
+            style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           TextField(

@@ -87,6 +87,7 @@ class _SearchViewState extends ConsumerState<SearchView>
   Future<void> _toggleVoiceSearch() async {
     if (_isListening) {
       await _speech.stop();
+      if (!mounted) return;
       setState(() => _isListening = false);
       return;
     }
@@ -97,7 +98,7 @@ class _SearchViewState extends ConsumerState<SearchView>
         }
       },
     );
-    if (!available) return;
+    if (!available || !mounted) return;
     setState(() => _isListening = true);
     await _speech.listen(
       listenOptions: SpeechListenOptions(

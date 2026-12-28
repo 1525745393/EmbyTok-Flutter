@@ -173,6 +173,7 @@ String _fmtSize(num bytes) {
 class _StorageBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final used = ref.watch(downloadProvider).downloaded.values.fold<int>(
           0,
           (sum, s) => sum + s.fileSize,
@@ -185,10 +186,12 @@ class _StorageBar extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('已下载占用',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+              Text('已下载占用',
+                  style: TextStyle(
+                      fontSize: 12, color: scheme.onSurfaceVariant)),
               Text(_fmtSize(used),
-                  style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  style: TextStyle(
+                      fontSize: 12, color: scheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 4),
@@ -209,6 +212,7 @@ class _StorageBar extends ConsumerWidget {
 class _DownloadingTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final state = ref.watch(downloadProvider);
     final tasks = state.tasks
         .where((t) =>
@@ -268,7 +272,7 @@ class _DownloadingTab extends ConsumerWidget {
                   tooltip: '重试下载',
                 )
               : IconButton(
-                  icon: const Icon(Icons.cancel, color: Colors.grey),
+                  icon: Icon(Icons.cancel, color: scheme.onSurfaceVariant),
                   onPressed: () =>
                       ref.read(downloadProvider.notifier).cancel(t.songId),
                   tooltip: '取消下载',
@@ -320,7 +324,7 @@ class _DownloadedTab extends ConsumerWidget {
                       : Icons.radio_button_unchecked,
                   color: isSelected
                       ? Theme.of(context).colorScheme.primary
-                      : Colors.grey,
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 )
               : const Icon(Icons.music_note, size: 40),
           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -333,7 +337,8 @@ class _DownloadedTab extends ConsumerWidget {
           trailing: batchMode
               ? null
               : IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.grey),
+                  icon: Icon(Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                   onPressed: () => ref
                       .read(downloadProvider.notifier)
                       .deleteDownloaded(s.songId),

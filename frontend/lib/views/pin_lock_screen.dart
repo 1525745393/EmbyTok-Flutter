@@ -23,8 +23,12 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   }
 
   void _verify() {
-    final input = _controller.text;
+    final input = _controller.text.trim();
     final pin = ref.read(pinLockProvider);
+    if (input.isEmpty) {
+      setState(() => _error = '请输入 PIN');
+      return;
+    }
     if (input == pin) {
       ref.read(pinUnlockedProvider.notifier).state = true;
       context.go('/');

@@ -68,57 +68,63 @@ class PlaylistsView extends ConsumerWidget {
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
     final ctl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('新建歌单'),
-        content: TextField(
-          controller: ctl,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '歌单名称'),
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('新建歌单'),
+          content: TextField(
+            controller: ctl,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: '歌单名称'),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('创建')),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('创建')),
-        ],
-      ),
-    );
-    if (ok == true && ctl.text.trim().isNotEmpty) {
-      await ref.read(playlistsProvider.notifier).create(ctl.text);
+      );
+      if (ok == true && ctl.text.trim().isNotEmpty) {
+        await ref.read(playlistsProvider.notifier).create(ctl.text);
+      }
+    } finally {
+      ctl.dispose();
     }
-    ctl.dispose();
   }
 
   Future<void> _showRenameDialog(
       BuildContext context, WidgetRef ref, LocalPlaylist pl) async {
     final ctl = TextEditingController(text: pl.name);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('重命名歌单'),
-        content: TextField(
-          controller: ctl,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '歌单名称'),
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('重命名歌单'),
+          content: TextField(
+            controller: ctl,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: '歌单名称'),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('保存')),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('保存')),
-        ],
-      ),
-    );
-    if (ok == true && ctl.text.trim().isNotEmpty) {
-      await ref.read(playlistsProvider.notifier).rename(pl.id, ctl.text);
+      );
+      if (ok == true && ctl.text.trim().isNotEmpty) {
+        await ref.read(playlistsProvider.notifier).rename(pl.id, ctl.text);
+      }
+    } finally {
+      ctl.dispose();
     }
-    ctl.dispose();
   }
 
   Future<void> _confirmDelete(

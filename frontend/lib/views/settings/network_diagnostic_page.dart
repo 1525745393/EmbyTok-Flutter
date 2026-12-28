@@ -223,6 +223,7 @@ class _NetworkDiagnosticPageState extends State<NetworkDiagnosticPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('网络诊断')),
       body: ListView(
@@ -233,7 +234,7 @@ class _NetworkDiagnosticPageState extends State<NetworkDiagnosticPage> {
               padding: const EdgeInsets.only(bottom: kSpacingLg),
               child: Text(
                 '诊断目标：$_serverUrl',
-                style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
             ),
           SizedBox(
@@ -251,11 +252,11 @@ class _NetworkDiagnosticPageState extends State<NetworkDiagnosticPage> {
           ),
           const SizedBox(height: 24),
           if (_results.isEmpty && !_running)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.all(kSpacingXxl),
+                padding: const EdgeInsets.all(kSpacingXxl),
                 child: Text('点击"开始诊断"检测服务器连接状态',
-                    style: TextStyle(color: Colors.grey)),
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
               ),
             ),
           ..._results.map((r) => Card(

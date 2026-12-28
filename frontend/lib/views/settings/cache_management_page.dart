@@ -126,6 +126,7 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final total = _imageCacheSize + _logSize;
     return Scaffold(
       appBar: AppBar(title: const Text('缓存管理')),
@@ -178,7 +179,7 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
                   padding: const EdgeInsets.all(kSpacingLg),
                   child: Text(
                     '清理缓存不会影响登录状态和播放记录。图片缓存清理后，下次浏览时会重新加载。',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                   ),
                 ),
               ],

@@ -37,10 +37,11 @@ extension _SettingsRecommendRules2 on SettingsView {
                     ref.read(recommendMinRatingProvider.notifier).setRating(v);
                   },
                 ),
-                const Text(
+                Text(
                   '0 = 不过滤；越高越严格（小众片变少）',
-                  style:
-                      TextStyle(fontSize: _kFontSizeSmall, color: Colors.grey),
+                  style: TextStyle(
+                      fontSize: _kFontSizeSmall,
+                      color: Theme.of(dialogContext).colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -89,10 +90,11 @@ extension _SettingsRecommendRules2 on SettingsView {
                         .setMinRuntime(v.round());
                   },
                 ),
-                const Text(
+                Text(
                   '过滤测试片 / 预告片（默认 30s）',
-                  style:
-                      TextStyle(fontSize: _kFontSizeSmall, color: Colors.grey),
+                  style: TextStyle(
+                      fontSize: _kFontSizeSmall,
+                      color: Theme.of(dialogContext).colorScheme.onSurfaceVariant),
                 ),
               ],
             ),

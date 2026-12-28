@@ -43,6 +43,7 @@ class _ExpandableTextState extends State<ExpandableText> {
         maxLines: widget.maxLines,
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: renderObject.size.width);
+      if (!mounted) return;
       setState(() {
         _hasOverflow = textPainter.didExceedMaxLines;
       });
