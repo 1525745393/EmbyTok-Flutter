@@ -53,16 +53,18 @@ class _BoxsetDetailViewState extends ConsumerState<BoxsetDetailView> {
         }
         return;
       }
-      // 走缓存仓库（5min TTL）：合集详情页频繁返回时直接命中缓存
+      // 通过缓存仓库加载合集子项
       final cachedRepo = ref.read(cachedMediaRepositoryProvider);
-      final items = await cachedRepo.getChildren(
+      // 合集子项必须用 ParentId 查询；/Items/{id}/Children 端点对 BoxSet 不存在，会 404
+      final result = await cachedRepo.getBoxSetItems(
         widget.item.id,
+        limit: 100,
         serverUrl: serverUrl,
         token: token,
       );
       if (mounted) {
         setState(() {
-          _children = items;
+          _children = result.items;
           _loading = false;
         });
       }
