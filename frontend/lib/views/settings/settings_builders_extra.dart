@@ -496,13 +496,15 @@ class _NasMetadataSyncTileState extends ConsumerState<_NasMetadataSyncTile> {
     }
     // 持久化：service 内部同步更新字段并写 prefs（key 与本 tile 一致）
     await ref.read(artistMetadataServiceProvider).setNasSyncEnabled(value);
-    if (mounted) setState(() => _enabled = value);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(value ? 'NAS 元数据同步已开启' : 'NAS 元数据同步已关闭'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    if (mounted) {
+      setState(() => _enabled = value);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(value ? 'NAS 元数据同步已开启' : 'NAS 元数据同步已关闭'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   @override

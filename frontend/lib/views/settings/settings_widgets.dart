@@ -33,6 +33,7 @@ class _SmartCacheTileState extends State<_SmartCacheTile> {
   Future<void> _toggle(bool v) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('smart_cache_cleanup', v);
+    if (!mounted) return;
     setState(() => _enabledFuture = Future.value(v));
   }
 
