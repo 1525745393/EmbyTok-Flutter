@@ -98,6 +98,8 @@ mixin _EmbyDiscoveryApi3 on EmbyServerApiBase {
       'StartIndex': '$offset',
       'Recursive': 'true',
       'PersonIds': personId,
+      // 只要可播视频类，排除合集/人物/文件夹等非媒体条目
+      'IncludeItemTypes': 'Movie,Series,Episode,Video,MusicVideo',
       'Fields':
           'Overview,Genres,CommunityRating,RunTimeTicks,ProductionYear,ImageTags,UserData,People',
     };
@@ -124,6 +126,8 @@ mixin _EmbyDiscoveryApi3 on EmbyServerApiBase {
       'PersonIds': personIds.join(','),
       'SortBy': 'DateCreated,SortName',
       'SortOrder': 'Descending',
+      // 只要可播视频类，排除合集/人物/文件夹等非媒体条目
+      'IncludeItemTypes': 'Movie,Series,Episode,Video,MusicVideo',
       'Fields':
           'Overview,Genres,CommunityRating,RunTimeTicks,ProductionYear,ImageTags,UserData,People',
       'ExcludeItemTypes': 'Playlist',

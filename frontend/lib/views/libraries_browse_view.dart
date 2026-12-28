@@ -388,6 +388,9 @@ class _LibraryItemsList extends ConsumerStatefulWidget {
 
 class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
   List<MediaItem> _items = [];
+
+  /// 当前列表中是否存在可直接播放的条目（合集/人物/文件夹等不可播）
+  bool get _hasPlayable => _items.any((i) => i.canPlay);
   bool _isLoading = true;
   String? _error;
   int _startIndex = 0;
@@ -541,7 +544,8 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
       // 补齐失败时退化为已加载项，不阻塞播放
       AppLogger.error('播放全部：加载完整列表失败，使用已加载项', error: e);
     }
-    return all;
+    // 只保留可直接播放的类型：合集/人物/文件夹等不可播项不进播放队列
+    return all.where((i) => i.canPlay).toList();
   }
 
   /// 播放当前库全部影片（顺序，覆盖全库而非仅已加载分页）
@@ -1333,13 +1337,13 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
             icon: Icon(Icons.play_arrow,
                 size: 18, color: scheme.onSurfaceVariant),
             tooltip: '播放全部',
-            onPressed: _items.isEmpty ? null : _playAll,
+            onPressed: _hasPlayable ? _playAll : null,
           ),
           // 随机播放
           IconButton(
             icon: Icon(Icons.shuffle, size: 18, color: scheme.onSurfaceVariant),
             tooltip: '随机播放',
-            onPressed: _items.isEmpty ? null : _playRandom,
+            onPressed: _hasPlayable ? _playRandom : null,
           ),
         ],
       ),

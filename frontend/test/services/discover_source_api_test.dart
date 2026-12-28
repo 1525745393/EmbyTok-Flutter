@@ -183,6 +183,56 @@ void main() {
       expect(collections.single.itemCount, 30);
     });
 
+    test('getPersonItems：携带视频类型过滤与 PersonIds', () async {
+      List<String>? captured;
+      dioAdapter.onGet('/Items', (server) {
+        server.replyCallback(200, (options) {
+          expect(options.queryParameters['PersonIds'], 'p1');
+          captured = _types(options.queryParameters['IncludeItemTypes']);
+          return {
+            'Items': [
+              {'Id': 'm3', 'Name': '参演影片', 'Type': 'Movie', 'ProductionYear': 2024},
+            ],
+            'TotalRecordCount': 1,
+          };
+        });
+      });
+
+      final page = await api.getPersonItems(
+        'p1',
+        serverUrl: 'http://emby.test',
+        token: 'token-1',
+      );
+
+      expect(captured, _kVideoTypes.split(','));
+      expect(page.items.single.id, 'm3');
+    });
+
+    test('getItemsByPersonIds：携带视频类型过滤与 PersonIds', () async {
+      List<String>? captured;
+      dioAdapter.onGet('/Users/user-1/Items', (server) {
+        server.replyCallback(200, (options) {
+          expect(options.queryParameters['PersonIds'], 'p1,p2');
+          captured = _types(options.queryParameters['IncludeItemTypes']);
+          return {
+            'Items': [
+              {'Id': 'm4', 'Name': '参演影片', 'Type': 'Movie', 'ProductionYear': 2024},
+            ],
+            'TotalRecordCount': 1,
+          };
+        });
+      });
+
+      final page = await api.getItemsByPersonIds(
+        personIds: const ['p1', 'p2'],
+        serverUrl: 'http://emby.test',
+        token: 'token-1',
+      );
+
+      expect(captured, _kVideoTypes.split(','));
+      expect(page.items.single.id, 'm4');
+    });
+
     test('getTags：超过单页上限时分页拉取全量并去重', () async {
       final pages = [
         {
