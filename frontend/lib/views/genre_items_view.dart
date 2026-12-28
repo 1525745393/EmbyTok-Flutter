@@ -97,6 +97,7 @@ class _GenreItemsViewState extends ConsumerState<GenreItemsView> {
     if (_pendingLoad != null) {
       await _pendingLoad;
     }
+    if (!mounted) return;
     setState(() {
       _items.clear();
       _offset = 0;

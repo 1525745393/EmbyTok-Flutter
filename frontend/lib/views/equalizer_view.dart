@@ -73,6 +73,7 @@ class _EqualizerViewState extends ConsumerState<EqualizerView> {
                         value: _enabled,
                         onChanged: (v) async {
                           await equalizerService.setEnabled(v);
+                          if (!mounted) return;
                           setState(() => _enabled = v);
                         },
                       ),
