@@ -1,3 +1,10 @@
+## [2.415.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.10...v2.415.11) (2026-12-28)
+
+
+### Bug Fixes
+
+* 协调器 detach 后定时回调守卫，避免页面销毁后触发跳页 ([bb5e37f](https://github.com/1525745393/EmbyTok-Flutter/commit/bb5e37f00e9d85f9be2000457160b7d5f7a9f819))
+
 ## [2.415.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.9...v2.415.10) (2026-12-28)
 
 
