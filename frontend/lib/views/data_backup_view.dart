@@ -176,10 +176,11 @@ class _SectionTitle extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(kSpacingLg, kSpacingLg, kSpacingLg, kSpacingXs),
-      child:
-          Text(text, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+      child: Text(text,
+          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
     );
   }
 }

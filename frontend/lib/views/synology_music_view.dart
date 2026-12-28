@@ -406,7 +406,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
             ),
           ),
           // NAS 连接状态指示器（绿色=在线，灰色=离线）
-          _buildConnectionIndicator(auth, onGradient),
+          _buildConnectionIndicator(auth),
           // 头像入口（点击进入设置/个人中心）
           _buildAvatarEntry(onGradient),
         ],
@@ -415,7 +415,8 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
   }
 
   /// NAS 连接状态指示器
-  Widget _buildConnectionIndicator(SynologyAuthState auth, Color onGradient) {
+  Widget _buildConnectionIndicator(SynologyAuthState auth) {
+    final scheme = Theme.of(context).colorScheme;
     final isOnline = auth.isLoggedIn;
     return Tooltip(
       message: isOnline ? 'NAS 已连接：${auth.account ?? ''}' : 'NAS 未连接',
@@ -425,7 +426,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: isOnline ? Colors.greenAccent : Colors.grey,
+            color: isOnline ? Colors.greenAccent : scheme.onSurfaceVariant,
             shape: BoxShape.circle,
             boxShadow: isOnline
                 ? [

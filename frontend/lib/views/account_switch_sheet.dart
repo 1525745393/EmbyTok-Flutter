@@ -35,6 +35,7 @@ class _AccountSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(synoAccountsProvider);
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -45,17 +46,17 @@ class _AccountSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           if (state.accounts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(kSpacingXl),
-              child:
-                  Text('还没有保存的账号，点击下方添加', style: TextStyle(color: Colors.grey)),
+            Padding(
+              padding: const EdgeInsets.all(kSpacingXl),
+              child: Text('还没有保存的账号，点击下方添加',
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
             ),
           ...state.accounts.map((a) {
             final isCurrent = a.accountId == state.currentAccountId;
             return ListTile(
               leading: Icon(
                 isCurrent ? Icons.check_circle : Icons.person_outline,
-                color: isCurrent ? Colors.green : Colors.grey,
+                color: isCurrent ? Colors.green : scheme.onSurfaceVariant,
               ),
               title: Text(a.username),
               subtitle: Text(a.serverUrl,

@@ -130,9 +130,10 @@ class _ServerSwitchSheetState extends ConsumerState<_ServerSwitchSheet> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('当前没有可切换的在线台', style: TextStyle(color: Colors.grey)),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('当前没有可切换的在线台',
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
             )
           else
             ...items.map((item) {

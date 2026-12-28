@@ -49,19 +49,20 @@ class _EqualizerViewState extends ConsumerState<EqualizerView> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('均衡器')),
       body: SafeArea(
         child: !_inited
             ? LoadingStateCard.generic()
             : !_available
-                ? const Center(
+                ? Center(
                     child: Padding(
-                      padding: EdgeInsets.all(kSpacingXxl),
+                      padding: const EdgeInsets.all(kSpacingXxl),
                       child: Text(
                           '当前设备不支持硬件均衡器\n（需 Android AudioEffect，iOS 暂不支持）',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey)),
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
                     ),
                   )
                 : ListView(

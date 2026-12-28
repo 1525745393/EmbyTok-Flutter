@@ -194,7 +194,7 @@ class ProfileView extends ConsumerWidget {
                       height: 8,
                       decoration: BoxDecoration(
                         color:
-                            auth.isLoggedIn ? Colors.greenAccent : Colors.grey,
+                            auth.isLoggedIn ? Colors.greenAccent : scheme.onSurfaceVariant,
                         shape: BoxShape.circle,
                       ),
                     ),

@@ -205,6 +205,7 @@ class _OverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: kSpacingLg, horizontal: kSpacingSm),
@@ -218,10 +219,10 @@ class _OverviewCard extends StatelessWidget {
                 style:
                     const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             Text(unit,
-                style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
             const SizedBox(height: 4),
             Text(label,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -236,6 +237,7 @@ class _WeekBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final maxSecs =
         days.map((d) => d.seconds).fold<int>(0, (a, b) => a > b ? a : b);
     const weekLabels = ['一', '二', '三', '四', '五', '六', '日'];
@@ -243,7 +245,6 @@ class _WeekBarChart extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: days.asMap().entries.map((e) {
-        final i = e.key;
         final d = e.value;
         final isToday = d.date.year == today.year &&
             d.date.month == today.month &&
@@ -254,7 +255,7 @@ class _WeekBarChart extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(_fmtDur(d.seconds),
-                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               const SizedBox(height: 2),
               Container(
                 width: 16,
@@ -275,7 +276,7 @@ class _WeekBarChart extends StatelessWidget {
                       fontSize: 12,
                       color: isToday
                           ? Theme.of(context).colorScheme.primary
-                          : Colors.grey)),
+                          : scheme.onSurfaceVariant)),
             ],
           ),
         );
@@ -298,6 +299,7 @@ class _TopSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,10 +324,10 @@ class _TopSection extends StatelessWidget {
                   color: rank == 1
                       ? Colors.amber
                       : rank == 2
-                          ? Colors.grey
+                          ? scheme.onSurfaceVariant
                           : rank == 3
                               ? Colors.brown
-                              : Colors.grey,
+                              : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -337,7 +339,7 @@ class _TopSection extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12)),
             trailing: Text('${c.count}次',
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             onTap: onTap == null ? null : () => onTap!(c),
           );
         }),
