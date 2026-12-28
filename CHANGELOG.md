@@ -1,3 +1,10 @@
+## [2.415.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.7...v2.415.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* 收口设置/下载页中性灰并加固异步守卫与控制器释放 ([3d5ee2f](https://github.com/1525745393/EmbyTok-Flutter/commit/3d5ee2f1937250a042a968dd0e11c3e24be2b9e7))
+
 ## [2.415.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.6...v2.415.7) (2026-12-28)
 
 
