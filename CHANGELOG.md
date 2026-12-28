@@ -1,3 +1,10 @@
+## [2.415.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.12...v2.415.13) (2026-12-28)
+
+
+### Bug Fixes
+
+* 补全片分类与均衡器页 await 后的 mounted 守卫 ([e774001](https://github.com/1525745393/EmbyTok-Flutter/commit/e774001e7c18ce1ce98b7d1dd68dfd71f4dd75b1))
+
 ## [2.415.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.11...v2.415.12) (2026-12-28)
 
 
