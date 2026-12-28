@@ -429,11 +429,17 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
     final wasForeground = prev == AppLifecycleState.resumed;
     final isForeground = state == AppLifecycleState.resumed;
     final controller = ref.read(currentVideoControllerProvider);
-    final wasPlaying = controller?.value.isPlaying ?? false;
+    final handle = ref.read(currentPlayerControlProvider);
+    // 三引擎统一句柄优先：MPV/VLC 下 EXO controller 为 null，isPlaying 需从 handle 读取
+    final wasPlaying = handle?.isPlaying ?? controller?.value.isPlaying ?? false;
 
     if (wasForeground && !isForeground) {
       try {
-        controller?.pause();
+        if (handle != null) {
+          handle.pause();
+        } else {
+          controller?.pause();
+        }
       } catch (e) {
         // 切后台暂停失败不影响主流程，但记录日志以便问题可观测
         AppLogger.warn('切后台暂停播放失败', data: {'error': e.toString()});
@@ -447,7 +453,13 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
         () {
           if (mounted) {
             try {
-              controller?.play();
+              // 回前台时重新读取当前句柄/控制器，避免闭包持有已切换的旧实例
+              final resumeHandle = ref.read(currentPlayerControlProvider);
+              if (resumeHandle != null) {
+                resumeHandle.play();
+              } else {
+                ref.read(currentVideoControllerProvider)?.play();
+              }
             } catch (e) {
               // 回前台续播失败不影响主流程，但记录日志以便问题可观测
               AppLogger.warn('回前台恢复播放失败', data: {'error': e.toString()});

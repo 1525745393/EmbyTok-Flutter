@@ -63,6 +63,8 @@ class _VideoCommentsSheet extends ConsumerStatefulWidget {
 class _VideoCommentsSheetState extends ConsumerState<_VideoCommentsSheet> {
   final TextEditingController _inputController = TextEditingController();
   bool _submitting = false;
+  /// 输入是否非空：驱动发送按钮可点性与图标颜色（输入过程即时刷新）
+  bool _canSend = false;
   // P3：改为可重建（刷新重试时重新赋值）
   late Future<List<Map<String, dynamic>>> _tmdbFuture;
 
@@ -94,7 +96,10 @@ class _VideoCommentsSheetState extends ConsumerState<_VideoCommentsSheet> {
     } finally {
       // batch152：addComment 异常时也要复位提交态，避免发送按钮永久禁用
       if (mounted) {
-        setState(() => _submitting = false);
+        setState(() {
+          _submitting = false;
+          _canSend = false;
+        });
         _inputController.clear();
       }
     }
@@ -278,6 +283,8 @@ class _VideoCommentsSheetState extends ConsumerState<_VideoCommentsSheet> {
                       maxLength: 500,
                       maxLines: 1,
                       textInputAction: TextInputAction.send,
+                      onChanged: (v) =>
+                          setState(() => _canSend = v.trim().isNotEmpty),
                       onSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         hintText: '说点什么…（仅本机保存）',
@@ -302,13 +309,11 @@ class _VideoCommentsSheetState extends ConsumerState<_VideoCommentsSheet> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    onPressed: _submitting ? null : _submit,
+                    onPressed: (_submitting || !_canSend) ? null : _submit,
                     icon: Icon(
                       Icons.send,
                       size: 20,
-                      color: _inputController.text.trim().isEmpty
-                          ? scheme.onSurfaceVariant
-                          : scheme.primary,
+                      color: _canSend ? scheme.primary : scheme.onSurfaceVariant,
                     ),
                     tooltip: '发送',
                   ),

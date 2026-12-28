@@ -42,8 +42,8 @@ class WatchlistView extends ConsumerWidget {
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               childAspectRatio: 0.65,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
             ),
             itemCount: items.length,
             itemBuilder: (context, index) {

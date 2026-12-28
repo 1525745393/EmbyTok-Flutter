@@ -500,23 +500,23 @@ Widget _buildSortChip(String label, String mode) {
               isFavoriteTab: isFavoriteTab),
           // 加载更多提示
           if (hasScrollController && isLoadingMore)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: kSpacingLg),
+                padding: const EdgeInsets.symmetric(vertical: kSpacingLg),
                 child: Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Text(
                         '加载更多演员...',
                         style: TextStyle(
-                          color: Colors.grey,
+                          color: scheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -552,8 +552,6 @@ Widget _buildSortChip(String label, String mode) {
 
   Widget _buildEmptyState(
       {bool isSearchEmpty = false, bool isFavoriteEmpty = false}) {
-    final scheme = Theme.of(context).colorScheme;
-
     if (isSearchEmpty) {
       final query = ref.read(actorsProvider).searchQuery;
       return EmptyStateCard(
@@ -570,60 +568,10 @@ Widget _buildSortChip(String label, String mode) {
     }
 
     if (isFavoriteEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.favorite_border,
-              size: 64,
-              color: scheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '暂无关注的演员',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '快去关注你喜欢的演员吧',
-              style: TextStyle(
-                fontSize: 14,
-                color: scheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingSm),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.touch_app,
-                    size: 16,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '点击演员卡片上的爱心图标即可关注',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      return const EmptyStateCard(
+        icon: Icons.favorite_border,
+        title: '暂无关注的演员',
+        subtitle: '快去关注你喜欢的演员吧，点击卡片爱心即可关注',
       );
     }
 
@@ -764,6 +712,7 @@ Future<void> _restoreState() async {
   Future<void> _restoreScrollOffset() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final offset = prefs.getDouble(kStorageKeyActorsScrollOffset);
       if (offset != null && offset > 0 && _scrollController.hasClients) {
         final maxScroll = _scrollController.position.maxScrollExtent;

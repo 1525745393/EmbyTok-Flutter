@@ -8,6 +8,7 @@ import '../providers/local_video_provider.dart';
 import '../utils/app_preferences.dart' show FeedType;
 import '../utils/library_type_icon.dart';
 import 'loading_state_card.dart';
+import 'error_state_card.dart';
 import 'tv_focusable.dart';
 import '../utils/constants.dart';
 part 'library_selector_dialogs.dart';
@@ -248,48 +249,12 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                 // 解决：libraryListProvider 之前失败后缓存 error 状态，
                 //       旧实现只显示「加载失败」让用户无解
                 error: (err, _) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(kSpacingXl),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: scheme.onSurface.withValues(alpha: 0.5),
-                          size: 48,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '加载失败',
-                          style: TextStyle(
-                            color: scheme.onSurface,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          err.toString(),
-                          textAlign: TextAlign.center,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: scheme.onSurface.withValues(alpha: 0.6),
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: const Text('重试'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: scheme.primary,
-                          ),
-                          // 重试 = 重新 invalidate，强制重跑 FutureProvider
-                          onPressed: () => ref.invalidate(libraryListProvider),
-                        ),
-                      ],
-                    ),
+                  child: ErrorStateCard(
+                    title: '加载失败',
+                    subtitle: err.toString(),
+                    actionLabel: '重试',
+                    // 重试 = 重新 invalidate，强制重跑 FutureProvider
+                    onAction: () => ref.invalidate(libraryListProvider),
                   ),
                 ),
                 data: (_) => _buildGridContent(
@@ -478,8 +443,8 @@ class _LibrarySelectorState extends ConsumerState<LibrarySelector> {
                         },
                   gradientColors: disabled
                       ? [
-                          Colors.grey.withValues(alpha: 0.3),
-                          Colors.grey.withValues(alpha: 0.1),
+                          scheme.onSurfaceVariant.withValues(alpha: 0.3),
+                          scheme.onSurfaceVariant.withValues(alpha: 0.1),
                         ]
                       : [
                           Colors.green.withValues(alpha: 0.5),

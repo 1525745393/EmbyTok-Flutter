@@ -23,7 +23,6 @@ export 'video_gesture_mixin.dart';
 
 // 工具栏与动画
 export 'top_tool_bar.dart';
-export 'heart_animation.dart';
 
 // 视频工具
 // 注意：hide showSubtitleSelector 避免与 subtitle_selector.dart 中的同名函数冲突

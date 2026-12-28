@@ -23,7 +23,6 @@ test/
 ├── utils/                    # 工具函数测试
 │   └── formatters_test.dart
 ├── widgets/                  # Widget 测试
-│   ├── heart_animation_test.dart
 │   └── subtitle_renderer_test.dart
 ├── test_utils.dart           # 测试工具类
 ├── widget_test.dart          # 基础 widget 测试
@@ -47,7 +46,7 @@ flutter test
 
 ```bash
 # 运行单个测试文件
-flutter test test/widgets/heart_animation_test.dart
+flutter test test/widgets/subtitle_renderer_test.dart
 
 # 运行特定目录下的所有测试
 flutter test test/models/
@@ -57,9 +56,6 @@ flutter test test/models/
 
 ```bash
 # 按名称过滤测试
-flutter test --name "HeartAnimation"
-
-# 使用正则表达式过滤
 flutter test --name "subtitle.*"
 ```
 
