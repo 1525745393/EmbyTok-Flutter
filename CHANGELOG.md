@@ -1,3 +1,10 @@
+## [2.415.15](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.14...v2.415.15) (2026-12-28)
+
+
+### Bug Fixes
+
+* 合集详情子项改用ParentId查询，修复/Children端点404 ([a598920](https://github.com/1525745393/EmbyTok-Flutter/commit/a598920ee05758f0f336a62981f9e03dc72c58fc))
+
 ## [2.415.14](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.13...v2.415.14) (2026-12-28)
 
 
