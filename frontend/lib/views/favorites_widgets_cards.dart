@@ -195,7 +195,7 @@ class _PersonTile extends ConsumerWidget {
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.error.withValues(alpha: 0.12),
+                color: scheme.surface.withValues(alpha: 0.3),
                 border: Border.all(
                     color: scheme.outlineVariant.withValues(alpha: 0.35)),
               ),
@@ -214,14 +214,14 @@ class _PersonTile extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: scheme.error.withValues(alpha: 0.65),
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
                     )
                   : Center(
                       child: Icon(Icons.person,
-                          color: scheme.error.withValues(alpha: 0.65),
+                          color: scheme.onSurface.withValues(alpha: 0.5),
                           size: 22),
                     ),
             ),

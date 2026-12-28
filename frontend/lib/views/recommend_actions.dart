@@ -144,8 +144,8 @@ extension _RecommendViewActions on _RecommendViewState {
                 // P0-2：搜索无结果 → 搜索空态；非搜索态空列表 → 分类空态
                 // （两种空态均保持可滚动，避免下拉刷新失效）
                 ? (isSearching
-                    ? _buildSearchEmpty(scheme)
-                    : _buildListEmpty(state, scheme))
+                    ? _buildSearchEmpty()
+                    : _buildListEmpty(state))
                 : GridView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(kSpacingSm),
@@ -239,39 +239,24 @@ extension _RecommendViewActions on _RecommendViewState {
     );
   }
 
-  Widget _buildSearchEmpty(ColorScheme scheme) {
+  Widget _buildSearchEmpty() {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: SizedBox(
           height: constraints.maxHeight,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.search_off,
-                    size: 48, color: scheme.onSurfaceVariant),
-                const SizedBox(height: 12),
-                Text(
-                  '未找到匹配「$_searchQuery」的内容',
-                  style:
-                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () => _searchController.clear(),
-                  icon: const Icon(Icons.clear, size: 18),
-                  label: const Text('清空搜索'),
-                ),
-              ],
-            ),
+          child: EmptyStateCard(
+            icon: Icons.search_off,
+            title: '未找到匹配「$_searchQuery」的内容',
+            actionLabel: '清空搜索',
+            onAction: _searchController.clear,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildListEmpty(RecommendState state, ColorScheme scheme) {
+  Widget _buildListEmpty(RecommendState state) {
     // 追剧标签空态：引导用户去收藏演员（不再回退 NextUp）
     if (state.selectedTag == RecommendSource.nextUp.key) {
       return LayoutBuilder(
@@ -279,37 +264,13 @@ extension _RecommendViewActions on _RecommendViewState {
           physics: const AlwaysScrollableScrollPhysics(),
           child: SizedBox(
             height: constraints.maxHeight,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.person_search_outlined,
-                      size: 48, color: scheme.onSurfaceVariant),
-                  const SizedBox(height: 12),
-                  Text(
-                    '还没有关注任何演员',
-                    style:
-                        TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      '去演员页关注喜欢的演员后，这里会展示他们的最新作品',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: scheme.onSurfaceVariant, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        ref.read(recommendProvider.notifier).refresh(),
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('刷新'),
-                  ),
-                ],
-              ),
+            child: EmptyStateCard(
+              icon: Icons.person_search_outlined,
+              title: '还没有关注任何演员',
+              subtitle: '去演员页关注喜欢的演员后，这里会展示他们的最新作品',
+              actionLabel: '刷新',
+              onAction: () =>
+                  ref.read(recommendProvider.notifier).refresh(),
             ),
           ),
         ),
@@ -320,27 +281,12 @@ extension _RecommendViewActions on _RecommendViewState {
         physics: const AlwaysScrollableScrollPhysics(),
         child: SizedBox(
           height: constraints.maxHeight,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.video_library_outlined,
-                    size: 48, color: scheme.onSurfaceVariant),
-                const SizedBox(height: 12),
-                Text(
-                  '当前分类下暂无内容',
-                  style:
-                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      ref.read(recommendProvider.notifier).refresh(),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('刷新'),
-                ),
-              ],
-            ),
+          child: EmptyStateCard(
+            icon: Icons.video_library_outlined,
+            title: '当前分类下暂无内容',
+            actionLabel: '刷新',
+            onAction: () =>
+                ref.read(recommendProvider.notifier).refresh(),
           ),
         ),
       ),

@@ -18,10 +18,12 @@ void showChapterPicker({
 }) {
   showModalBottomSheet(
     context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    builder: (ctx) {
+      final scheme = Theme.of(ctx).colorScheme;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           const Padding(
             padding: EdgeInsets.all(kSpacingLg),
             child: Text(
@@ -39,10 +41,10 @@ void showChapterPicker({
                 return ListTile(
                   leading: Text(
                     mmss,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 13,
-                      color: Colors.grey,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   title: Text(
@@ -59,8 +61,9 @@ void showChapterPicker({
             ),
           ),
         ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }
 

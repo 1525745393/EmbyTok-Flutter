@@ -1,5 +1,5 @@
 // TV 遥控器焦点高亮组件
-// 为任意子组件添加 D-pad 焦点支持：粉色圆角边框 + 缩放 1.05 动画
+// 为任意子组件添加 D-pad 焦点支持：主题主色圆角边框 + 缩放 1.05 动画
 // 用于 TV 模式下的按钮、卡片、Chip 等可聚焦元素
 
 import 'package:flutter/material.dart';
@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 /// TV 焦点高亮容器
 ///
-/// 包裹任意子组件，在获得焦点时显示粉色圆角边框 + 缩放 1.05 动画。
+/// 包裹任意子组件，在获得焦点时显示主题主色圆角边框 + 缩放 1.05 动画。
 /// 支持点击回调，兼容触屏和 D-pad 遥控器。
 class TvFocusable extends StatefulWidget {
 

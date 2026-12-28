@@ -17,6 +17,7 @@ class PlaylistDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final list = ref.watch(playlistsProvider);
     final pl = list.where((p) => p.id == playlistId).firstOrNull;
     if (pl == null) {
@@ -101,7 +102,7 @@ class PlaylistDetailView extends ConsumerWidget {
                                   .read(playlistsProvider.notifier)
                                   .removeSong(pl.id, pl.songs[i].id),
                             ),
-                            const Icon(Icons.drag_handle, color: Colors.grey),
+                            Icon(Icons.drag_handle, color: scheme.onSurfaceVariant),
                           ],
                         ),
                         onTap: () => ref

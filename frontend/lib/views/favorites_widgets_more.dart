@@ -410,8 +410,8 @@ class _FavoritesCategoryViewState extends ConsumerState<FavoritesCategoryView> {
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: crossAxisCount,
         childAspectRatio: aspectRatio,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+        crossAxisSpacing: _kGridCrossAxisSpacing,
+        mainAxisSpacing: _kGridMainAxisSpacing,
       ),
       itemCount: items.length + (hasMore ? 1 : 0),
       itemBuilder: (context, index) {
@@ -508,8 +508,8 @@ class _GridCard extends ConsumerWidget {
                     else
                       _gridPlaceholder(category, scheme),
                     Positioned(
-                      top: 6,
-                      right: 6,
+                      top: _kHeartBadgeOffset,
+                      right: _kHeartBadgeOffset,
                       child: Icon(
                         Icons.favorite,
                         color: scheme.primary,
