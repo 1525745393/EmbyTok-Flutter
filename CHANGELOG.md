@@ -1,3 +1,10 @@
+## [2.415.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.9...v2.415.10) (2026-12-28)
+
+
+### Bug Fixes
+
+* DiscoverNotifier dispose 取消待触发防抖 Timer，避免失效窗口拖住依赖链 ([81e0c05](https://github.com/1525745393/EmbyTok-Flutter/commit/81e0c05f7074b6817a36ed98cb55bf82ea04f346))
+
 ## [2.415.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.8...v2.415.9) (2026-12-28)
 
 
