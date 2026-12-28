@@ -172,7 +172,6 @@ class SearchNotifier extends StateNotifier<SearchState> {
       case SearchCategory.persons:
         return null;
       case SearchCategory.all:
-      default:
         return null;
     }
   }

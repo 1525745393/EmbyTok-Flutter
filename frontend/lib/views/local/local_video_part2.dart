@@ -309,7 +309,6 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
 
   /// 每集详情缓存：'season-episode' -> {name, overview, stillPath}（key 含季号避免多季冲突）
   final Map<String, Map<String, dynamic>> _epInfo = {};
-  bool _loadedEpInfo = false;
 
   @override
   void initState() {
@@ -353,7 +352,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
           });
         }
       }));
-      if (mounted) setState(() => _loadedEpInfo = true);
+      if (mounted) setState(() {});
     }
   }
 

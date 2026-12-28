@@ -50,8 +50,6 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
     final list = [...items];
     double gR(String h) => state.scrapedMap[h]?.rating ?? 0;
     int gY(String h) => state.scrapedMap[h]?.year ?? 0;
-    int cmp(dynamic a, dynamic b) =>
-        Comparable.compare(a is Comparable ? a : 0, b is Comparable ? b : 0);
     void r() => list.sort((a, b) {
           int r;
           // 每个 case 必须 break：fallthrough 会把比较结果一路覆盖到 default r=0，全部排序失效（batch 30 F1）

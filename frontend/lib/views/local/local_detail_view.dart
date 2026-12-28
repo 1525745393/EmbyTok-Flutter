@@ -84,8 +84,6 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                   final oldScraped = ref
                       .read(localVideoProvider)
                       .scrapedMap[widget.item.pathHash];
-                  final oldPosterPath = oldScraped?.posterPath;
-                  final oldBackdropPath = oldScraped?.backdropPath;
                   messenger
                       .showSnackBar(const SnackBar(content: Text('正在重新刮削…')));
                   try {
