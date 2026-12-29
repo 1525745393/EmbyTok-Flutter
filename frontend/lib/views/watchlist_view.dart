@@ -66,12 +66,17 @@ class WatchlistView extends ConsumerWidget {
                         cacheManager: AppImageCacheManager.thumbnail,
                         placeholder: (_, __) => Container(
                           color: scheme.surfaceContainerHighest,
-                          child: const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2)),
+                          child: Center(
+                            child: Icon(Icons.movie_outlined,
+                                size: 32, color: scheme.outline),
+                          ),
                         ),
                         errorWidget: (_, __, ___) => Container(
                           color: scheme.surfaceContainerHighest,
-                          child: const Icon(Icons.movie, size: 36),
+                          child: Center(
+                            child: Icon(Icons.broken_image_outlined,
+                                size: 32, color: scheme.outline),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -96,7 +101,7 @@ class WatchlistView extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11,
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),
                           ),

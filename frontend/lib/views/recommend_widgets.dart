@@ -49,31 +49,11 @@ class _RecommendCard extends ConsumerWidget {
                       fit: BoxFit.cover,
                       cacheManager: AppImageCacheManager.thumbnail,
                       memCacheWidth: 300,
-                      placeholder: (context, url) => Container(
-                        color: scheme.surfaceContainerHighest,
-                        child: const Center(
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => Container(
-                        color: scheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.movie_outlined,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
+                      placeholder: (context, url) => _coverPlaceholder(scheme),
+                      errorWidget: (context, url, error) =>
+                          _coverPlaceholder(scheme, icon: Icons.broken_image_outlined),
                     )
-                  : Container(
-                      color: scheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.movie_outlined,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
+                  : _coverPlaceholder(scheme),
             ),
           ),
           const SizedBox(height: 4),
@@ -82,11 +62,23 @@ class _RecommendCard extends ConsumerWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
               color: scheme.onSurface,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 封面占位/错误兜底：主题底色 + 居中图标，与 PosterCard 口径一致
+  Widget _coverPlaceholder(ColorScheme scheme,
+      {IconData icon = Icons.movie_outlined}) {
+    return Container(
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(icon, size: 32, color: scheme.outline),
       ),
     );
   }

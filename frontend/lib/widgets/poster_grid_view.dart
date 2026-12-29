@@ -434,25 +434,12 @@ class _PosterCard extends ConsumerWidget {
                 fit: BoxFit.cover,
                 httpHeaders: item.authHeaders(authState.token),
                 memCacheWidth: 400,
-                placeholder: (_, __) => Container(
-                  color: scheme.surface.withValues(alpha: 0.3),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                        color: scheme.primary, strokeWidth: 2),
-                  ),
-                ),
-                errorWidget: (_, __, ___) => Container(
-                  color: scheme.surface.withValues(alpha: 0.3),
-                  child: Icon(Icons.broken_image,
-                      color: scheme.onSurface.withValues(alpha: 0.4)),
-                ),
+                placeholder: (_, __) => _coverPlaceholder(scheme),
+                errorWidget: (_, __, ___) =>
+                    _coverPlaceholder(scheme, icon: Icons.broken_image_outlined),
               )
             else
-              Container(
-                color: scheme.surface.withValues(alpha: 0.3),
-                child: Icon(Icons.movie,
-                    color: scheme.onSurface.withValues(alpha: 0.4)),
-              ),
+              _coverPlaceholder(scheme),
             // "正在播放"角标：左上角小播放图标
             if (isPlaying)
               Positioned(
@@ -505,8 +492,8 @@ class _PosterCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -525,6 +512,17 @@ class _PosterCard extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 封面占位/错误兜底：主题底色 + 居中图标，与 PosterCard 口径一致
+  Widget _coverPlaceholder(ColorScheme scheme,
+      {IconData icon = Icons.movie_outlined}) {
+    return Container(
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(icon, size: 32, color: scheme.outline),
       ),
     );
   }
