@@ -1,3 +1,10 @@
+## [2.415.17](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.16...v2.415.17) (2026-12-29)
+
+
+### Bug Fixes
+
+* 手势交互加固——进度条与悬浮按钮补取消清理、双击坐标判空回退、弹层跳转 mounted 守卫 ([6bd8257](https://github.com/1525745393/EmbyTok-Flutter/commit/6bd825783bb9bf4b52aa75cb396ed8e5e6dec01c))
+
 ## [2.415.16](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.15...v2.415.16) (2026-12-28)
 
 
