@@ -194,9 +194,13 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                     embyServerUrl: auth.embyServerUrl,
                     apiKey: auth.token,
                   );
-                  return GestureDetector(
-                    onTap: () => context.push(_browseItemRoute(item), extra: item),
-                    child: SizedBox(
+                  return Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => context.push(_browseItemRoute(item), extra: item),
+                      child: SizedBox(
                       width: 180,
                       child: Stack(
                         children: [
@@ -215,7 +219,10 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                               cacheManager: AppImageCacheManager.thumbnail,
                               errorWidget: (_, __, ___) => Container(
                                 color: scheme.surfaceContainerHighest,
-                                child: const Icon(Icons.movie, size: 36),
+                                child: Center(
+                                  child: Icon(Icons.movie_outlined,
+                                      size: 32, color: scheme.outline),
+                                ),
                               ),
                             ),
                           ),
@@ -268,6 +275,7 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   );
                 },
@@ -334,28 +342,37 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
             separatorBuilder: (_, __) => const SizedBox(width: 20),
             itemBuilder: (context, index) {
               final selected = index == _currentLibraryTab;
-              return GestureDetector(
-                onTap: () => setState(() => _currentLibraryTab = index),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _libraryTabs[index],
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.normal,
-                        color:
-                            selected ? scheme.primary : scheme.onSurfaceVariant,
-                      ),
+              return Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _currentLibraryTab = index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _libraryTabs[index],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.normal,
+                            color: selected
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: 2,
+                          width: 24,
+                          color: selected ? scheme.primary : Colors.transparent,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Container(
-                      height: 2,
-                      width: 24,
-                      color: selected ? scheme.primary : Colors.transparent,
-                    ),
-                  ],
+                  ),
                 ),
               );
             },
@@ -831,8 +848,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                 return const SizedBox.shrink();
               }
               final item = _folderItems[index];
-              final isFolder = item.type.toLowerCase() == 'folder' ||
-                  item.type.toLowerCase() == 'collectionfolder';
+              final isFolder = item.isFolder;
               return ListTile(
                 leading: Icon(
                   isFolder ? Icons.folder : Icons.movie,
@@ -1613,33 +1629,43 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                     apiKey: auth.token,
                     maxWidth: 1280,
                   );
-                  return GestureDetector(
-                    onTap: _selectionMode
-                        ? () => _toggleSelection(item.id)
-                        : () => context.push(_browseItemRoute(item), extra: item),
-                    onLongPress: _selectionMode
-                        ? null
-                        : () => _enterSelectionMode(item.id),
-                    child: ClipRRect(
+                  return Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (backdrop != null)
-                            CachedNetworkImage(
-                              imageUrl: backdrop,
-                              fit: BoxFit.cover,
-                              cacheManager: AppImageCacheManager.thumbnail,
-                              errorWidget: (_, __, ___) => Container(
+                      onTap: _selectionMode
+                          ? () => _toggleSelection(item.id)
+                          : () => context.push(_browseItemRoute(item), extra: item),
+                      onLongPress: _selectionMode
+                          ? null
+                          : () => _enterSelectionMode(item.id),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (backdrop != null)
+                              CachedNetworkImage(
+                                imageUrl: backdrop,
+                                fit: BoxFit.cover,
+                                cacheManager: AppImageCacheManager.thumbnail,
+                                errorWidget: (_, __, ___) => Container(
+                                  color: scheme.surfaceContainerHighest,
+                                  child: Center(
+                                    child: Icon(Icons.broken_image_outlined,
+                                        size: 32, color: scheme.outline),
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
                                 color: scheme.surfaceContainerHighest,
-                                child: const Icon(Icons.movie, size: 48),
+                                child: Center(
+                                  child: Icon(Icons.movie_outlined,
+                                      size: 32, color: scheme.outline),
+                                ),
                               ),
-                            )
-                          else
-                            Container(
-                              color: scheme.surfaceContainerHighest,
-                              child: const Icon(Icons.movie, size: 48),
-                            ),
                           // 底部渐变 + 标题
                           Positioned(
                             left: 0,
@@ -1678,6 +1704,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                             ),
                         ],
                       ),
+                    ),
                     ),
                   );
                 }
@@ -1991,13 +2018,18 @@ class _LibraryListItem extends ConsumerWidget {
                               memCacheWidth: 120,
                               errorWidget: (_, __, ___) => Container(
                                 color: scheme.surfaceContainerHighest,
-                                child:
-                                    const Icon(Icons.movie_outlined, size: 24),
+                                child: Center(
+                                  child: Icon(Icons.broken_image_outlined,
+                                      size: 24, color: scheme.outline),
+                                ),
                               ),
                             )
                           : Container(
                               color: scheme.surfaceContainerHighest,
-                              child: const Icon(Icons.movie_outlined, size: 24),
+                              child: Center(
+                                child: Icon(Icons.movie_outlined,
+                                    size: 24, color: scheme.outline),
+                              ),
                             ),
                     ),
                   ),

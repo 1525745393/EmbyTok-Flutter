@@ -617,5 +617,25 @@ void main() {
         expect(make('movie').canPlay, true);
       });
     });
+
+    group('isFolder 文件夹判据', () {
+      MediaItem make(String type) => MediaItem(id: 'x', title: 't', type: type);
+
+      test('Folder 与 CollectionFolder 判定为文件夹', () {
+        expect(make('Folder').isFolder, true);
+        expect(make('CollectionFolder').isFolder, true);
+      });
+
+      test('类型判断大小写不敏感', () {
+        expect(make('folder').isFolder, true);
+        expect(make('collectionfolder').isFolder, true);
+      });
+
+      test('媒体/合集/人物等非文件夹类型返回 false', () {
+        expect(make('Movie').isFolder, false);
+        expect(make('BoxSet').isFolder, false);
+        expect(make('Person').isFolder, false);
+      });
+    });
   });
 }

@@ -504,6 +504,7 @@ class MediaItem {
   bool get isBoxSet => type.toLowerCase() == 'boxset';
   bool get isPerson => type.toLowerCase() == 'person';
   bool get isMusicVideo => type.toLowerCase() == 'musicvideo';
+  bool get isFolder => type.toLowerCase() == 'folder' || type.toLowerCase() == 'collectionfolder';
 
   /// 是否为可直接播放的媒体类型。
   /// 合集（BoxSet）、人物（Person）、文件夹等不可播类型不应展示播放按钮或进入播放页。
