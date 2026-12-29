@@ -144,6 +144,7 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                 icon: const Icon(Icons.refresh, size: 18),
                 tooltip: '刷新继续观看',
                 color: scheme.onSurfaceVariant,
+                visualDensity: VisualDensity.compact,
                 onPressed: () => ref.invalidate(resumeItemsProvider),
               ),
             ],
@@ -1054,6 +1055,8 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                 _selectedYear = null;
                 _filterLabel = '全部';
                 _minRating = 0; // batch31-F1 一并清除评分筛选
+                _showGenreFilter = false;
+                _showYearFilter = false;
                 _showRatingFilter = false;
                 _searchQuery = '';
                 _searchController.clear();
@@ -1134,6 +1137,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
           IconButton(
             icon: const Icon(Icons.close),
             tooltip: '退出选择',
+            visualDensity: VisualDensity.compact,
             onPressed: _exitSelectionMode,
           ),
           Text(
@@ -1148,12 +1152,14 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
           IconButton(
             icon: const Icon(Icons.favorite_border),
             tooltip: '收藏所选',
+            visualDensity: VisualDensity.compact,
             onPressed: _bulkBusy ? null : _batchFavorite,
           ),
           IconButton(
             icon: const Icon(Icons.favorite),
             tooltip: '取消收藏所选',
             color: Colors.red,
+            visualDensity: VisualDensity.compact,
             onPressed: _bulkBusy ? null : _batchUnfavorite,
           ),
         ],
@@ -1290,6 +1296,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                 : _viewMode == 1
                     ? '横版海报'
                     : '列表视图',
+            visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _viewMode = (_viewMode + 1) % 3),
           ),
           // 网格密度切换（仅竖版网格视图时可用）
@@ -1301,6 +1308,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                 color: scheme.onSurfaceVariant,
               ),
               tooltip: '切换卡片大小',
+              visualDensity: VisualDensity.compact,
               onPressed: () => setState(() =>
                   _gridDensity = _gridDensity >= 3 ? 1 : _gridDensity + 1),
             ),
@@ -1320,6 +1328,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
               }
             },
             tooltip: '搜索',
+            visualDensity: VisualDensity.compact,
           ),
           // 类型筛选按钮
           IconButton(
@@ -1331,6 +1340,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                   : scheme.onSurfaceVariant,
             ),
             tooltip: _selectedGenre != null ? '类型: $_selectedGenre' : '按类型筛选',
+            visualDensity: VisualDensity.compact,
             onPressed: () =>
                 setState(() => _showGenreFilter = !_showGenreFilter),
           ),
@@ -1346,6 +1356,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                   : scheme.onSurfaceVariant,
             ),
             tooltip: _selectedYear != null ? '年份: $_selectedYear' : '按年份筛选',
+            visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _showYearFilter = !_showYearFilter),
           ),
           // 播放全部（顺序）
@@ -1353,12 +1364,14 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
             icon: Icon(Icons.play_arrow,
                 size: 18, color: scheme.onSurfaceVariant),
             tooltip: '播放全部',
+            visualDensity: VisualDensity.compact,
             onPressed: _hasPlayable ? _playAll : null,
           ),
           // 随机播放
           IconButton(
             icon: Icon(Icons.shuffle, size: 18, color: scheme.onSurfaceVariant),
             tooltip: '随机播放',
+            visualDensity: VisualDensity.compact,
             onPressed: _hasPlayable ? _playRandom : null,
           ),
         ],
