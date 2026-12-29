@@ -223,6 +223,10 @@ class _SeekableProgressBarState extends State<SeekableProgressBar> {
                 }
                 setState(() => _isDragging = false);
               },
+              // 拖动被垂直滚动/返回手势等抢占取消时，复位拖动态，避免预览条残留
+              onHorizontalDragCancel: () {
+                setState(() => _isDragging = false);
+              },
               child: Container(
                 height: barHeight,
                 width: totalWidth,

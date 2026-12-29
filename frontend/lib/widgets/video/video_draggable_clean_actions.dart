@@ -125,6 +125,14 @@ class DraggableCleanActionsState extends ConsumerState<DraggableCleanActions> {
     }
   }
 
+  /// 结束/取消拖动时清理拖动态（PointerUp 与 PointerCancel 共用）
+  void _resetDragState() {
+    _startPointer = null;
+    _startOffset = null;
+    if (_isDragging) setState(() => _isDragging = false);
+    _dragDistance = 0.0;
+  }
+
   @override
   void dispose() {
     _autoHideTimer?.cancel();
@@ -234,12 +242,9 @@ class DraggableCleanActionsState extends ConsumerState<DraggableCleanActions> {
                   });
                 }
               },
-              onPointerUp: (_) {
-                _startPointer = null;
-                _startOffset = null;
-                if (_isDragging) setState(() => _isDragging = false);
-                _dragDistance = 0.0;
-              },
+              onPointerUp: (_) => _resetDragState(),
+              // 指针被系统抢占取消时同样清理拖动态，避免下次拖动延续旧起点
+              onPointerCancel: (_) => _resetDragState(),
               child: IgnorePointer(
                 // 隐藏时不接收点击，避免透明区域拦截手势
                 ignoring: _isDragging || _isHidden,

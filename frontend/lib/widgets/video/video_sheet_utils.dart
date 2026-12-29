@@ -739,15 +739,16 @@ class _SimilarSectionState extends ConsumerState<_SimilarSection> {
                   );
                   return GestureDetector(
                     onTap: () {
+                      if (item.id.isEmpty) return;
                       final navigator = Navigator.of(context);
                       navigator.pop();
-                      if (item.id.isNotEmpty) {
-                        context.push('/play/${item.id}', extra: {
-                          'item': item,
-                          'items': items,
-                          'source': 'similar',
-                        });
-                      }
+                      // pop 关闭弹层后原 context 可能已卸载，跳转前判 mounted
+                      if (!context.mounted) return;
+                      context.push('/play/${item.id}', extra: {
+                        'item': item,
+                        'items': items,
+                        'source': 'similar',
+                      });
                     },
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -1020,7 +1021,10 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
     if (_transformationController.value != Matrix4.identity()) {
       _transformationController.value = Matrix4.identity();
     } else {
-      final position = _doubleTapDetails!.localPosition;
+      // 双击 down 先于 tap 通常非空；异常时序下回退到画布中心点，避免空断言 NPE
+      final viewSize = MediaQuery.sizeOf(context);
+      final position = _doubleTapDetails?.localPosition ??
+          Offset(viewSize.width / 2, viewSize.height / 2);
       // batch37-F2：以点击点为缩放中心（T(p)·S(2)·T(-p)）。
       // 原实现 T(-2p)·S(2) 会把点击点映射到画布原点，导致双击放大中心偏移。
       _transformationController.value = Matrix4.identity()
