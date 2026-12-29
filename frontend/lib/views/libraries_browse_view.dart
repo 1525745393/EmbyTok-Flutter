@@ -1216,7 +1216,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: ChoiceChip(
-                label: Text(label, style: const TextStyle(fontSize: 12)),
+                label: Text(label, style: const TextStyle(fontSize: kFontSizeBodySmall)),
                 selected: selected,
                 onSelected: (_) {
                   if (_sortLabel != label) {
@@ -1254,7 +1254,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: ChoiceChip(
-                label: Text(label, style: const TextStyle(fontSize: 12)),
+                label: Text(label, style: const TextStyle(fontSize: kFontSizeBodySmall)),
                 selected: selected,
                 onSelected: (_) {
                   if (_filterLabel != label) {
@@ -1272,8 +1272,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
             icon: Icon(
               Icons.star_border,
               size: 18,
-              color:
-                  _minRating > 0 ? Colors.amber[700] : scheme.onSurfaceVariant,
+              color: _minRating > 0 ? scheme.primary : scheme.onSurfaceVariant,
             ),
             tooltip: '评分筛选',
             visualDensity: VisualDensity.compact,
@@ -1412,7 +1411,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                     ),
                   ),
                 ChoiceChip(
-                  label: const Text('全部', style: TextStyle(fontSize: 12)),
+                  label: const Text('全部', style: TextStyle(fontSize: kFontSizeBodySmall)),
                   selected: _selectedGenre == null,
                   onSelected: (_) {
                     setState(() {
@@ -1426,7 +1425,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
                 ...sorted.map((g) => Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: ChoiceChip(
-                        label: Text(g, style: const TextStyle(fontSize: 12)),
+                        label: Text(g, style: const TextStyle(fontSize: kFontSizeBodySmall)),
                         selected: _selectedGenre == g,
                         onSelected: (_) {
                           setState(() {
@@ -1458,7 +1457,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
           child: Row(
             children: [
               ChoiceChip(
-                label: const Text('全部', style: TextStyle(fontSize: 12)),
+                label: const Text('全部', style: TextStyle(fontSize: kFontSizeBodySmall)),
                 selected: _selectedYear == null,
                 onSelected: (_) {
                   setState(() {
@@ -1472,7 +1471,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
               ...years.map((y) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: ChoiceChip(
-                      label: Text('$y', style: const TextStyle(fontSize: 12)),
+                      label: Text('$y', style: const TextStyle(fontSize: kFontSizeBodySmall)),
                       selected: _selectedYear == y,
                       onSelected: (_) {
                         setState(() {
@@ -1505,7 +1504,7 @@ class _LibraryItemsListState extends ConsumerState<_LibraryItemsList> {
               child: ChoiceChip(
                 label: Text(
                   r == 0 ? '全部评分' : '≥$r分',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: kFontSizeBodySmall),
                 ),
                 selected: selected,
                 onSelected: (_) {
