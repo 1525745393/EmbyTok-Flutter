@@ -143,7 +143,9 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                                   .indexOf(selectedBackdrop)
                                   .clamp(0, allBackdrops.length - 1),
                         );
-                        final confirmed = await showDialog<bool>(
+                        bool? confirmed;
+                        try {
+                          confirmed = await showDialog<bool>(
                           context: context,
                           builder: (_) => StatefulBuilder(
                             builder: (ctx, setD) => AlertDialog(
@@ -334,8 +336,10 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                             ),
                           ),
                         );
-                        posterController.dispose();
-                        backdropController.dispose();
+                        } finally {
+                          posterController.dispose();
+                          backdropController.dispose();
+                        }
                         if (confirmed == true) {
                           // 用用户选中的图片路径覆盖 result
                           final newResult = ScrapedMedia(
@@ -1237,7 +1241,7 @@ class _ExpandableOverviewState extends State<_ExpandableOverview> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(fontSize: 13, color: Colors.grey[700], height: 1.5);
+    final style = TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface, height: 1.5);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

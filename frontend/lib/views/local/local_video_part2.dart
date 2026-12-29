@@ -116,7 +116,8 @@ class _FavSection extends StatelessWidget {
             itemBuilder: (_, i) {
               final it = items[i];
               final s = state.scrapedMap[it.pathHash];
-              return GestureDetector(
+              return InkWell(
+                borderRadius: BorderRadius.circular(kRadiusMd),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute<Widget>(
@@ -192,7 +193,7 @@ class _FavSection extends StatelessWidget {
                       if (s?.year != null)
                         Text('${s!.year}',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.grey[500])),
+                                fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ],
                   ),
                 ),
@@ -1137,13 +1138,13 @@ class _AllEpisodesPage extends StatelessWidget {
                         if (airDate != null && airDate.isNotEmpty) airDate,
                         if (runtime != null) '${runtime}m'
                       ].join('  ·  '),
-                      style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 if (overview != null && overview.isNotEmpty)
                   Text(overview,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 11, color: Colors.grey[400], height: 1.3)),
+                          fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.3)),
               ],
             ),
             trailing: const Icon(Icons.play_arrow, size: 20),

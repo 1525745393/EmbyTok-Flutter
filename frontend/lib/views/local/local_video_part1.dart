@@ -145,6 +145,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final state = ref.watch(localVideoProvider);
     final allItems =
         state.items.where((e) => e.sourceId == widget.sourceId).toList();
@@ -228,7 +229,8 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
                   final entry = groups.entries.elementAt(i);
                   final eps = entry.value;
                   final s = state.scrapedMap[eps.first.pathHash];
-                  return GestureDetector(
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute<Widget>(
@@ -282,7 +284,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
                                 ? '${s!.year}-现在'
                                 : '${eps.length} 集',
                             style: TextStyle(
-                                fontSize: 11, color: Colors.grey[500])),
+                                fontSize: 11, color: scheme.onSurfaceVariant)),
                       ],
                     ),
                   );
@@ -351,6 +353,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
   }
 
   PreferredSizeWidget _buildAppBar(int count) {
+    final scheme = Theme.of(context).colorScheme;
     return AppBar(
       titleSpacing: 0,
       title: Column(
@@ -360,7 +363,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
               style:
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           Text('当前项目数: $count',
-              style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
         ],
       ),
       actions: [
@@ -439,7 +442,7 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
                             _tab == i ? FontWeight.w700 : FontWeight.normal,
                         color: _tab == i
                             ? Theme.of(context).colorScheme.primary
-                            : Colors.grey,
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -745,7 +748,8 @@ class _GridPosterCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = state.scrapedMap[item.pathHash];
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute<Widget>(
@@ -774,11 +778,11 @@ class _GridPosterCard extends ConsumerWidget {
                   const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
           if (s?.year != null)
             Text('${s!.year}',
-                style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           if (formatRelativeTime(state.recentPlayTime(item.pathHash)) != '')
             Text(
               formatRelativeTime(state.recentPlayTime(item.pathHash)),
-              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
         ],
       ),
@@ -844,7 +848,8 @@ class _BackdropCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = state.scrapedMap[item.pathHash];
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(kRadiusMd),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute<Widget>(
@@ -877,7 +882,7 @@ class _BackdropCard extends ConsumerWidget {
               formatRelativeTime(state.recentPlayTime(item.pathHash)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
         ],
       ),
@@ -903,7 +908,7 @@ class _GroupListPage extends StatelessWidget {
           children: [
             Text(title),
             Text('${items.length} 个项目',
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),

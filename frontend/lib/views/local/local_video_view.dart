@@ -59,6 +59,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final state = ref.watch(localVideoProvider);
     final notifier = ref.read(localVideoProvider.notifier);
 
@@ -105,7 +106,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                           : () => _batchRename(state, notifier),
                     ),
                     TextButton.icon(
-                      icon: const Icon(Icons.close, color: Colors.grey),
+                      icon: Icon(Icons.close, color: scheme.onSurfaceVariant),
                       label: const Text('取消'),
                       onPressed: () => notifier.exitSelecting(),
                     ),
@@ -224,7 +225,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                       const SizedBox(height: 2),
                       Text('刮削中 ${state.scrapeDone}/${state.scrapeTotal}',
                           style:
-                              TextStyle(fontSize: 11, color: Colors.grey[600])),
+                              TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
                     ],
                   ),
                 )
@@ -304,7 +305,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                   padding: const EdgeInsets.fromLTRB(kSpacingLg, kSpacingLg, kSpacingLg, kSpacingSm),
                   child: Text(
                     _buildStatsLine(state),
-                    style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                    style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                   ),
                 ),
             ],
@@ -316,6 +317,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
 
   /// 单个文件源分区：标题 + 海报横滑
   Widget _buildSourceSection(FileSource src, LocalVideoState state) {
+    final scheme = Theme.of(context).colorScheme;
     final notifier = ref.read(localVideoProvider.notifier);
     final srcItems = state.items.where((e) => e.sourceId == src.id).toList();
     if (srcItems.isEmpty) return const SizedBox.shrink();
@@ -348,7 +350,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
               itemBuilder: (_, i) {
                 final entry = groups.entries.elementAt(i);
                 final first = entry.value.first;
-                return GestureDetector(
+                return InkWell(
+                  borderRadius: BorderRadius.circular(8),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<Widget>(
@@ -378,7 +381,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                                 fontSize: 12, fontWeight: FontWeight.w600)),
                         Text('${entry.value.length}集',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.grey[500])),
+                                fontSize: 12, color: scheme.onSurfaceVariant)),
                       ],
                     ),
                   ),
@@ -415,8 +418,10 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
 
   /// 播放记录大卡片：backdrop + ▶ + 进度条 + 剩余时间
   Widget _buildResumeCard(LocalVideoItem item, LocalVideoState state) {
+    final scheme = Theme.of(context).colorScheme;
     final scraped = state.scrapedMap[item.pathHash];
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
       onTap: () => _playVideo(item),
       child: SizedBox(
         width: 260,
@@ -498,7 +503,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                     [timeText, remainText].where((e) => e.isNotEmpty).join(' · ');
                 if (text.isEmpty) return const SizedBox.shrink();
                 return Text(text,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500]));
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant));
               },
             ),
           ],
@@ -517,7 +522,8 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
     for (final e in srcItems.take(3)) {
       posters.add(state.scrapedMap[e.pathHash]?.posterPath);
     }
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(kRadiusMd),
       onTap: disabled ? null : () => _openSourceFullList(src.id, src.name, state),
       child: Opacity(
         opacity: disabled ? 0.45 : 1,
@@ -587,8 +593,10 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
   /// 分区海报卡片
   Widget _buildPosterCard(
       LocalVideoItem item, LocalVideoState state, LocalVideoNotifier notifier) {
+    final scheme = Theme.of(context).colorScheme;
     final scraped = state.scrapedMap[item.pathHash];
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
       onTap: () {
         Navigator.push(
           context,
@@ -660,7 +668,7 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
                     const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
             if (scraped?.year != null)
               Text('${scraped!.year}',
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -925,7 +933,9 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
           ? item.name.substring(0, item.name.lastIndexOf('.'))
           : item.name;
       final ctrl = TextEditingController(text: baseName);
-      final newName = await showDialog<String>(
+      String? newName;
+      try {
+        newName = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
           title: const Text('重命名'),
@@ -944,7 +954,9 @@ class _LocalVideoViewState extends ConsumerState<LocalVideoView> {
           ],
         ),
       );
-      ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+      } finally {
+        ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+      }
       if (newName != null && newName.isNotEmpty && mounted) {
         try {
           await LocalVideoService().renameFile(item, newName);
@@ -1113,7 +1125,7 @@ class _SectionTitle extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               child: Text(actionLabel!,
-                  style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                  style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
         ],
       ),

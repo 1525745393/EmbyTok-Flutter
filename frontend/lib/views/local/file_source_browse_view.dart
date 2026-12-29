@@ -353,10 +353,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               icon: const Icon(Icons.more_vert),
               onSelected: _onMovieBatchAction,
               itemBuilder: (_) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                     enabled: false,
                     child: Text('── 刮削前整理 ──',
-                        style: TextStyle(fontSize: 12, color: Colors.grey))),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                 const PopupMenuItem(
                     value: 'renameByFolder',
                     child: Row(children: [
@@ -364,10 +364,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       SizedBox(width: 8),
                       Text('按文件夹名重命名')
                     ])),
-                const PopupMenuItem(
+                PopupMenuItem(
                     enabled: false,
                     child: Text('── 刮削后整理 ──',
-                        style: TextStyle(fontSize: 12, color: Colors.grey))),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                 PopupMenuItem(
                   value: 'organizeMovies',
                   child: Column(
@@ -381,7 +381,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       Padding(
                         padding: EdgeInsets.only(left: 26),
                         child: Text('（无刮削时自动从文件名提取）',
-                            style: TextStyle(fontSize: 11, color: Colors.grey)),
+                            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
                       ),
                     ],
                   ),
@@ -393,10 +393,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       SizedBox(width: 8),
                       Text('按刮削重命名')
                     ])),
-                const PopupMenuItem(
+                PopupMenuItem(
                     enabled: false,
                     child: Text('── 其他 ──',
-                        style: TextStyle(fontSize: 12, color: Colors.grey))),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                 const PopupMenuItem(
                     value: 'undoRename',
                     child: Row(children: [
@@ -473,6 +473,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   final Set<String> _expandedFolders = {};
 
   Widget _buildBody() {
+    final scheme = Theme.of(context).colorScheme;
     // mediaType=tv 或文件名可识别季集号（SxxExx / 第X集 / 纯数字编号）时按文件夹分组
     final hasTvPattern =
         _items.any((it) => ScrapeService.extractEpisode(it.name) != null);
@@ -533,11 +534,11 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                             SizedBox(width: 8),
                             Text('刮削本剧')
                           ])),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                           enabled: false,
                           child: Text('── 刮削前整理 ──',
                               style:
-                                  TextStyle(fontSize: 12, color: Colors.grey))),
+                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                       const PopupMenuItem(
                           value: 'renameFolder',
                           child: Row(children: [
@@ -545,11 +546,11 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                             SizedBox(width: 8),
                             Text('重命名文件夹')
                           ])),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                           enabled: false,
                           child: Text('── 刮削后整理 ──',
                               style:
-                                  TextStyle(fontSize: 12, color: Colors.grey))),
+                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                       PopupMenuItem(
                         value: 'organize',
                         child: Column(
@@ -564,7 +565,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                               padding: EdgeInsets.only(left: 26),
                               child: Text('（无刮削时用文件夹名）',
                                   style: TextStyle(
-                                      fontSize: 11, color: Colors.grey)),
+                                      fontSize: 11, color: scheme.onSurfaceVariant)),
                             ),
                           ],
                         ),
@@ -585,11 +586,11 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                             SizedBox(width: 8),
                             Text('按刮削信息重命名文件夹')
                           ])),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                           enabled: false,
                           child: Text('── 其他 ──',
                               style:
-                                  TextStyle(fontSize: 12, color: Colors.grey))),
+                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
                       const PopupMenuItem(
                           value: 'undoRename',
                           child: Row(children: [
@@ -624,6 +625,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
   void _showGroupMenu(
       String seriesName, String dirPath, List<LocalVideoItem> eps) async {
+    final scheme = Theme.of(context).colorScheme;
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (_) => SafeArea(
@@ -635,26 +637,26 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               title: const Text('刮削本剧'),
               onTap: () => Navigator.pop(context, 'scrape'),
             ),
-            const ListTile(
+            ListTile(
               enabled: false,
               title: Text('── 刮削前整理 ──',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.drive_file_rename_outline),
               title: const Text('重命名文件夹'),
               onTap: () => Navigator.pop(context, 'renameFolder'),
             ),
-            const ListTile(
+            ListTile(
               enabled: false,
               title: Text('── 刮削后整理 ──',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.folder_special),
               title: const Text('整理文件结构'),
-              subtitle: const Text('无刮削时自动从文件名/文件夹名提取',
-                  style: TextStyle(fontSize: 11, color: Colors.grey)),
+              subtitle: Text('无刮削时自动从文件名/文件夹名提取',
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               onTap: () => Navigator.pop(context, 'organize'),
             ),
             ListTile(
@@ -667,10 +669,10 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               title: const Text('按刮削信息重命名文件夹'),
               onTap: () => Navigator.pop(context, 'renameFolderScraped'),
             ),
-            const ListTile(
+            ListTile(
               enabled: false,
               title: Text('── 其他 ──',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.undo, color: Colors.orange),
@@ -907,6 +909,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     int skipCount = 0,
     int dupCount = 0,
   }) async {
+    final scheme = Theme.of(context).colorScheme;
     const maxShow = 20;
     final list = plan.take(maxShow).toList();
     final more = plan.length - list.length;
@@ -926,7 +929,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 '将移动 ${plan.length} 个文件'
                 '${skipCount > 0 ? '（$skipCount 个无法识别将跳过）' : ''}'
                 '${dupCount > 0 ? '（$dupCount 个目标已存在将跳过）' : ''}：',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
               Expanded(
@@ -946,8 +949,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(oldName,
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.grey)),
+                              style: TextStyle(
+                                  fontSize: 12, color: scheme.onSurfaceVariant)),
                           Text('→ $newDir/$newName',
                               style: const TextStyle(
                                   fontSize: 12, color: Colors.green)),
@@ -961,7 +964,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text('…还有 $more 项',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
                 ),
             ],
           ),
@@ -1153,12 +1156,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   }
 
   Future<void> _renameFolder(String oldName, String dirPath) async {
+    final scheme = Theme.of(context).colorScheme;
     final ctrl = TextEditingController(text: oldName);
     String preview = oldName;
+    String? newName;
     final parentPath = dirPath.isNotEmpty && dirPath.lastIndexOf('/') > 0
         ? dirPath.substring(0, dirPath.lastIndexOf('/'))
         : '';
-    final newName = await showDialog<String>(
+    try {
+      newName = await showDialog<String>(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (_, setDialog) => AlertDialog(
@@ -1176,7 +1182,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               const SizedBox(height: 12),
               Text(
                 '$parentPath/$preview',
-                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1193,7 +1199,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         ),
       ),
     );
-    ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+    } finally {
+      ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+    }
     if (newName == null || newName.isEmpty || newName == oldName) return;
     // 过滤非法文件名字符（与 _sanitizeRegex 保持一致），并拒绝含路径分隔符的输入，防止路径穿越
     final cleanName = newName.replaceAll(_sanitizeRegex, '').trim();
@@ -1329,6 +1337,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
   /// 使用帮助
   void _showHelp() {
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -1347,7 +1356,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.all(kSpacingSm),
-                color: Colors.grey[100],
+                color: scheme.surfaceContainerHighest,
                 child: const Text(
                   '电影：整理文件结构 → 刮削 → 按刮削重命名\n'
                   '电视剧：整理文件结构 → 刮削 → 按刮削重命名集数',
@@ -1379,7 +1388,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.all(kSpacingSm),
-                color: Colors.grey[100],
+                color: scheme.surfaceContainerHighest,
                 child: const Text(
                   'S01E01 / Season 1 Episode 1 / EP08 / E08 / 第1集',
                   style: TextStyle(fontSize: 13),
@@ -1831,13 +1840,14 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   }
 
   Widget _buildItemTile(LocalVideoItem item, int index) {
+    final scheme = Theme.of(context).colorScheme;
     final s = _scraped[item.pathHash];
     final selecting = _selected.isNotEmpty;
     final isSelected = _selected.contains(item.pathHash);
     return ListTile(
       leading: selecting
           ? Icon(isSelected ? Icons.check_circle : Icons.circle_outlined,
-              color: isSelected ? Colors.pink : Colors.grey, size: 28)
+              color: isSelected ? Colors.pink : scheme.onSurfaceVariant, size: 28)
           : SizedBox(
               width: 48,
               height: 68,
@@ -1871,7 +1881,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 6),
               Text('未刮削',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ])
           : Row(children: [
               Expanded(
@@ -1919,13 +1929,14 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
 
   /// 多选模式下的底部操作栏
   Widget? _buildSelectionBar() {
+    final scheme = Theme.of(context).colorScheme;
     if (_selected.isEmpty) return null;
     return BottomAppBar(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           TextButton.icon(
-            icon: const Icon(Icons.close, color: Colors.grey),
+            icon: Icon(Icons.close, color: scheme.onSurfaceVariant),
             label: const Text('取消'),
             onPressed: () => setState(() => _selected.clear()),
           ),
@@ -2044,6 +2055,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
   }
 
   void _showLongPressMenu(LocalVideoItem item) async {
+    final scheme = Theme.of(context).colorScheme;
     final s = _scraped[item.pathHash];
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -2202,7 +2214,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       final ctrl = TextEditingController(text: item.name);
       final dot = item.path.lastIndexOf('.');
       final ext = dot > 0 ? item.path.substring(dot) : '';
-      final newName = await showDialog<String>(
+      String? newName;
+      try {
+        newName = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
           title: const Text('重命名'),
@@ -2219,7 +2233,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 valueListenable: ctrl,
                 builder: (_, __, ___) => Text(
                   '预览: ${ctrl.text.trim()}$ext',
-                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                 ),
               ),
             ],
@@ -2234,7 +2248,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           ],
         ),
       );
-      ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+      } finally {
+        ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
+      }
       if (newName != null && newName.isNotEmpty) {
         // batch32-F4 输入可能带了扩展名：剥离后由 renameFile 统一追加 ext，避免双扩展名（与 batch30 预填去扩展名口径一致）
         var finalName = newName;
