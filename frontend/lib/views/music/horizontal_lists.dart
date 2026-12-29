@@ -89,9 +89,13 @@ class AlbumHorizontalList extends StatelessWidget {
           final album = albums[index];
           // P2-2：直接使用模型层预计算的 coverUrl，避免重复计算
           final coverUrl = album.coverUrl;
-          return GestureDetector(
-            onTap: () => onAlbumTap(album),
-            child: SizedBox(
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(kCoverRadius),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(kCoverRadius),
+              onTap: () => onAlbumTap(album),
+              child: SizedBox(
               width: kAlbumCardWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,6 +135,7 @@ class AlbumHorizontalList extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
@@ -164,9 +169,13 @@ class ArtistHorizontalList extends StatelessWidget {
           final artist = artists[index];
           // P2-2：直接使用模型层预计算的 coverUrl，避免重复计算
           final coverUrl = artist.coverUrl;
-          return GestureDetector(
-            onTap: () => onArtistTap(artist),
-            child: SizedBox(
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(kCoverRadius),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(kCoverRadius),
+              onTap: () => onArtistTap(artist),
+              child: SizedBox(
               width: kArtistCardWidth,
               child: Column(
                 children: [
@@ -200,6 +209,7 @@ class ArtistHorizontalList extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
@@ -232,9 +242,13 @@ class PlaylistHorizontalList extends StatelessWidget {
         itemBuilder: (context, index) {
           final playlist = playlists[index];
           final gradient = kPlaylistGradients[index % kPlaylistGradients.length];
-          return GestureDetector(
-            onTap: () => onPlaylistTap(playlist),
-            child: SizedBox(
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(kCoverRadius),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(kCoverRadius),
+              onTap: () => onPlaylistTap(playlist),
+              child: SizedBox(
               width: kPlaylistCardWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,6 +287,7 @@ class PlaylistHorizontalList extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           );
         },
       ),

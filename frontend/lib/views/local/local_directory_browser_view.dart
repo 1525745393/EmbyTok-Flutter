@@ -239,8 +239,9 @@ class _LocalDirectoryBrowserViewState extends State<LocalDirectoryBrowserView> {
                     isCurrent: segments.isEmpty,
                   ),
                   for (var i = 0; i < segments.length; i++) ...[
-                    const Icon(Icons.chevron_right,
-                        size: 16, color: Colors.grey),
+                    Icon(Icons.chevron_right,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                     _Crumb(
                       label: segments[i],
                       onTap: () {

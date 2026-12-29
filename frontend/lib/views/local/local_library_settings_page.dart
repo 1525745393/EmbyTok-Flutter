@@ -165,41 +165,44 @@ class LocalLibrarySettingsPage extends ConsumerWidget {
     final current = await TmdbService.getUserKey();
     if (!context.mounted) return;
     final controller = TextEditingController(text: current ?? '');
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('TMDB API Key'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: '输入自己的 TMDB API key',
-            helperText: '留空则恢复使用内置演示 key',
+    try {
+      final result = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('TMDB API Key'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              hintText: '输入自己的 TMDB API key',
+              helperText: '留空则恢复使用内置演示 key',
+            ),
           ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, controller.text),
+                child: const Text('保存')),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, controller.text),
-              child: const Text('保存')),
-        ],
-      ),
-    );
-    if (result != null) {
-      try {
-        await TmdbService.setUserKey(result);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('已保存')));
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('保存失败: $e')));
+      );
+      if (result != null) {
+        try {
+          await TmdbService.setUserKey(result);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('已保存')));
+          }
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text('保存失败: $e')));
+          }
         }
       }
+    } finally {
+      controller.dispose(); // 弹窗已关闭，释放控制器避免泄漏
     }
-    controller.dispose(); // 弹窗已关闭，释放控制器避免泄漏
   }
 
   Future<void> _clearScrapeCache(BuildContext context, WidgetRef ref) async {
@@ -289,10 +292,10 @@ class LocalLibrarySettingsPage extends ConsumerWidget {
                   Navigator.pop(context);
                 },
               ),
-            const Padding(
-              padding: EdgeInsets.all(kSpacingLg),
+            Padding(
+              padding: const EdgeInsets.all(kSpacingLg),
               child: Text('开启调试级别会增加日志量与存储占用，排查完请关闭。',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
           ],
         ),

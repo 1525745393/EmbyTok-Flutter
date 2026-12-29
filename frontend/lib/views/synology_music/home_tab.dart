@@ -262,10 +262,14 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
           // 自身水平滚动抢同一手势，导致「想滑动列表却把卡片删掉」；
           // 且删除即时生效、无撤销入口。移除操作统一走长按菜单（见
           // _showRecentPlaybackMenu），是有意触发且可看到菜单的显式操作。
-          return GestureDetector(
-            onTap: () => _playRecentPlayback(record),
-            onLongPress: () => _showRecentPlaybackMenu(record, scheme),
-            child: SizedBox(
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(_kCardBorderRadius),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(_kCardBorderRadius),
+              onTap: () => _playRecentPlayback(record),
+              onLongPress: () => _showRecentPlaybackMenu(record, scheme),
+              child: SizedBox(
               width: cardWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,6 +336,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
@@ -377,9 +382,13 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
         itemBuilder: (context, index) {
           final pin = pins[index];
           final gradient = gradients[index % gradients.length];
-          return GestureDetector(
-            onTap: () => _playPin(pin),
-            child: SizedBox(
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(_kCardBorderRadius),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(_kCardBorderRadius),
+              onTap: () => _playPin(pin),
+              child: SizedBox(
               width: 110,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,6 +424,7 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
                             fontSize: 11, color: scheme.onSurfaceVariant)),
                   ]),
             ),
+          ),
           );
         },
       ),

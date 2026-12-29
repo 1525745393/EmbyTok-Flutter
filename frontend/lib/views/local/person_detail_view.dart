@@ -251,18 +251,21 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                               if (birthday != null)
                                 Text(birthday,
                                     style: TextStyle(
-                                        fontSize: 13, color: Colors.grey[600])),
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant)),
                               if (place != null)
                                 Text(place,
                                     style: TextStyle(
-                                        fontSize: 13, color: Colors.grey[600])),
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant)),
                             ],
                           ),
                         if (alsoKnown.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text('别名: ${alsoKnown.take(3).join("、")}',
                               style: TextStyle(
-                                  fontSize: 12, color: Colors.grey[500])),
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant)),
                         ],
                         const SizedBox(height: 16),
                         // 简介
@@ -275,7 +278,7 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                             bio,
                             style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.grey[700],
+                                color: scheme.onSurface,
                                 height: 1.6),
                           ),
                           const SizedBox(height: 24),
@@ -367,7 +370,7 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                                             : '',
                                         style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[500]),
+                                            color: scheme.onSurfaceVariant),
                                       ),
                                     ],
                                   ),
@@ -467,7 +470,7 @@ class _PersonDetailPageState extends ConsumerState<PersonDetailPage> {
                                             : '',
                                         style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[500]),
+                                            color: scheme.onSurfaceVariant),
                                       ),
                                     ],
                                   ),

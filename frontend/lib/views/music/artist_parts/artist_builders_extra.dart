@@ -36,13 +36,17 @@ extension _ArtistBuilders2 on _ArtistDetailPageState {
               itemCount: metadata.similarArtists.length,
               itemBuilder: (context, index) {
                 final artist = metadata.similarArtists[index];
-                return GestureDetector(
-                  onTap: () {
-                    // 跳转到相似歌手详情页
-                    context.push(
-                        '/music/artist/${Uri.encodeComponent(artist.name)}');
-                  },
-                  child: Container(
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      // 跳转到相似歌手详情页
+                      context.push(
+                          '/music/artist/${Uri.encodeComponent(artist.name)}');
+                    },
+                    child: Container(
                     width: 80,
                     margin: const EdgeInsets.symmetric(horizontal: kSpacingXs),
                     child: Column(
@@ -73,7 +77,8 @@ extension _ArtistBuilders2 on _ArtistDetailPageState {
                       ],
                     ),
                   ),
-                );
+                ),
+              );
               },
             ),
           ),
@@ -140,11 +145,15 @@ extension _ArtistBuilders2 on _ArtistDetailPageState {
     ColorScheme scheme,
     AudioAlbum album,
   ) {
-    return GestureDetector(
-      onTap: () {
-        _showAlbumDetailDialog(context, scheme, album);
-      },
-      child: Container(
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () {
+          _showAlbumDetailDialog(context, scheme, album);
+        },
+        child: Container(
         width: 120,
         margin: const EdgeInsets.symmetric(horizontal: kSpacingXs),
         child: Column(
@@ -188,6 +197,7 @@ extension _ArtistBuilders2 on _ArtistDetailPageState {
           ],
         ),
       ),
+    ),
     );
   }
 

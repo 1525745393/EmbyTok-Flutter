@@ -306,12 +306,12 @@ class FileSourcesView extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Row(
                           children: [
-                            Icon(Icons.folder, size: 12, color: Colors.grey[500]),
+                            Icon(Icons.folder, size: 12, color: scheme.onSurfaceVariant),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 p,
-                                style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -328,17 +328,17 @@ class FileSourcesView extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Row(
                   children: [
-                    Icon(Icons.movie_outlined, size: 14, color: Colors.grey[600]),
+                    Icon(Icons.movie_outlined, size: 14, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Text('${s.videoCount} 个视频',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
                     const SizedBox(width: 12),
                     if (s.lastScanAt != null) ...[
-                      Icon(Icons.access_time, size: 14, color: Colors.grey[600]),
+                      Icon(Icons.access_time, size: 14, color: scheme.onSurfaceVariant),
                       const SizedBox(width: 4),
                       Text(
                         '${s.lastScanAt!.month}/${s.lastScanAt!.day} ${s.lastScanAt!.hour}:${s.lastScanAt!.minute.toString().padLeft(2, '0')}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ],
