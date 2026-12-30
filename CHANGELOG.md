@@ -1,3 +1,10 @@
+## [2.415.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.18...v2.415.19) (2026-12-30)
+
+
+### Bug Fixes
+
+* 沉浸式播放叠加层顶部避让刘海，删除无实例化的 TopActions 死组件 ([7e25462](https://github.com/1525745393/EmbyTok-Flutter/commit/7e25462d05e143d2efb50ec0bd5bff599b17d9b3))
+
 ## [2.415.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.17...v2.415.18) (2026-12-30)
 
 
