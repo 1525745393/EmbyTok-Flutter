@@ -15,8 +15,6 @@
 // 回到前台时（paused/inactive → resumed）仅当 Feed 可见 + 用户原本想播放
 // 才自动恢复。避免后台继续消耗流量 / 电池 / 发热，同时尊重用户主动暂停意图。
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +24,7 @@ import '../providers/providers.dart';
 import '../utils/constants.dart';
 import '../utils/animation_utils.dart';
 import '../utils/safe_insets.dart';
+import '../utils/exit_app.dart';
 import 'feed_view.dart';
 import 'search_view.dart';
 import 'favorites_view.dart';
@@ -195,49 +194,8 @@ class _HomeScaffoldState extends ConsumerState<HomeScaffold>
           return;
         }
 
-        // 在 Feed 上按返回键，弹出退出确认
-        // 注意：局部变量命名为 shouldExit 而非 result，
-        // 避免遮蔽 onPopInvokedWithResult 回调的 result 参数
-        final shouldExit = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            backgroundColor: scheme.surface,
-            title: const Text('退出应用？'),
-            content: const Text('确定要退出吗？'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text('取消', style: TextStyle(color: scheme.onSurface)),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: scheme.primary,
-                  foregroundColor: scheme.onPrimary,
-                ),
-                child: const Text('退出'),
-              ),
-            ],
-          ),
-        );
-
-        // 对话框返回后检查context是否仍然有效
-        if (!context.mounted) return;
-
-        if (shouldExit == true) {
-          // 主动释放视频控制器池，避免 SystemNavigator.pop() 回收时序与
-          // FeedView.dispose() 中的批量 dispose 叠加导致 OOM
-          try {
-            await ref.read(videoPoolProvider).disposeAll();
-          } catch (_) {
-      // 操作失败不影响主流程，静默处理
-    }
-          // 让出一帧给 GC 和 native texture 回收
-          await Future<void>.delayed(Duration.zero);
-          if (context.mounted) {
-            SystemNavigator.pop();
-          }
-        }
+        // 在 Feed 上按返回键，弹出退出确认（公共流程：确认后释放视频池并退出）
+        await confirmAndExitApp(context, ref);
       },
       child: Scaffold(
         backgroundColor: scheme.surface,

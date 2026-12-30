@@ -249,6 +249,16 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
     }
   }
 
+  /// 二级路由返回兜底包裹：拦截系统返回，能 pop 则回上一页，否则回首页，
+  /// 避免深链直达 / 进程重建成为栈底时返回手势直接退出 APP。
+  static Widget _wrapBackGuard(BuildContext context, Widget child) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) => _popOrGoHome(context, didPop),
+      child: child,
+    );
+  }
+
   /// /music 与 /music/artist/:name 的共享路由守卫：
   /// 视频模式下设置页入口已隐藏，此处兜底深链/直接访问（与登录页账号类型↔模式
   /// 对称联动一致）。音乐模式下群晖未登录（如 token 被 401 清除、未走全退）不
@@ -300,45 +310,29 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
           final initialQuery = extra is Map && extra['initialQuery'] is String
               ? extra['initialQuery'] as String
               : null;
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (didPop) return;
-              // 尝试 pop 保留浏览历史（走 GoRouter API 与路由状态同步），失败则回到首页
-              _popOrGoHome(context, didPop);
-            },
-            child: SearchView(initialQuery: initialQuery),
+          return _wrapBackGuard(
+            context,
+            SearchView(initialQuery: initialQuery),
           );
         },
       ),
       // 收藏
       GoRoute(
         path: '/favorites',
-        builder: (context, state) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _popOrGoHome(context, didPop);
-          },
-          child: const FavoritesView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const FavoritesView()),
       ),
       // 稍后观看
       GoRoute(
         path: '/watchlist',
-        builder: (context, state) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _popOrGoHome(context, didPop);
-          },
-          child: const WatchlistView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const WatchlistView()),
       ),
       // 文件源管理（P0 第二批）
       GoRoute(
         path: '/file-sources',
-        builder: (context, state) => const FileSourcesView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const FileSourcesView()),
       ),
       // 收藏分类详情
       GoRoute(
@@ -351,32 +345,23 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
             'person' => FavoritesCategory.person,
             _ => FavoritesCategory.movie,
           };
-          return FavoritesCategoryView(category: category);
+          return _wrapBackGuard(
+            context,
+            FavoritesCategoryView(category: category),
+          );
         },
       ),
       // 历史
       GoRoute(
         path: '/history',
-        builder: (context, state) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _popOrGoHome(context, didPop);
-          },
-          child: const HistoryView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const HistoryView()),
       ),
       // 演员
       GoRoute(
         path: '/actors',
-        builder: (context, state) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _popOrGoHome(context, didPop);
-          },
-          child: const ActorsView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const ActorsView()),
       ),
       // 推荐：独立路由（PR #57），与 FeedType / video_list_provider 完全解耦
       GoRoute(
@@ -389,34 +374,42 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       // 关注：首页顶栏入口，展示收藏演员的最新作品（nextUp 数据源）
       GoRoute(
         path: '/follow',
-        builder: (context, state) => const FollowView(),
+        builder: (context, state) => _wrapBackGuard(context, const FollowView()),
       ),
       // 发现：按用户设置的 Emby 标签展示内容
       GoRoute(
         path: '/discover',
-        builder: (context, state) => const DiscoverView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const DiscoverView()),
       ),
       // 本地视频流：抖音式上下滑播放本地媒体库（可选 ?sourceId=xx 过滤某个文件源）
       GoRoute(
         path: '/local-feed',
-        builder: (context, state) => LocalFeedPage(
-          sourceId: state.uri.queryParameters['sourceId'],
+        builder: (context, state) => _wrapBackGuard(
+          context,
+          LocalFeedPage(
+            sourceId: state.uri.queryParameters['sourceId'],
+          ),
         ),
       ),
       // 类型影片列表：按 Emby Genres API 精确筛选
       GoRoute(
         path: '/genre/:genreName',
-        builder: (context, state) => GenreItemsView(
-          // GoRouter 已自动解码 pathParameters，无需再次 Uri.decodeComponent
-          // （双重解码会导致含 % 的类型名如 "100%" 抛出 FormatException）
-          genreName: state.pathParameters['genreName'] ?? '',
+        builder: (context, state) => _wrapBackGuard(
+          context,
+          GenreItemsView(
+            // GoRouter 已自动解码 pathParameters，无需再次 Uri.decodeComponent
+            // （双重解码会导致含 % 的类型名如 "100%" 抛出 FormatException）
+            genreName: state.pathParameters['genreName'] ?? '',
+          ),
         ),
       ),
       // 群晖 Audio Station 音乐：独立路由
       GoRoute(
         path: '/music',
         redirect: _musicRouteRedirect,
-        builder: (context, state) => const SynologyMusicView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const SynologyMusicView()),
       ),
       // 歌手详情页（与 /music 共用音乐服务守卫）
       GoRoute(
@@ -424,71 +417,78 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
         redirect: _musicRouteRedirect,
         builder: (context, state) {
           final artistName = state.pathParameters['name'] ?? '';
-          return ArtistDetailPage(artistName: artistName);
+          return _wrapBackGuard(
+            context,
+            ArtistDetailPage(artistName: artistName),
+          );
         },
       ),
       // 服务器管理（多服务器控制台）
       GoRoute(
         path: '/servers',
-        builder: (context, state) => const ServersView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const ServersView()),
       ),
       // 下载管理
       GoRoute(
         path: '/downloads',
-        builder: (context, state) => const DownloadsView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const DownloadsView()),
       ),
       // 播放统计
       GoRoute(
         path: '/play-stats',
-        builder: (context, state) => const PlayStatsView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const PlayStatsView()),
       ),
       // 数据备份与恢复
       GoRoute(
         path: '/data-backup',
-        builder: (context, state) => const DataBackupView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const DataBackupView()),
       ),
       // 我的歌单
       GoRoute(
         path: '/playlists',
-        builder: (context, state) => const PlaylistsView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const PlaylistsView()),
       ),
       GoRoute(
         path: '/playlists/detail',
-        builder: (context, state) =>
-            PlaylistDetailView(playlistId: state.extra as String),
+        builder: (context, state) => _wrapBackGuard(
+          context,
+          PlaylistDetailView(playlistId: state.extra as String),
+        ),
       ),
       // 均衡器
       GoRoute(
         path: '/equalizer',
-        builder: (context, state) => const EqualizerView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const EqualizerView()),
       ),
       // 设置
       GoRoute(
         path: '/settings',
-        builder: (context, state) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            _popOrGoHome(context, didPop);
-          },
-          child: const SettingsView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const SettingsView()),
       ),
       // 个人中心
       GoRoute(
         path: '/profile',
-        builder: (context, state) => const ProfileView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const ProfileView()),
       ),
       // 文件夹浏览
       GoRoute(
         path: '/folder',
-        builder: (context, state) => const FolderBrowseView(),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const FolderBrowseView()),
       ),
       // 媒体项详情页：/item/:itemId（自定义上滑转场动画）
       GoRoute(
         path: '/item/:itemId',
         pageBuilder: (context, state) => CustomTransitionPage(
-          child: _buildItemDetail(context, state),
+          child: _wrapBackGuard(context, _buildItemDetail(context, state)),
           transitionsBuilder: _slideUpTransition,
         ),
       ),
@@ -496,7 +496,7 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       GoRoute(
         path: '/person/:personId',
         pageBuilder: (context, state) => CustomTransitionPage(
-          child: _buildPersonDetail(context, state),
+          child: _wrapBackGuard(context, _buildPersonDetail(context, state)),
           transitionsBuilder: _slideUpTransition,
         ),
       ),
@@ -504,7 +504,7 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       GoRoute(
         path: '/boxset/:boxsetId',
         pageBuilder: (context, state) => CustomTransitionPage(
-          child: _buildBoxsetDetail(context, state),
+          child: _wrapBackGuard(context, _buildBoxsetDetail(context, state)),
           transitionsBuilder: _slideUpTransition,
         ),
       ),
@@ -512,7 +512,7 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       GoRoute(
         path: '/play/:itemId',
         pageBuilder: (context, state) => CustomTransitionPage(
-          child: _buildPlayback(context, state),
+          child: _wrapBackGuard(context, _buildPlayback(context, state)),
           transitionsBuilder: _slideUpTransition,
         ),
       ),

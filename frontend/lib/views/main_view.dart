@@ -19,6 +19,7 @@ import '../providers/synology_auth_provider.dart';
 import '../providers/synology_music_provider.dart';
 import '../providers/app_preferences_providers.dart';
 import '../services/update_check_service.dart';
+import '../utils/exit_app.dart';
 import 'profile_view.dart';
 import 'synology_music_view.dart';
 import 'music/mini_player_bar.dart';
@@ -245,52 +246,62 @@ class _MainViewState extends ConsumerState<MainView> {
   Widget build(BuildContext context) {
     final auth = ref.watch(synologyAuthProvider);
 
-    // 未登录时直接显示音乐库视图（会显示未登录提示）
-    if (!auth.isLoggedIn) {
-      return const SynologyMusicView(showBackButton: false);
-    }
-
-    return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: IndexedStack(
-              index: _currentIndex,
-              children: _pages,
-            ),
-          ),
-          // Mini 播放条（所有 Tab 统一显示）
-          const MiniPlayerBar(),
-          // 底部导航栏
-          NavigationBar(
-            selectedIndex: _currentIndex,
-            // 底栏只显示图标，不显示中文标题（label 保留用于无障碍语义）
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-            onDestinationSelected: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: '首页',
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        // 非首页 Tab 先切回首页；首页才弹退出确认（与视频 HomeScaffold 口径一致）
+        if (auth.isLoggedIn && _currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+          return;
+        }
+        await confirmAndExitApp(context, ref);
+      },
+      child: auth.isLoggedIn
+          ? Scaffold(
+              body: Column(
+                children: [
+                  Expanded(
+                    child: IndexedStack(
+                      index: _currentIndex,
+                      children: _pages,
+                    ),
+                  ),
+                  // Mini 播放条（所有 Tab 统一显示）
+                  const MiniPlayerBar(),
+                  // 底部导航栏
+                  NavigationBar(
+                    selectedIndex: _currentIndex,
+                    // 底栏只显示图标，不显示中文标题（label 保留用于无障碍语义）
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                    onDestinationSelected: (index) {
+                      setState(() {
+                        _currentIndex = index;
+                      });
+                    },
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home),
+                        label: '首页',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.library_music_outlined),
+                        selectedIcon: Icon(Icons.library_music),
+                        label: '音乐库',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.person_outline),
+                        selectedIcon: Icon(Icons.person),
+                        label: '我的',
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              NavigationDestination(
-                icon: Icon(Icons.library_music_outlined),
-                selectedIcon: Icon(Icons.library_music),
-                label: '音乐库',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: '我的',
-              ),
-            ],
-          ),
-        ],
-      ),
+            )
+          : // 未登录时直接显示音乐库视图（会显示未登录提示）
+          const SynologyMusicView(showBackButton: false),
     );
   }
 }

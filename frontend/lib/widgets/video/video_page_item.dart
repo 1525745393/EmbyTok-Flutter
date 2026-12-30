@@ -445,7 +445,8 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
   // 方案 A：进入全屏页（FullscreenVideoPage）
   // - 全屏页不创建新 controller，复用 currentVideoControllerProvider
   // - 进度 100% 不丢，零额外内存
-  // - 退出全屏用系统返回键，PopScope 自动处理
+  // - 退出全屏：全屏页由 FullscreenNavigator.open 的 showGeneralDialog 承载，
+  //   系统返回手势/返回键默认 pop 该 dialog 退出全屏（全屏页未另配 PopScope）
 
   // ===== 控制层显示/隐藏 =====
 
