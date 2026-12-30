@@ -1,3 +1,10 @@
+## [2.416.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.1...v2.416.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* 收口返回手势兜底一致性，补文件夹栈/推荐页/本地流返回路径 ([e4ff1ab](https://github.com/1525745393/EmbyTok-Flutter/commit/e4ff1abe7815543b2f50994595423e7643392a40))
+
 ## [2.416.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.0...v2.416.1) (2026-12-30)
 
 
