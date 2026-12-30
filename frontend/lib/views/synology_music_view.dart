@@ -255,7 +255,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
               height: kToolbarHeight,
               child: Row(
                 children: [
-                  // 返回按钮：独立路由可 pop；首页（/）时进入设置页
+                  // 返回按钮：独立路由可 pop；栈底时回首页
                   if (widget.showBackButton)
                     IconButton(
                       icon: const Icon(Icons.arrow_back, color: onGradient),
@@ -264,7 +264,7 @@ class _SynologyMusicViewState extends ConsumerState<SynologyMusicView>
                         if (context.canPop()) {
                           context.pop();
                         } else {
-                          context.go('/settings');
+                          context.go('/');
                         }
                       },
                     )

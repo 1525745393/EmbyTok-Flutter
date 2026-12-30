@@ -366,10 +366,8 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       // 推荐：独立路由（PR #57），与 FeedType / video_list_provider 完全解耦
       GoRoute(
         path: '/recommend',
-        builder: (context, state) => const PopScope(
-          canPop: true,
-          child: RecommendView(),
-        ),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const RecommendView()),
       ),
       // 关注：首页顶栏入口，展示收藏演员的最新作品（nextUp 数据源）
       GoRoute(

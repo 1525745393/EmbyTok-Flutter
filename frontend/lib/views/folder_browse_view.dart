@@ -113,35 +113,46 @@ class _FolderBrowseViewState extends ConsumerState<FolderBrowseView> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_displayPath),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _goBack,
+    return PopScope(
+      // 文件夹栈非空时，手势返回先退一级目录；栈空放行冒泡外层路由 wrapper
+      canPop: _folderStack.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_folderStack.isNotEmpty) {
+          _folderStack.removeLast();
+          _loadFolder();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_displayPath),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _goBack,
+          ),
+          actions: [
+            // 播放当前文件夹全部歌曲
+            if (_items.any((i) => i.type == AudioFolderItemType.song))
+              IconButton(
+                icon: const Icon(Icons.play_circle_outline),
+                tooltip: '播放全部',
+                onPressed: () {
+                  final songs = _items
+                      .where((i) =>
+                          i.type == AudioFolderItemType.song && i.song != null)
+                      .map((i) => i.song!)
+                      .toList();
+                  if (songs.isNotEmpty) {
+                    ref
+                        .read(synologyPlaybackProvider.notifier)
+                        .playQueue(songs, 0);
+                  }
+                },
+              ),
+          ],
         ),
-        actions: [
-          // 播放当前文件夹全部歌曲
-          if (_items.any((i) => i.type == AudioFolderItemType.song))
-            IconButton(
-              icon: const Icon(Icons.play_circle_outline),
-              tooltip: '播放全部',
-              onPressed: () {
-                final songs = _items
-                    .where((i) =>
-                        i.type == AudioFolderItemType.song && i.song != null)
-                    .map((i) => i.song!)
-                    .toList();
-                if (songs.isNotEmpty) {
-                  ref
-                      .read(synologyPlaybackProvider.notifier)
-                      .playQueue(songs, 0);
-                }
-              },
-            ),
-        ],
+        body: SafeArea(child: _buildBody(scheme)),
       ),
-      body: SafeArea(child: _buildBody(scheme)),
     );
   }
 

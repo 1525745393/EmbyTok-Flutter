@@ -1322,16 +1322,12 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
       ],
     );
 
-    // 使用 PopScope：保持 Widget 树结构稳定，仅属性变化
-    // 全屏现在由 FullscreenVideoPage 独立承载，本页 _isFullscreen 永远 false
-    return PopScope(
-      canPop: true,
-      child: Semantics(
-        label: '视频播放区域，双击点赞此视频',
-        child: Container(
-          color: null,
-          child: content,
-        ),
+    // 全屏由 FullscreenVideoPage 独立承载，本页不参与返回拦截
+    return Semantics(
+      label: '视频播放区域，双击点赞此视频',
+      child: Container(
+        color: null,
+        child: content,
       ),
     );
   }
