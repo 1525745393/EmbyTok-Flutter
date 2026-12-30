@@ -1,3 +1,10 @@
+# [2.416.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.20...v2.416.0) (2026-12-30)
+
+
+### Features
+
+* 新增全屏上下滑动切换视频开关，默认关闭 ([e32579a](https://github.com/1525745393/EmbyTok-Flutter/commit/e32579a65062139b405a8d705e68374462f183bb))
+
 ## [2.415.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.19...v2.415.20) (2026-12-30)
 
 
