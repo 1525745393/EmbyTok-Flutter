@@ -997,7 +997,7 @@ void showFullScreenImageViewer(
   );
 }
 
-class _FullScreenImageViewer extends StatefulWidget {
+class _FullScreenImageViewer extends ConsumerStatefulWidget {
   const _FullScreenImageViewer({
     required this.imageUrl,
     this.headers,
@@ -1007,10 +1007,11 @@ class _FullScreenImageViewer extends StatefulWidget {
   final Map<String, String>? headers;
 
   @override
-  State<_FullScreenImageViewer> createState() => _FullScreenImageViewerState();
+  ConsumerState<_FullScreenImageViewer> createState() =>
+      _FullScreenImageViewerState();
 }
 
-class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
+class _FullScreenImageViewerState extends ConsumerState<_FullScreenImageViewer> {
   final _transformationController = TransformationController();
   TapDownDetails? _doubleTapDetails;
 
@@ -1069,8 +1070,11 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
           ),
         ),
         Positioned(
-          // 沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度避让
-          top: SafeInsets.topOf(context) + 8,
+          // 顶部避让受「避开刘海屏」开关控制
+          top: (ref.watch(notchAvoidanceProvider)
+                  ? SafeInsets.topOf(context)
+                  : 0.0) +
+              8,
           right: 8,
           child: IconButton(
             icon: const Icon(Icons.close, color: Colors.white, size: 28),

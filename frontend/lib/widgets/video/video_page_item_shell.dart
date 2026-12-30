@@ -198,6 +198,10 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 「避开刘海屏」开关关闭时不预留顶部刘海空间，仅保留下方 8px 缓冲
+    final topInset = ref.watch(notchAvoidanceProvider)
+        ? SafeInsets.topOf(context)
+        : 0.0;
 
     // 监听自动连播事件：当前视频播放结束且用户开启了自动连播时，自动切到下一页
     ref.listen<int>(autoPlayNextTriggerProvider, (prev, next) {
@@ -254,8 +258,8 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
           ),
           // 返回按钮
           Positioned(
-            // 顶部按钮需避开刘海（沉浸式下 padding 归零，用 SafeInsets 取物理高度）
-            top: SafeInsets.topOf(context) + 8,
+            // 顶部按钮避让刘海（受「避开刘海屏」开关控制）
+            top: topInset + 8,
             left: 8,
             child: IconButton(
               icon: Icon(Icons.arrow_back, color: scheme.onSurface),
@@ -266,8 +270,8 @@ class _PlaybackShellState extends ConsumerState<PlaybackShell> {
           // 当前位置指示器
           if (_items.length > 1)
             Positioned(
-              // 同样需避开顶部刘海
-              top: SafeInsets.topOf(context) + 8,
+              // 同样避让顶部刘海
+              top: topInset + 8,
               right: 16,
               child: Container(
                 padding: const EdgeInsets.symmetric(

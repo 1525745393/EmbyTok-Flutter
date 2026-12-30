@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/local_video_item.dart';
 import '../../providers/local_video_provider.dart';
+import '../../providers/providers.dart';
 import '../../utils/local_video_adapter.dart';
 import '../../utils/safe_insets.dart';
 import '../../widgets/video/video_page_item.dart';
@@ -127,10 +128,12 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
         children: [
           pageView,
           // 独立打开时左上角返回按钮
+          // 顶部留白受「避开刘海屏」开关控制；内层 SafeArea top:false 不重复补 top
           Positioned(
-          // 顶部留白：沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度；
-          // 内层 SafeArea top:false 不再重复补 top，避免双重安全区把按钮下压过多。
-          top: SafeInsets.topOf(context) + 8,
+          top: (ref.watch(notchAvoidanceProvider)
+                  ? SafeInsets.topOf(context)
+                  : 0.0) +
+              8,
             left: 8,
             child: SafeArea(
               top: false,

@@ -577,8 +577,10 @@ class _FeedViewState extends ConsumerState<FeedView>
   Widget _buildTopBar(ViewMode viewMode) {
     final scheme = Theme.of(context).colorScheme;
     // 全面屏适配：沉浸式下 SafeArea.top = 0，必须用 SafeInsets 取物理刘海高度。
-    // 在刘海高度之上再加 8px 缓冲，保证按钮文字不与刘海下沿重叠。
-    final topInset = SafeInsets.topOf(context);
+    // 「避开刘海屏」开关关闭时不预留顶部刘海空间，仅保留下方 8px 缓冲。
+    final topInset = ref.watch(notchAvoidanceProvider)
+        ? SafeInsets.topOf(context)
+        : 0.0;
     return Container(
       padding: EdgeInsets.fromLTRB(0, topInset + 8, 0, 12),
       decoration: BoxDecoration(

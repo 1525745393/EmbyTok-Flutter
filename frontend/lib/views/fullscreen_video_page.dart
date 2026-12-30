@@ -810,7 +810,10 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                 // 播放信息 OSD（PRD P1：多播放器引擎/编码/分辨率显示，左上角半透明）
                 if (isControllerReady && !hasError && playingItem != null)
                   Positioned(
-                    top: SafeInsets.topOf(context) + 8,
+                    top: (ref.watch(notchAvoidanceProvider)
+                            ? SafeInsets.topOf(context)
+                            : 0.0) +
+                        8,
                     left: 8,
                     child: PlaybackInfoOsd(item: playingItem),
                   ),
@@ -1636,7 +1639,10 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
       child: Padding(
         padding: EdgeInsets.only(
           left: SafeInsets.leftOf(context),
-          top: SafeInsets.topOf(context),
+          // 顶部避让受「避开刘海屏」开关控制；侧边打孔/刘海仍强制避让
+          top: ref.watch(notchAvoidanceProvider)
+              ? SafeInsets.topOf(context)
+              : 0.0,
           right: SafeInsets.rightOf(context),
         ),
         child: AnimatedOpacity(
@@ -2271,9 +2277,11 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
 
   Widget _buildNetworkToast() {
     return Positioned(
-      // 沉浸式下 MediaQuery.padding.top 归零，改用 SafeInsets.topOf 取物理刘海高度，
-      // 保证 Toast 在刘海下方 60px 处显示，不被遮挡
-      top: SafeInsets.topOf(context) + 60,
+      // 顶部避让受「避开刘海屏」开关控制，Toast 在刘海下方 60px 处显示
+      top: (ref.watch(notchAvoidanceProvider)
+              ? SafeInsets.topOf(context)
+              : 0.0) +
+          60,
       left: 0,
       right: 0,
       child: Center(

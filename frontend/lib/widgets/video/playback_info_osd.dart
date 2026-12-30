@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/media_item.dart';
 import '../../providers/player_engine_provider.dart';
+import '../../providers/providers.dart';
 import '../../utils/constants.dart';
 import '../../utils/safe_insets.dart';
 
@@ -58,6 +59,10 @@ class PlaybackInfoOsd extends ConsumerWidget {
     final show = ref.watch(playbackInfoOsdProvider);
     if (!show) return const SizedBox.shrink();
 
+    // 「避开刘海屏」开关关闭时不预留顶部刘海空间，仅保留下方 8px 缓冲
+    final topInset =
+        ref.watch(notchAvoidanceProvider) ? SafeInsets.topOf(context) : 0.0;
+
     final engine = ref.watch(
       playerEngineSettingsProvider.select((s) => s.defaultEngine),
     );
@@ -86,8 +91,8 @@ class PlaybackInfoOsd extends ConsumerWidget {
             : 'SDR';
 
     return Positioned(
-      // 沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度避让
-      top: SafeInsets.topOf(context) + 8,
+      // 顶部避让受「避开刘海屏」开关控制
+      top: topInset + 8,
       left: 8,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingXs),
