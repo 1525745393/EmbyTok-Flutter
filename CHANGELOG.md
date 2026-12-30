@@ -1,3 +1,10 @@
+## [2.415.20](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.19...v2.415.20) (2026-12-30)
+
+
+### Bug Fixes
+
+* 避开刘海屏开关全局生效，主链路顶部避让随开关切换 ([ebc8cec](https://github.com/1525745393/EmbyTok-Flutter/commit/ebc8cece45bc20354ae722fc9a0b5e3ebb92e4ef))
+
 ## [2.415.19](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.18...v2.415.19) (2026-12-30)
 
 
