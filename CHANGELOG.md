@@ -1,3 +1,10 @@
+## [2.416.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.2...v2.416.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* 收口进行中弹窗返回手势拦截并补页面返回按钮 canPop 兜底 ([cd4242a](https://github.com/1525745393/EmbyTok-Flutter/commit/cd4242aa67772607f80d09de1ec6dd06e90b660c))
+
 ## [2.416.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.1...v2.416.2) (2026-12-30)
 
 
