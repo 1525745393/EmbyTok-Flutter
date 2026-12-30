@@ -5,10 +5,10 @@
 # ============================================================
 
 # 语义化版本号 (MAJOR.MINOR.PATCH)
-__version__ = '2.416.0'
+__version__ = '2.416.1'
 
 # 构建号
-__build_number__ = 2173
+__build_number__ = 2174
 
 # 完整版本信息
 __full_version__ = f'{__version__}+{__build_number__}'

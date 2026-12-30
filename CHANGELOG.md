@@ -1,3 +1,10 @@
+## [2.416.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.0...v2.416.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* 收口根级返回手势拦截，避免音乐模式及二级页栈底误退 APP ([96e0704](https://github.com/1525745393/EmbyTok-Flutter/commit/96e0704a90e9234989f181807e78b07b8fa2be61))
+
 # [2.416.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.20...v2.416.0) (2026-12-30)
 
 
