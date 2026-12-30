@@ -1,3 +1,10 @@
+## [2.415.18](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.17...v2.415.18) (2026-12-30)
+
+
+### Bug Fixes
+
+* 修复全屏右侧边缘手势排除矩形右边界错误，尺寸改用 decorView 实际宽高并在销毁时清空 ([fc20154](https://github.com/1525745393/EmbyTok-Flutter/commit/fc2015430fe4a42452279bfbfd30460bd125d9de))
+
 ## [2.415.17](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.415.16...v2.415.17) (2026-12-29)
 
 
