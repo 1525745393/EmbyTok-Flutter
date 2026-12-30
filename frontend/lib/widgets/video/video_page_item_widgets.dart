@@ -93,9 +93,10 @@ class _RightActionButtons extends ConsumerWidget {
                 padding: EdgeInsets.fromLTRB(
                   0,
                   // 右侧操作栏顶部需避开刘海：沉浸式下 padding 归零，用 SafeInsets 取真实物理高度
-                  toolbarVisible
-                      ? SafeInsets.topOf(context) + _kRightActionTopWithToolbar
-                      : _kRightActionTopNoToolbar,
+                  SafeInsets.topOf(context) +
+                      (toolbarVisible
+                          ? _kRightActionTopWithToolbar
+                          : _kRightActionTopNoToolbar),
                   _kRightActionRightPadding,
                   rs(16, 1.5),
                 ),

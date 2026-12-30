@@ -19,6 +19,7 @@ import '../../providers/player_engine_provider.dart';
 import '../../providers/providers.dart';
 import '../../utils/constants.dart';
 import '../../utils/logger.dart';
+import '../../utils/safe_insets.dart';
 import '../person_avatar_image.dart';
 import 'subtitle_selector.dart';
 
@@ -1068,7 +1069,8 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
           ),
         ),
         Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
+          // 沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度避让
+          top: SafeInsets.topOf(context) + 8,
           right: 8,
           child: IconButton(
             icon: const Icon(Icons.close, color: Colors.white, size: 28),

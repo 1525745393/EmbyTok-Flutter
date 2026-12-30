@@ -810,7 +810,7 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                 // 播放信息 OSD（PRD P1：多播放器引擎/编码/分辨率显示，左上角半透明）
                 if (isControllerReady && !hasError && playingItem != null)
                   Positioned(
-                    top: 8,
+                    top: SafeInsets.topOf(context) + 8,
                     left: 8,
                     child: PlaybackInfoOsd(item: playingItem),
                   ),

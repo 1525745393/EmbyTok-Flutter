@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/media_item.dart';
 import '../../providers/player_engine_provider.dart';
 import '../../utils/constants.dart';
+import '../../utils/safe_insets.dart';
 
 /// 播放信息 OSD 显示开关
 ///
@@ -85,7 +86,8 @@ class PlaybackInfoOsd extends ConsumerWidget {
             : 'SDR';
 
     return Positioned(
-      top: MediaQuery.of(context).padding.top + 8,
+      // 沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度避让
+      top: SafeInsets.topOf(context) + 8,
       left: 8,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingXs),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/local_video_item.dart';
 import '../../providers/local_video_provider.dart';
 import '../../utils/local_video_adapter.dart';
+import '../../utils/safe_insets.dart';
 import '../../widgets/video/video_page_item.dart';
 
 /// 本地视频流：抖音式上下滑播放本地媒体库视频
@@ -127,9 +128,9 @@ class _LocalFeedPageState extends ConsumerState<LocalFeedPage> {
           pageView,
           // 独立打开时左上角返回按钮
           Positioned(
-            // 顶部留白已由 Positioned 手动叠加状态栏高度，内层 SafeArea
-            // 不再重复补 top（top:false），避免双重安全区把按钮下压过多。
-            top: MediaQuery.of(context).padding.top + 8,
+          // 顶部留白：沉浸式下 padding.top 被置 0，用 SafeInsets 取物理刘海高度；
+          // 内层 SafeArea top:false 不再重复补 top，避免双重安全区把按钮下压过多。
+          top: SafeInsets.topOf(context) + 8,
             left: 8,
             child: SafeArea(
               top: false,

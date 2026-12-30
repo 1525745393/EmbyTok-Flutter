@@ -13,7 +13,6 @@ import '../../providers/local_video_provider.dart';
 import '../../providers/providers.dart';
 import '../../utils/image_cache_manager.dart';
 import '../person_avatar_image.dart';
-import '../../utils/constants.dart';
 
 // ===== 响应式尺寸工具 =====
 double responsiveSize(BuildContext context, double base,
@@ -623,37 +622,3 @@ class SpeedBadge extends StatelessWidget {
   }
 }
 
-// ===== 顶部操作区：全屏切换按钮 =====
-class TopActions extends StatelessWidget {
-  const TopActions({super.key, required this.onToggleFullscreen});
-  final VoidCallback onToggleFullscreen;
-
-  @override
-  Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-    double rs(double base, [double max = 1.7]) =>
-        responsiveSize(context, base, max);
-    final scheme = Theme.of(context).colorScheme;
-    return Positioned(
-      top: topPadding + 8,
-      right: 16,
-      child: GestureDetector(
-        onTap: onToggleFullscreen,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: EdgeInsets.all(rs(kSpacingSm)),
-          decoration: BoxDecoration(
-            color: scheme.surface.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(rs(16)),
-            boxShadow: [
-              BoxShadow(
-                  color: scheme.onSurface.withValues(alpha: 0.15),
-                  blurRadius: 8)
-            ],
-          ),
-          child: Icon(Icons.fullscreen, color: scheme.onSurface, size: rs(40)),
-        ),
-      ),
-    );
-  }
-}
