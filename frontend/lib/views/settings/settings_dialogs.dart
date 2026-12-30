@@ -430,11 +430,14 @@ extension _SettingsDialogs on SettingsView {
   void _showSettingsSearch(BuildContext context, WidgetRef ref) {
     final isMusicMode = ref.read(serviceModeProvider) == AppServiceMode.music;
     // 音乐模式：过滤视频相关设置项（视频库/推荐/规则/播放/播放器/字幕/统计/视频方向）
+    // 避开刘海屏仅作用于视频链路，音乐端走 SafeArea，一并排除
     const videoSections = {'视频库', '推荐', '规则', '播放', '播放器', '字幕', '统计'};
     final entries = _buildSearchIndex(context, ref)
         .where((e) =>
             !isMusicMode ||
-            (!videoSections.contains(e.section) && e.title != '视频方向'))
+            (!videoSections.contains(e.section) &&
+                e.title != '视频方向' &&
+                e.title != '避开刘海屏'))
         .toList();
     showModalBottomSheet<void>(
       context: context,

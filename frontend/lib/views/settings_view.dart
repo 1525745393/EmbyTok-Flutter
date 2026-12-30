@@ -236,14 +236,16 @@ class SettingsView extends ConsumerWidget {
           _buildThemeTile(context, ref),
           _buildLanguageTile(context, ref),
           if (!isMusicMode) _buildOrientationTile(context, ref),
-          SwitchListTile(
-            secondary: const Icon(Icons.phonelink_setup_outlined,
-                color: Colors.indigo),
-            title: const Text('避开刘海屏'),
-            subtitle: const Text('顶部预留状态栏空间，避免内容被刘海遮挡'),
-            value: ref.watch(notchAvoidanceProvider),
-            onChanged: (v) => ref.read(notchAvoidanceProvider.notifier).set(v),
-          ),
+          // 音乐端页面走 SafeArea 避让、不消费该开关，音乐模式下隐藏
+          if (!isMusicMode)
+            SwitchListTile(
+              secondary: const Icon(Icons.phonelink_setup_outlined,
+                  color: Colors.indigo),
+              title: const Text('避开刘海屏'),
+              subtitle: const Text('顶部预留状态栏空间，避免内容被刘海遮挡'),
+              value: ref.watch(notchAvoidanceProvider),
+              onChanged: (v) => ref.read(notchAvoidanceProvider.notifier).set(v),
+            ),
         ],
       ),
       // 服务器与账户设置（batch126：整体迁移至登录页 LoginView，

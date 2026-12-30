@@ -21,9 +21,6 @@ export 'subtitle_widget.dart';
 export 'gesture_overlay.dart';
 export 'video_gesture_mixin.dart';
 
-// 工具栏与动画
-export 'top_tool_bar.dart';
-
 // 视频工具
 // 注意：hide showSubtitleSelector 避免与 subtitle_selector.dart 中的同名函数冲突
 // video_sheet_utils.dart 中的 showSubtitleSelector 是依赖 provider 的包装版本，
