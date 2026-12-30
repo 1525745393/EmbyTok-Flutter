@@ -144,13 +144,16 @@ class MainActivity : AudioServiceFragmentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val decorView: View = window.decorView
         val density = resources.displayMetrics.density
-        val screenWidth = resources.displayMetrics.widthPixels
-        val screenHeight = resources.displayMetrics.heightPixels
+        // 优先取 decorView 实际宽高（边到边/分屏/小窗下贴合窗口）；未 attached 时回退 displayMetrics
+        val screenWidth =
+            if (decorView.width > 0) decorView.width else resources.displayMetrics.widthPixels
+        val screenHeight =
+            if (decorView.height > 0) decorView.height else resources.displayMetrics.heightPixels
         val edge = (40 * density).toInt().coerceAtMost(screenWidth / 4)
         val rects = if (enabled && edge > 0) {
             listOf(
                 Rect(0, 0, edge, screenHeight),
-                Rect(screenWidth - edge, 0, edge, screenHeight)
+                Rect(screenWidth - edge, 0, screenWidth, screenHeight)
             )
         } else {
             emptyList()
@@ -159,6 +162,8 @@ class MainActivity : AudioServiceFragmentActivity() {
     }
 
     override fun onDestroy() {
+        // 进程销毁前清空边缘手势排除矩形，避免残留到下次启动
+        applyFullscreenGestureExclusion(false)
         equalizer?.release()
         equalizer = null
         super.onDestroy()
