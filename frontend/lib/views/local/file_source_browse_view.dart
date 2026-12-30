@@ -41,9 +41,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       r'[\/\\](?:[Ss]eason[.\s_-]*\d+|[Ss]\d{1,2}|第[一二三四五六七八九十\d]+季)$',
       caseSensitive: false);
   // 从完整相对路径截掉 Season 段及其后部分（取剧根目录），与上面的目录名判断正则用途不同
-  static final _seasonSuffixRegex = RegExp(
-      r'[\/\\][Ss]eason\s*\d+[\/\\]?.*$',
-      caseSensitive: false);
+  static final _seasonSuffixRegex =
+      RegExp(r'[\/\\][Ss]eason\s*\d+[\/\\]?.*$', caseSensitive: false);
   static final _sanitizeRegex = RegExp(r'[\\/:*?"<>|]');
   static final _yearBracketRegex = RegExp(r'\[(\d{4})\]');
   static final _yearParenRegex = RegExp(r'\s*\(\d{4}\)\s*');
@@ -224,8 +223,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         ),
       );
       if (grant == true) {
-        final granted =
-            await LocalVideoService.requestManageExternalStorage();
+        final granted = await LocalVideoService.requestManageExternalStorage();
         // UI 审查 U21（联动 #7）：申请后按返回值复查权限，未获得时明确
         // 告知降级行为，避免"静默继续刮削"让用户误以为 .nfo/海报已写入
         // 视频目录。文案与设置页 local_library_settings_page 降级提示一致。
@@ -356,7 +354,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 PopupMenuItem(
                     enabled: false,
                     child: Text('── 刮削前整理 ──',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                        style: TextStyle(
+                            fontSize: 12, color: scheme.onSurfaceVariant))),
                 const PopupMenuItem(
                     value: 'renameByFolder',
                     child: Row(children: [
@@ -367,7 +366,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 PopupMenuItem(
                     enabled: false,
                     child: Text('── 刮削后整理 ──',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                        style: TextStyle(
+                            fontSize: 12, color: scheme.onSurfaceVariant))),
                 PopupMenuItem(
                   value: 'organizeMovies',
                   child: Column(
@@ -381,7 +381,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       Padding(
                         padding: EdgeInsets.only(left: 26),
                         child: Text('（无刮削时自动从文件名提取）',
-                            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                            style: TextStyle(
+                                fontSize: 11, color: scheme.onSurfaceVariant)),
                       ),
                     ],
                   ),
@@ -396,7 +397,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 PopupMenuItem(
                     enabled: false,
                     child: Text('── 其他 ──',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                        style: TextStyle(
+                            fontSize: 12, color: scheme.onSurfaceVariant))),
                 const PopupMenuItem(
                     value: 'undoRename',
                     child: Row(children: [
@@ -537,8 +539,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       PopupMenuItem(
                           enabled: false,
                           child: Text('── 刮削前整理 ──',
-                              style:
-                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant))),
                       const PopupMenuItem(
                           value: 'renameFolder',
                           child: Row(children: [
@@ -549,8 +552,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       PopupMenuItem(
                           enabled: false,
                           child: Text('── 刮削后整理 ──',
-                              style:
-                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant))),
                       PopupMenuItem(
                         value: 'organize',
                         child: Column(
@@ -565,7 +569,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                               padding: EdgeInsets.only(left: 26),
                               child: Text('（无刮削时用文件夹名）',
                                   style: TextStyle(
-                                      fontSize: 11, color: scheme.onSurfaceVariant)),
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant)),
                             ),
                           ],
                         ),
@@ -589,8 +594,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       PopupMenuItem(
                           enabled: false,
                           child: Text('── 其他 ──',
-                              style:
-                                  TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant))),
                       const PopupMenuItem(
                           value: 'undoRename',
                           child: Row(children: [
@@ -640,7 +646,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
             ListTile(
               enabled: false,
               title: Text('── 刮削前整理 ──',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.drive_file_rename_outline),
@@ -650,13 +657,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
             ListTile(
               enabled: false,
               title: Text('── 刮削后整理 ──',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.folder_special),
               title: const Text('整理文件结构'),
               subtitle: Text('无刮削时自动从文件名/文件夹名提取',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                  style:
+                      TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               onTap: () => Navigator.pop(context, 'organize'),
             ),
             ListTile(
@@ -672,7 +681,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
             ListTile(
               enabled: false,
               title: Text('── 其他 ──',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
             ListTile(
               leading: const Icon(Icons.undo, color: Colors.orange),
@@ -803,7 +813,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 scrapedAt: media.scrapedAt,
               );
             }
-          } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+          } catch (e) {
+            AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+          }
         } else {
           media = base;
         }
@@ -855,12 +867,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Text('正在重命名...')
-        ]),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('正在重命名...')
+          ]),
+        ),
       ),
     );
     int ok = 0;
@@ -950,7 +965,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                         children: [
                           Text(oldName,
                               style: TextStyle(
-                                  fontSize: 12, color: scheme.onSurfaceVariant)),
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant)),
                           Text('→ $newDir/$newName',
                               style: const TextStyle(
                                   fontSize: 12, color: Colors.green)),
@@ -964,7 +980,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text('…还有 $more 项',
-                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                      style: TextStyle(
+                          fontSize: 12, color: scheme.onSurfaceVariant)),
                 ),
             ],
           ),
@@ -1039,12 +1056,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Text('正在整理...')
-        ]),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('正在整理...')
+          ]),
+        ),
       ),
     );
     int ok = 0, fail = 0, dup = 0, skip = 0;
@@ -1115,7 +1135,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               await newActorsDir.parent.create(recursive: true);
             await oldActorsDir.rename(newActorsDir.path);
           }
-        } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+        } catch (e) {
+          AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+        }
         ok++;
       } catch (_) {
         fail++;
@@ -1139,7 +1161,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           parent = slash > 0 ? parent.substring(0, slash) : '';
         }
       }
-    } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+    } catch (e) {
+      AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+    }
     if (mounted) {
       Navigator.pop(context); // 关闭加载框
       final msg = StringBuffer('整理完成：移动 $ok 个文件');
@@ -1165,40 +1189,41 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         : '';
     try {
       newName = await showDialog<String>(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (_, setDialog) => AlertDialog(
-          title: const Text('重命名剧集文件夹'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: ctrl,
-                autofocus: true,
-                onChanged: (v) => setDialog(() => preview = v.trim()),
-                decoration: const InputDecoration(hintText: '输入新文件夹名'),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '$parentPath/$preview',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+        context: context,
+        builder: (_) => StatefulBuilder(
+          builder: (_, setDialog) => AlertDialog(
+            title: const Text('重命名剧集文件夹'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  onChanged: (v) => setDialog(() => preview = v.trim()),
+                  decoration: const InputDecoration(hintText: '输入新文件夹名'),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '$parentPath/$preview',
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('取消')),
+              TextButton(
+                  onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+                  child: const Text('确定')),
             ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('取消')),
-            TextButton(
-                onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-                child: const Text('确定')),
-          ],
         ),
-      ),
-    );
+      );
     } finally {
       ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
     }
@@ -1509,12 +1534,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Text('正在重命名...')
-        ]),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('正在重命名...')
+          ]),
+        ),
       ),
     );
     int ok = 0, fail = 0, skip = 0;
@@ -1548,12 +1576,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Text('正在重命名...')
-        ]),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('正在重命名...')
+          ]),
+        ),
       ),
     );
     int ok = 0, fail = 0, skip = 0;
@@ -1715,12 +1746,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Text('正在整理...')
-        ]),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('正在整理...')
+          ]),
+        ),
       ),
     );
     int ok = 0, fail = 0, dup = 0;
@@ -1774,7 +1808,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
               await newActorsDir.parent.create(recursive: true);
             await oldActorsDir.rename(newActorsDir.path);
           }
-        } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+        } catch (e) {
+          AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+        }
         ok++;
       } catch (_) {
         fail++;
@@ -1798,7 +1834,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           parent = slash > 0 ? parent.substring(0, slash) : '';
         }
       }
-    } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+    } catch (e) {
+      AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+    }
     if (mounted) {
       Navigator.pop(context); // 关闭加载框
       final msg = StringBuffer('整理完成：移动 $ok 个文件');
@@ -1847,7 +1885,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
     return ListTile(
       leading: selecting
           ? Icon(isSelected ? Icons.check_circle : Icons.circle_outlined,
-              color: isSelected ? Colors.pink : scheme.onSurfaceVariant, size: 28)
+              color: isSelected ? Colors.pink : scheme.onSurfaceVariant,
+              size: 28)
           : SizedBox(
               width: 48,
               height: 68,
@@ -1881,7 +1920,8 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 6),
               Text('未刮削',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ])
           : Row(children: [
               Expanded(
@@ -1955,8 +1995,7 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
             icon: const Icon(Icons.auto_fix_high, color: Colors.green),
             label: const Text('按刮削重命名'),
             // P2 修复：busy 期间禁用按钮，防止连点触发并发重命名循环
-            onPressed:
-                _batchRenameBusy ? null : () => _batchRename(),
+            onPressed: _batchRenameBusy ? null : () => _batchRename(),
           ),
           TextButton.icon(
             icon: const Icon(Icons.delete, color: Colors.red),
@@ -2041,7 +2080,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
           await ScrapeMediaStore.delete(item);
           final sp = await SharedPreferences.getInstance();
           await sp.remove('scrape_${item.pathHash}');
-        } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+        } catch (e) {
+          AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+        }
         ok++;
       } catch (_) {
         fail++;
@@ -2133,7 +2174,9 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
             await ScrapeMediaStore.delete(item);
             final sp = await SharedPreferences.getInstance();
             await sp.remove('scrape_${item.pathHash}');
-          } catch (e) { AppLogger.warn('文件源操作失败', data: {'error': e.toString()}); }
+          } catch (e) {
+            AppLogger.warn('文件源操作失败', data: {'error': e.toString()});
+          }
           if (mounted) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text('已删除: ${item.name}')));
@@ -2153,12 +2196,15 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
         showDialog(
           context: context,
           barrierDismissible: false,
-          builder: (_) => const AlertDialog(
-            content: Row(children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 16),
-              Text('正在刮削...')
-            ]),
+          builder: (_) => const PopScope(
+            canPop: false,
+            child: AlertDialog(
+              content: Row(children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text('正在刮削...')
+              ]),
+            ),
           ),
         );
         final m = await ScrapeService.scrapeFile(
@@ -2217,37 +2263,38 @@ class _FileSourceBrowseViewState extends ConsumerState<FileSourceBrowseView> {
       String? newName;
       try {
         newName = await showDialog<String>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text('重命名'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                  controller: ctrl,
-                  autofocus: true,
-                  decoration: const InputDecoration(hintText: '新文件名（不含扩展名）')),
-              const SizedBox(height: 12),
-              ValueListenableBuilder(
-                valueListenable: ctrl,
-                builder: (_, __, ___) => Text(
-                  '预览: ${ctrl.text.trim()}$ext',
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('重命名'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                    controller: ctrl,
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: '新文件名（不含扩展名）')),
+                const SizedBox(height: 12),
+                ValueListenableBuilder(
+                  valueListenable: ctrl,
+                  builder: (_, __, ___) => Text(
+                    '预览: ${ctrl.text.trim()}$ext',
+                    style:
+                        TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                  ),
                 ),
-              ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('取消')),
+              TextButton(
+                  onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+                  child: const Text('确定')),
             ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('取消')),
-            TextButton(
-                onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-                child: const Text('确定')),
-          ],
-        ),
-      );
+        );
       } finally {
         ctrl.dispose(); // 弹窗已关闭，释放控制器避免泄漏
       }

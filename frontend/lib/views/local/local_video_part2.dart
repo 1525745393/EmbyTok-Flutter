@@ -105,7 +105,8 @@ class _FavSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
           child: Text(title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ),
         SizedBox(
           height: useBackdrop ? 180 : 200,
@@ -193,7 +194,10 @@ class _FavSection extends StatelessWidget {
                       if (s?.year != null)
                         Text('${s!.year}',
                             style: TextStyle(
-                                fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)),
                     ],
                   ),
                 ),
@@ -332,8 +336,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
         final ep = ScrapeService.extractEpisode(it.name);
         if (ep == null) return;
         try {
-          final details =
-              await TmdbService.getTvEpisodeDetails(tvId, ep.season, ep.episode);
+          final details = await TmdbService.getTvEpisodeDetails(
+              tvId, ep.season, ep.episode);
           if (details.isNotEmpty) {
             _epInfo['${ep.season}-${ep.episode}'] = {
               'name': details['name'] ?? '',
@@ -388,7 +392,9 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
         final entity = await AssetEntity.fromId(item.assetId!);
         final file = await entity?.file;
         if (file != null) path = file.path;
-      } catch (e) { AppLogger.warn('解析媒体文件失败', data: {'error': e.toString()}); }
+      } catch (e) {
+        AppLogger.warn('解析媒体文件失败', data: {'error': e.toString()});
+      }
     }
     if (path.isEmpty) {
       if (mounted) {
@@ -448,8 +454,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
 
     return Scaffold(
       body: ListView(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + kSpacingXl),
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).padding.bottom + kSpacingXl),
         children: [
           _buildBackdrop(context, ref, sorted, meta, allFaved),
           _buildPosterBackdropRow(context, first, meta),
@@ -507,7 +513,9 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
           left: 0,
           child: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(context).canPop()
+                ? Navigator.pop(context)
+                : context.go('/'),
             tooltip: '返回',
           ),
         ),
@@ -523,8 +531,7 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
             tooltip: '重新刮削',
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              messenger
-                  .showSnackBar(const SnackBar(content: Text('正在重新刮削…')));
+              messenger.showSnackBar(const SnackBar(content: Text('正在重新刮削…')));
               final historyPath =
                   widget.items.firstOrNull?.path ?? widget.folderName;
               try {
@@ -547,7 +554,9 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                     // 持久化路径一致，batch 25 F1；saveCache 保留旧 scrapedAt）
                     await ScrapeService.saveCache(it.pathHash, media);
                   }
-                  ref.read(localVideoProvider.notifier).updateScrapedMap(cached);
+                  ref
+                      .read(localVideoProvider.notifier)
+                      .updateScrapedMap(cached);
                   if (!context.mounted) return;
                   messenger.showSnackBar(const SnackBar(content: Text('刮削完成')));
                 } else {
@@ -559,8 +568,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                     error: '未找到匹配结果',
                   );
                   if (context.mounted) {
-                    messenger.showSnackBar(
-                        const SnackBar(content: Text('未找到匹配结果')));
+                    messenger
+                        .showSnackBar(const SnackBar(content: Text('未找到匹配结果')));
                   }
                 }
               } catch (e) {
@@ -609,7 +618,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black87,
-                      padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingSm),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: kSpacingLg, vertical: kSpacingSm),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
                     ),
@@ -704,7 +714,8 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
             children: [
               GestureDetector(
                 onTap: meta?.posterPath != null
-                    ? () => _openImageViewer(TmdbService.posterUrl(meta!.posterPath!))
+                    ? () => _openImageViewer(
+                        TmdbService.posterUrl(meta!.posterPath!))
                     : null,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(kRadiusMd),
@@ -1138,13 +1149,18 @@ class _AllEpisodesPage extends StatelessWidget {
                         if (airDate != null && airDate.isNotEmpty) airDate,
                         if (runtime != null) '${runtime}m'
                       ].join('  ·  '),
-                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      style: TextStyle(
+                          fontSize: 11,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
                 if (overview != null && overview.isNotEmpty)
                   Text(overview,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.3)),
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          height: 1.3)),
               ],
             ),
             trailing: const Icon(Icons.play_arrow, size: 20),

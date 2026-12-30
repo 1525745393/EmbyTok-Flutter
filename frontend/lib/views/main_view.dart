@@ -157,9 +157,8 @@ class _MainViewState extends ConsumerState<MainView> {
               version: release.version,
               onProgress: (p) {
                 progress.value = p;
-                status.value = p >= 0
-                    ? '${(p * 100).toStringAsFixed(0)}%'
-                    : '下载中...';
+                status.value =
+                    p >= 0 ? '${(p * 100).toStringAsFixed(0)}%' : '下载中...';
               },
               cancelToken: cancelToken,
               expectedSha256: release.sha256Digest,
@@ -202,38 +201,46 @@ class _MainViewState extends ConsumerState<MainView> {
             );
           }
         });
-        return AlertDialog(
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.downloading, size: 28, color: scheme.primary),
-                  const SizedBox(width: 12),
-                  const Text('正在下载更新', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                ],
-              ),
-              const SizedBox(height: 20),
-              ValueListenableBuilder<double>(
-                valueListenable: progress,
-                builder: (_, p, __) => LinearProgressIndicator(value: p > 0 ? p : null),
-              ),
-              const SizedBox(height: 12),
-              ValueListenableBuilder<String>(
-                valueListenable: status,
-                builder: (_, s, __) => Text(s, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.downloading, size: 28, color: scheme.primary),
+                    const SizedBox(width: 12),
+                    const Text('正在下载更新',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                ValueListenableBuilder<double>(
+                  valueListenable: progress,
+                  builder: (_, p, __) =>
+                      LinearProgressIndicator(value: p > 0 ? p : null),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<String>(
+                  valueListenable: status,
+                  builder: (_, s, __) => Text(s,
+                      style: TextStyle(
+                          fontSize: 12, color: scheme.onSurfaceVariant)),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelToken.cancel('用户取消下载');
+                  Navigator.pop(ctx);
+                },
+                child: const Text('取消'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                cancelToken.cancel('用户取消下载');
-                Navigator.pop(ctx);
-              },
-              child: const Text('取消'),
-            ),
-          ],
         );
       },
     ).then((_) {
@@ -273,7 +280,8 @@ class _MainViewState extends ConsumerState<MainView> {
                   NavigationBar(
                     selectedIndex: _currentIndex,
                     // 底栏只显示图标，不显示中文标题（label 保留用于无障碍语义）
-                    labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.alwaysHide,
                     onDestinationSelected: (index) {
                       setState(() {
                         _currentIndex = index;

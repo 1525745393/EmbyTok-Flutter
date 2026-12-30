@@ -24,13 +24,13 @@ import '../../utils/logger.dart';
 /// );
 /// ```
 class ArtistBatchScanDialog extends ConsumerStatefulWidget {
-
   const ArtistBatchScanDialog({
     super.key,
     required this.artistNames,
     this.skipExisting = true,
     this.concurrency = 3,
   });
+
   /// 歌手名称列表
   final List<String> artistNames;
 
@@ -41,7 +41,8 @@ class ArtistBatchScanDialog extends ConsumerStatefulWidget {
   final int concurrency;
 
   @override
-  ConsumerState<ArtistBatchScanDialog> createState() => _ArtistBatchScanDialogState();
+  ConsumerState<ArtistBatchScanDialog> createState() =>
+      _ArtistBatchScanDialogState();
 }
 
 class _ArtistBatchScanDialogState extends ConsumerState<ArtistBatchScanDialog> {
@@ -131,53 +132,58 @@ class _ArtistBatchScanDialogState extends ConsumerState<ArtistBatchScanDialog> {
     final scheme = Theme.of(context).colorScheme;
     final progress = _total == 0 ? 0.0 : _current / _total;
 
-    return AlertDialog(
-      title: Text(_isCompleted ? '扫描完成' : '批量扫描歌手元数据'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 进度条
-          LinearProgressIndicator(value: _isCompleted ? 1.0 : progress),
-          const SizedBox(height: 12),
-          // 进度文本
-          Text(
-            _isCompleted
-                ? '已完成 $_current / $_total'
-                : '正在扫描 $_current / $_total...',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
-          // 当前歌手
-          if (!_isCompleted && _currentArtist.isNotEmpty)
+    return PopScope(
+      canPop: !_isCompleted,
+      child: AlertDialog(
+        title: Text(_isCompleted ? '扫描完成' : '批量扫描歌手元数据'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 进度条
+            LinearProgressIndicator(value: _isCompleted ? 1.0 : progress),
+            const SizedBox(height: 12),
+            // 进度文本
             Text(
-              '当前：$_currentArtist',
+              _isCompleted
+                  ? '已完成 $_current / $_total'
+                  : '正在扫描 $_current / $_total...',
               style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: scheme.onSurface,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-          const SizedBox(height: 16),
-          // 统计信息
-          _buildStats(scheme),
-          // 失败列表（可展开）
-          if (_isCompleted && _result != null && _result!.failedArtists.isNotEmpty)
-            _buildFailedList(scheme),
+            const SizedBox(height: 8),
+            // 当前歌手
+            if (!_isCompleted && _currentArtist.isNotEmpty)
+              Text(
+                '当前：$_currentArtist',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            const SizedBox(height: 16),
+            // 统计信息
+            _buildStats(scheme),
+            // 失败列表（可展开）
+            if (_isCompleted &&
+                _result != null &&
+                _result!.failedArtists.isNotEmpty)
+              _buildFailedList(scheme),
+          ],
+        ),
+        actions: [
+          if (_isCompleted)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(_result),
+              child: const Text('关闭'),
+            ),
         ],
       ),
-      actions: [
-        if (_isCompleted)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_result),
-            child: const Text('关闭'),
-          ),
-      ],
     );
   }
 
@@ -194,7 +200,8 @@ class _ArtistBatchScanDialogState extends ConsumerState<ArtistBatchScanDialog> {
   }
 
   /// 构建统计项
-  Widget _buildStatItem(String label, int value, Color color, ColorScheme scheme) {
+  Widget _buildStatItem(
+      String label, int value, Color color, ColorScheme scheme) {
     return Column(
       children: [
         Text(

@@ -264,8 +264,7 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
   /// 对称联动一致）。音乐模式下群晖未登录（如 token 被 401 清除、未走全退）不
   /// 拦截，由音乐视图的「未登录」兜底页承接，提供去登录入口。
   String? _musicRouteRedirect(BuildContext context, GoRouterState state) {
-    final isMusicMode =
-        ref.read(serviceModeProvider) == AppServiceMode.music;
+    final isMusicMode = ref.read(serviceModeProvider) == AppServiceMode.music;
     if (!isMusicMode) {
       AppLogger.debug('路由守卫', data: {
         'from': state.matchedLocation,
@@ -372,7 +371,8 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       // 关注：首页顶栏入口，展示收藏演员的最新作品（nextUp 数据源）
       GoRoute(
         path: '/follow',
-        builder: (context, state) => _wrapBackGuard(context, const FollowView()),
+        builder: (context, state) =>
+            _wrapBackGuard(context, const FollowView()),
       ),
       // 发现：按用户设置的 Emby 标签展示内容
       GoRoute(
@@ -604,7 +604,8 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
       item: item,
       items: items,
       source: source,
-      onBack: () => context.pop(),
+      onBack: () =>
+          context.canPop() ? context.pop() : GoRouter.of(context).go('/'),
     );
   }
 
@@ -644,7 +645,8 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
     // U27：系统开启「减少动态效果」时全局动画降级（框架动画时长 + 自定义动画点）
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     // 测试模式环境覆盖横幅：非默认环境时顶部红色条
-    final testEnvOverride = isAppTestMode ? ref.watch(testEnvOverrideProvider) : null;
+    final testEnvOverride =
+        isAppTestMode ? ref.watch(testEnvOverrideProvider) : null;
 
     return MaterialApp.router(
       title: 'EmbyTok',
@@ -674,8 +676,8 @@ class _EmbyTokAppState extends ConsumerState<EmbyTokApp> {
                   Container(
                     width: double.infinity,
                     color: Colors.red,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                     child: SafeArea(
                       bottom: false,
                       child: Text(

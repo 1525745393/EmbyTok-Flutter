@@ -11,8 +11,13 @@ import '../providers/syno_accounts_provider.dart';
 import '../providers/synology_auth_provider.dart';
 import '../providers/synology_playback_provider.dart';
 import '../providers/server_registry_provider.dart'
-    show activeServerIdProvider, serverRegistryProvider, ServerKind, ServerProfile;
-import '../providers/service_mode_provider.dart' show AppServiceMode, serviceModeProvider;
+    show
+        activeServerIdProvider,
+        serverRegistryProvider,
+        ServerKind,
+        ServerProfile;
+import '../providers/service_mode_provider.dart'
+    show AppServiceMode, serviceModeProvider;
 import '../utils/constants.dart';
 import '../utils/colors.dart';
 import 'server_switch_helpers.dart';
@@ -57,14 +62,17 @@ class _AccountSheet extends ConsumerWidget {
             return ListTile(
               leading: Icon(
                 isCurrent ? Icons.check_circle : Icons.person_outline,
-                color: isCurrent ? successColor(scheme.brightness) : scheme.onSurfaceVariant,
+                color: isCurrent
+                    ? successColor(scheme.brightness)
+                    : scheme.onSurfaceVariant,
               ),
               title: Text(a.username),
               subtitle: Text(a.serverUrl,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: isCurrent
                   ? Text('当前',
-                      style: TextStyle(color: successColor(scheme.brightness), fontSize: 12))
+                      style: TextStyle(
+                          color: successColor(scheme.brightness), fontSize: 12))
                   : IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20),
                       tooltip: '删除',
@@ -117,17 +125,20 @@ class _AccountSheet extends ConsumerWidget {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: Card(
-          child: Padding(
-            padding: EdgeInsets.all(kSpacingLg),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 12),
-                Text('正在切换账号…'),
-              ],
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.all(kSpacingLg),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(width: 12),
+                  Text('正在切换账号…'),
+                ],
+              ),
             ),
           ),
         ),
@@ -205,7 +216,9 @@ class _AccountSheet extends ConsumerWidget {
       }
       // 群晖账号归属音乐服务：切换成功后联动到音乐模式，与登录成功/切换编排口径对称。
       if (ref.read(serviceModeProvider) != AppServiceMode.music) {
-        await ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.music);
+        await ref
+            .read(serviceModeProvider.notifier)
+            .setMode(AppServiceMode.music);
       }
       await ref.read(synoAccountsProvider.notifier).setCurrent(a.accountId);
       // 按账号隔离：重载该账号的音乐首页/播放历史/统计数据/歌单
@@ -308,8 +321,8 @@ class _AccountSheet extends ConsumerWidget {
     // 网络报错兜底（口径同服务器管理页表单校验）。
     if (serverUrl.isEmpty || username.isEmpty || password.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('服务器地址、用户名与密码均为必填项')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('服务器地址、用户名与密码均为必填项')));
       }
       return;
     }
@@ -360,7 +373,9 @@ class _AccountSheet extends ConsumerWidget {
       await ref.read(activeServerIdProvider.notifier).setActive(profile.id);
       // 群晖账号归属音乐服务：添加成功后联动到音乐模式，与切换口径对称。
       if (ref.read(serviceModeProvider) != AppServiceMode.music) {
-        await ref.read(serviceModeProvider.notifier).setMode(AppServiceMode.music);
+        await ref
+            .read(serviceModeProvider.notifier)
+            .setMode(AppServiceMode.music);
       }
       await ref
           .read(synoAccountsProvider.notifier)

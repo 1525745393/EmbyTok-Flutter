@@ -213,61 +213,64 @@ extension _SettingsDialogs4 on SettingsView {
           });
         });
 
-        return AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.downloading, size: 28, color: scheme.primary),
-                  const SizedBox(width: 12),
-                  const Text(
-                    '正在下载更新',
-                    style: TextStyle(
-                      fontSize: _kFontSizeXLarge,
-                      fontWeight: FontWeight.w600,
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.downloading, size: 28, color: scheme.primary),
+                    const SizedBox(width: 12),
+                    const Text(
+                      '正在下载更新',
+                      style: TextStyle(
+                        fontSize: _kFontSizeXLarge,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: kSpacingXl),
-              ValueListenableBuilder<double>(
-                valueListenable: progressNotifier,
-                builder: (_, progress, __) {
-                  return LinearProgressIndicator(
-                    value: progress > 0 ? progress : null,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
-                  );
+                  ],
+                ),
+                const SizedBox(height: kSpacingXl),
+                ValueListenableBuilder<double>(
+                  valueListenable: progressNotifier,
+                  builder: (_, progress, __) {
+                    return LinearProgressIndicator(
+                      value: progress > 0 ? progress : null,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+                    );
+                  },
+                ),
+                const SizedBox(height: kSpacingSm),
+                ValueListenableBuilder<String>(
+                  valueListenable: statusNotifier,
+                  builder: (_, status, __) {
+                    return Text(
+                      status,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: _kFontSizeSmall,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelToken.cancel();
+                  Navigator.pop(ctx);
                 },
-              ),
-              const SizedBox(height: kSpacingSm),
-              ValueListenableBuilder<String>(
-                valueListenable: statusNotifier,
-                builder: (_, status, __) {
-                  return Text(
-                    status,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: _kFontSizeSmall,
-                    ),
-                  );
-                },
+                child: const Text('取消'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                cancelToken.cancel();
-                Navigator.pop(ctx);
-              },
-              child: const Text('取消'),
-            ),
-          ],
         );
       },
     ).then((_) {

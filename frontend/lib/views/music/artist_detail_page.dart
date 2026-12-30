@@ -386,7 +386,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
       ),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
-        onPressed: () => context.pop(),
+        onPressed: () =>
+            Navigator.of(context).canPop() ? context.pop() : context.go('/'),
         tooltip: '返回',
       ),
       actions: [
@@ -549,7 +550,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     ArtistMetadata metadata,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingMd),
+      padding: const EdgeInsets.symmetric(
+          horizontal: kSpacingLg, vertical: kSpacingMd),
       child: Row(
         children: [
           // 播放全部（主按钮）
@@ -567,32 +569,33 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
           // 收藏（次要按钮）
           OutlinedButton.icon(
             onPressed: () async {
-            final newState = !_isFavorite;
-            setState(() => _isFavorite = newState);
-            final saved = await _saveFavoriteStatus(newState);
-            if (!context.mounted) return;
-            if (!saved) {
-              // 持久化失败：回滚乐观翻转，避免 UI 与本地状态不一致
-              setState(() => _isFavorite = !newState);
+              final newState = !_isFavorite;
+              setState(() => _isFavorite = newState);
+              final saved = await _saveFavoriteStatus(newState);
+              if (!context.mounted) return;
+              if (!saved) {
+                // 持久化失败：回滚乐观翻转，避免 UI 与本地状态不一致
+                setState(() => _isFavorite = !newState);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('收藏状态保存失败，请重试')),
+                );
+                return;
+              }
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('收藏状态保存失败，请重试')),
+                SnackBar(
+                  content: Text(newState ? '已收藏歌手' : '已取消收藏'),
+                  duration: const Duration(seconds: 1),
+                ),
               );
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(newState ? '已收藏歌手' : '已取消收藏'),
-                duration: const Duration(seconds: 1),
-              ),
-            );
-          },
+            },
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
               color: _isFavorite ? Colors.red : null,
             ),
             label: const Text('收藏'),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingMd),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: kSpacingLg, vertical: kSpacingMd),
             ),
           ),
           const SizedBox(width: 12),
@@ -605,7 +608,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
             icon: const Icon(Icons.share),
             label: const Text('分享'),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingMd),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: kSpacingLg, vertical: kSpacingMd),
             ),
           ),
         ],
@@ -622,7 +626,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
     final hasHtml = bioContent.contains('<') && bioContent.contains('>');
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingMd),
+      padding: const EdgeInsets.symmetric(
+          horizontal: kSpacingLg, vertical: kSpacingMd),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -685,7 +690,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
                   TextButton(
                     onPressed: () => _showArtistPicker(context),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingXs),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: kSpacingSm, vertical: kSpacingXs),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -702,7 +708,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
                   TextButton(
                     onPressed: () => _showMetadataEditor(context, metadata),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: kSpacingSm, vertical: kSpacingXs),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: kSpacingSm, vertical: kSpacingXs),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -962,7 +969,8 @@ class _ArtistDetailPageState extends ConsumerState<ArtistDetailPage> {
                     ? const Center(child: Text('暂无专辑'))
                     : ListView.builder(
                         controller: scrollController,
-                        padding: const EdgeInsets.symmetric(vertical: kSpacingSm),
+                        padding:
+                            const EdgeInsets.symmetric(vertical: kSpacingSm),
                         itemCount: albums.length,
                         itemBuilder: (context, index) {
                           final album = albums[index];
