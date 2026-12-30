@@ -575,3 +575,32 @@ final danmakuEnabledProvider =
     StateNotifierProvider<DanmakuEnabledNotifier, bool>(
   (ref) => DanmakuEnabledNotifier(),
 );
+
+/// 全屏播放页上下滑动切换视频（默认关闭）
+///
+/// 开启后，全屏页内垂直拖拽用于上滑下一个 / 下滑上一个，原垂直亮度/音量
+/// 手势让位；关闭时全屏垂直拖拽维持亮度/音量。feed 流 PageView 始终可滑动，
+/// 不受本开关影响。
+class SwipeSwitchVideoNotifier extends StateNotifier<bool> {
+  SwipeSwitchVideoNotifier() : super(false) {
+    _load();
+  }
+
+  static const _key = 'swipe_switch_video';
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    state = prefs.getBool(_key) ?? false;
+  }
+
+  Future<void> setEnabled(bool value) async {
+    state = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_key, value);
+  }
+}
+
+final swipeSwitchVideoProvider =
+    StateNotifierProvider<SwipeSwitchVideoNotifier, bool>(
+  (ref) => SwipeSwitchVideoNotifier(),
+);

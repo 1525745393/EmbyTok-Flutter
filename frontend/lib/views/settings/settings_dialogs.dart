@@ -228,6 +228,15 @@ extension _SettingsDialogs on SettingsView {
         },
       ),
       _SettingEntry(
+        title: '滑动切换视频',
+        section: '播放器',
+        keywords: '播放器 滑动 切换 上下滑 上下一个 swipe switch',
+        onTap: (ctx) {
+          final v = ref.read(swipeSwitchVideoProvider);
+          ref.read(swipeSwitchVideoProvider.notifier).setEnabled(!v);
+        },
+      ),
+      _SettingEntry(
         title: '弹幕',
         section: '播放器',
         keywords: '播放器 弹幕 danmaku 弹弹play',

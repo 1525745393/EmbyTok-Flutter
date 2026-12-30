@@ -203,6 +203,7 @@ class SettingsView extends ConsumerWidget {
             _buildAudioOffsetTile(context, ref),
             _buildVideoFitTile(context, ref),
             _buildAutoPlayNextTile(context, ref),
+            _buildSwipeSwitchVideoTile(context, ref),
             _buildDanmakuTile(context, ref),
           ],
         ),

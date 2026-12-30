@@ -38,6 +38,14 @@ mixin VideoGestureMixin<T extends StatefulWidget> on State<T> {
 
   void onLeftVerticalDragUpdate(double delta) {}
 
+  /// 是否启用全屏垂直拖拽切换上下一个视频（子类按设置开关重写）
+  ///
+  /// 开启后垂直拖拽不再做亮度/音量，结束时按方向回调 [onVerticalSwipeSwitch]。
+  bool get swipeSwitchEnabled => false;
+
+  /// 垂直滑动切换视频回调：next=true 切下一个，false 切上一个
+  void onVerticalSwipeSwitch(bool next) {}
+
   void onSeekTo(Duration target) {
     videoController?.seekTo(target);
   }
@@ -84,6 +92,8 @@ mixin VideoGestureMixin<T extends StatefulWidget> on State<T> {
   static const _kSeekPerPixelMs = 40;
   static const _kDragHideDelay = Duration(milliseconds: 800);
   static const _kLongPressRate = 2.0;
+  // 垂直滑动切视频的最低甩动速度（像素/秒），低于该速度视为普通拖拽，不切换
+  static const _kSwipeSwitchVelocity = 300.0;
 
   // ==================== 状态变量 ====================
 
@@ -281,6 +291,8 @@ mixin VideoGestureMixin<T extends StatefulWidget> on State<T> {
       if (duration > Duration.zero && target > duration) target = duration;
       previewPositionNotifier.value = target;
     } else if (dragAxis == 'v') {
+      // 开关开启：垂直拖拽让位给切视频，不做亮度/音量调节
+      if (swipeSwitchEnabled) return;
       final screenHeight = MediaQuery.of(context).size.height;
       final delta = -dy / (screenHeight * 0.6);
 
@@ -299,6 +311,13 @@ mixin VideoGestureMixin<T extends StatefulWidget> on State<T> {
   }
 
   void onPanEnd(DragEndDetails d) {
+    // 开关开启的垂直拖拽：按甩动方向切换上下一个视频
+    if (swipeSwitchEnabled && dragAxis == 'v') {
+      final vy = d.velocity.pixelsPerSecond.dy;
+      if (vy.abs() > _kSwipeSwitchVelocity) {
+        onVerticalSwipeSwitch(vy < 0); // 上滑（dy<0）→ 下一个
+      }
+    }
     endDrag();
   }
 

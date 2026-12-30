@@ -40,6 +40,47 @@ class _TestVideoWidgetState extends State<_TestVideoWidget>
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
+class _SwipeSwitchWidget extends StatefulWidget {
+  const _SwipeSwitchWidget({super.key, required this.enabled});
+
+  final bool enabled;
+
+  @override
+  State<_SwipeSwitchWidget> createState() => _SwipeSwitchWidgetState();
+}
+
+class _SwipeSwitchWidgetState extends State<_SwipeSwitchWidget>
+    with VideoGestureMixin {
+  final List<bool> swiped = [];
+
+  @override
+  VideoPlayerController? get videoController => null;
+
+  // 测试无需真实播放器，绕过 playbackUsable 守卫
+  @override
+  bool get playbackUsable => true;
+
+  @override
+  bool get handleLeftVerticalDrag => true;
+
+  @override
+  bool get swipeSwitchEnabled => widget.enabled;
+
+  @override
+  void onSingleTap() {}
+
+  @override
+  void onDoubleTapCenter() {}
+
+  @override
+  void onVerticalSwipeSwitch(bool next) {
+    swiped.add(next);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -153,6 +194,48 @@ void main() {
       state.onLongPressEnd(const LongPressEndDetails());
       // 修复前此处徽标残留 true；修复后无条件隐藏
       expect(state.showSpeedBadgeNotifier.value, isFalse);
+    });
+  });
+
+  group('垂直滑动切换视频', () {
+    Future<_SwipeSwitchWidgetState> _mount(WidgetTester tester, bool enabled) async {
+      final key = GlobalKey<_SwipeSwitchWidgetState>();
+      await tester.pumpWidget(
+        MaterialApp(home: _SwipeSwitchWidget(key: key, enabled: enabled)),
+      );
+      return key.currentState!;
+    }
+
+    void _pan(_SwipeSwitchWidgetState state, {double dy = -100, double vy = -600}) {
+      state.onPanStart(DragStartDetails(globalPosition: const Offset(100, 300)));
+      state.onPanUpdate(
+          DragUpdateDetails(globalPosition: Offset(100, 300 + dy)));
+      state.onPanEnd(DragEndDetails(
+          velocity: Velocity(pixelsPerSecond: Offset(0, vy))));
+    }
+
+    testWidgets('开启时上甩切下一个', (tester) async {
+      final state = await _mount(tester, true);
+      _pan(state, vy: -600);
+      expect(state.swiped, [true]);
+    });
+
+    testWidgets('开启时下甩切上一个', (tester) async {
+      final state = await _mount(tester, true);
+      _pan(state, dy: 100, vy: 600);
+      expect(state.swiped, [false]);
+    });
+
+    testWidgets('开启时慢速拖拽不切换', (tester) async {
+      final state = await _mount(tester, true);
+      _pan(state, vy: -100);
+      expect(state.swiped, isEmpty);
+    });
+
+    testWidgets('关闭时垂直拖拽不触发切换', (tester) async {
+      final state = await _mount(tester, false);
+      _pan(state, vy: -600);
+      expect(state.swiped, isEmpty);
     });
   });
 }

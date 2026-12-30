@@ -176,6 +176,19 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
   @override
   bool get handleLeftVerticalDrag => true;
 
+  /// 全屏垂直拖拽是否切换上下一个视频（设置开关）。feed 流始终可滑动，不受此开关影响。
+  @override
+  bool get swipeSwitchEnabled => ref.watch(swipeSwitchVideoProvider);
+
+  @override
+  void onVerticalSwipeSwitch(bool next) {
+    if (next) {
+      _jumpToNext();
+    } else {
+      _jumpToPrevious();
+    }
+  }
+
   @override
   void onLeftVerticalDragUpdate(double delta) {
     if (!_showBrightnessUINotifier.value) {

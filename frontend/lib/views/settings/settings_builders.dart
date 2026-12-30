@@ -729,6 +729,18 @@ extension _SettingsBuilders on SettingsView {
     );
   }
 
+  Widget _buildSwipeSwitchVideoTile(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(swipeSwitchVideoProvider);
+    return SwitchListTile(
+      secondary: const Icon(Icons.swap_vert, color: Colors.blue),
+      title: const Text('滑动切换视频'),
+      subtitle: const Text('全屏播放时上下滑动切换上一个/下一个视频'),
+      value: enabled,
+      onChanged: (v) =>
+          ref.read(swipeSwitchVideoProvider.notifier).setEnabled(v),
+    );
+  }
+
   Widget _buildDanmakuTile(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(danmakuEnabledProvider);
     return SwitchListTile(
