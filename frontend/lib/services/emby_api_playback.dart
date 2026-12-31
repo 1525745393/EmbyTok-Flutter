@@ -466,7 +466,7 @@ mixin _EmbyPlaybackApi on EmbyServerApiBase {
       'SortOrder': 'Descending',
       'Fields':
           'Overview,Genres,CommunityRating,RunTimeTicks,ProductionYear,ImageTags,UserData',
-      'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo,Series',
+      'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo',
       'ExcludeItemTypes': 'Playlist',
       if (!isUserPath && effectiveUserId != null && effectiveUserId.isNotEmpty)
         'UserId': effectiveUserId,

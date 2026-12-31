@@ -13,19 +13,24 @@ final watchlistProvider =
   if (svr == null || tkn == null) return <MediaItem>[];
   final service = ref.watch(embytokServiceProvider);
   // 循环分页拉全量：Emby getWatchlist 单页上限由 limit 控制，
-  // 稍后观看超过单页条数时若只取一页会导致列表截断（列表页固定传 100）
+  // 稍后观看超过单页条数时若只取一页会导致列表截断（列表页固定传 100）；
+  // 显式页数/条数兜底，避免服务端重复满页或 totalCount 异常导致死循环
+  const maxPages = 20; // 每页 100，兜底最多 2000 条
   final all = <MediaItem>[];
   var offset = 0;
-  while (true) {
-    final page = await service.getWatchlist(
+  for (var page = 0; page < maxPages; page++) {
+    final result = await service.getWatchlist(
       limit: limit,
       offset: offset,
       serverUrl: svr,
       token: tkn,
     );
-    all.addAll(page.items);
-    if (page.items.length < limit) break;
-    offset += page.items.length;
+    all.addAll(result.items);
+    if (result.items.isEmpty) break;
+    // 拉够服务端总数即停；totalCount 缺失/异常时由 maxPages 兜底
+    if (result.totalCount > 0 && all.length >= result.totalCount) break;
+    if (result.items.length < limit) break;
+    offset += result.items.length;
   }
   return all;
 });

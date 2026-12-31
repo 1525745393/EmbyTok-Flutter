@@ -118,7 +118,7 @@ mixin _EmbyFavoritesApi on EmbyServerApiBase {
         'Recursive': 'true',
         'Filters': 'IsFavorite',
         'Fields': 'CollectionIds,ImageTags',
-        'IncludeItemTypes': 'Movie,Episode,Series,Video',
+        'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo',
         'SortBy': 'DateCreated',
         'SortOrder': 'Descending',
       };

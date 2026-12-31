@@ -218,6 +218,29 @@ class MockEmbytokService extends Mock implements EmbytokService {
             const FavoritesPageResult(items: <MediaItem>[], totalCount: 0)),
       ) as Future<FavoritesPageResult>;
 
+  // 稍后观看（Watchlist）
+  @override
+  Future<FavoritesPageResult> getWatchlist({
+    int? limit,
+    int? offset,
+    String? userId,
+    String? serverUrl,
+    String? token,
+  }) =>
+      super.noSuchMethod(
+        Invocation.method(#getWatchlist, [], {
+          #limit: limit,
+          #offset: offset,
+          #userId: userId,
+          #serverUrl: serverUrl,
+          #token: token,
+        }),
+        returnValue: Future.value(
+            const FavoritesPageResult(items: <MediaItem>[], totalCount: 0)),
+        returnValueForMissingStub: Future.value(
+            const FavoritesPageResult(items: <MediaItem>[], totalCount: 0)),
+      ) as Future<FavoritesPageResult>;
+
   // 收藏合集（BoxSet）
   @override
   Future<FavoritesPageResult> getFavoriteBoxSets({

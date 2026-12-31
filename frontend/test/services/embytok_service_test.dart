@@ -731,7 +731,7 @@ void main() {
           'SortOrder': 'Descending',
           'Fields':
               'Overview,Genres,CommunityRating,RunTimeTicks,ProductionYear,ImageTags,UserData',
-          'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo,Series',
+          'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo',
         };
         return params;
       }

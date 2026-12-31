@@ -95,6 +95,7 @@ class ActorsNotifier extends StateNotifier<ActorsState> {
   Timer? _debounceTimer;
 
   static const int _pageSize = 50;
+  static const int _maxPeoplePages = 20;
 
   bool _isLoadingFavorites = false;
 
@@ -188,7 +189,8 @@ class ActorsNotifier extends StateNotifier<ActorsState> {
       final cachedRepo = _ref.read(cachedMediaRepositoryProvider);
       final allIds = <String>{};
       var offset = 0;
-      while (true) {
+      // 页数兜底：服务端重复满页或 totalCount 异常时避免无限循环
+      for (var page = 0; page < _maxPeoplePages; page++) {
         final result = await cachedRepo.getFavoritePeople(
           limit: 200,
           offset: offset,
@@ -226,7 +228,8 @@ class ActorsNotifier extends StateNotifier<ActorsState> {
     if (serverUrl == null || token == null) return [];
     final all = <Person>[];
     int startIndex = 0;
-    while (true) {
+    // 页数兜底：服务端重复满页或 totalCount 异常时避免无限循环
+    for (var page = 0; page < _maxPeoplePages; page++) {
       final resp = await _service.getPeople(
         limit: _pageSize,
         startIndex: startIndex,
