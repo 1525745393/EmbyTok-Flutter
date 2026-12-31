@@ -145,6 +145,9 @@ class SynologyMusicState {
 /// 单页大小（与 DSM 默认一致）
 const int _pageSize = 200;
 
+/// 分页拉全量的页数兜底：NAS 重复满页或 totalCount 异常时避免无限循环
+const int _maxMusicPages = 20;
+
 class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
 
   SynologyMusicNotifier(this._ref) : super(const SynologyMusicState());
@@ -248,7 +251,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
           // 歌单列表静默截断（与歌曲/专辑/歌手的分页列表不同，歌单 Tab 无触底加载）。
           final allPlaylists = <AudioPlaylist>[];
           var playlistOffset = 0;
-          while (true) {
+          for (var p = 0; p < _maxMusicPages; p++) {
             final page = await _withRenewal(
                 () => _api.getPlaylists(
                     offset: playlistOffset, limit: _pageSize));
@@ -497,7 +500,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     try {
       final all = <AudioSong>[];
       var offset = 0;
-      while (true) {
+      for (var p = 0; p < _maxMusicPages; p++) {
         final page = await _withRenewal(
             () => _api.getSongs(
             album: album.name, offset: offset, limit: _pageSize));
@@ -537,7 +540,7 @@ class SynologyMusicNotifier extends StateNotifier<SynologyMusicState> {
     try {
       final all = <AudioSong>[];
       var offset = 0;
-      while (true) {
+      for (var p = 0; p < _maxMusicPages; p++) {
         final page = await _withRenewal(
             () => _api.getSongs(
             genre: genreName, offset: offset, limit: _pageSize));

@@ -16,7 +16,7 @@
 //   5. 打乱 + 去重（用 round-robin 轮转替代纯随机）
 //
 // 过滤：
-//   - 仅保留视频类型（Movie/Episode/Video/MusicVideo/Series）
+//   - 仅保留视频类型（Movie/Episode/Video/MusicVideo）
 //   - 过滤测试片（时长 < _minRuntimeSec 的）
 //   - 评分推荐自动排除已观看（getRecommendations 内部 Filters=IsPlayed=false）
 //

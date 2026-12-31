@@ -52,9 +52,10 @@ final artistSongsProvider =
   if (!isLoggedIn) return [];
   final api = ref.read(synologyAuthProvider.notifier).api;
   const pageSize = 200;
+  const maxPages = 20;
   final all = <AudioSong>[];
   var offset = 0;
-  while (true) {
+  for (var p = 0; p < maxPages; p++) {
     final page =
         await api.getSongs(artist: artistName, limit: pageSize, offset: offset);
     all.addAll(page);
@@ -76,9 +77,10 @@ final artistAlbumsProvider =
   if (!isLoggedIn) return [];
   final api = ref.read(synologyAuthProvider.notifier).api;
   const pageSize = 200;
+  const maxPages = 20;
   final allAlbums = <AudioAlbum>[];
   var offset = 0;
-  while (true) {
+  for (var p = 0; p < maxPages; p++) {
     final page = await api.getAlbums(limit: pageSize, offset: offset);
     allAlbums.addAll(page);
     if (page.length < pageSize) break;
