@@ -1,3 +1,10 @@
+## [2.416.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.5...v2.416.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* 分页拉全量加页数兜底，播放记录/合集收藏端点剔除 Series ([8fcd9eb](https://github.com/1525745393/EmbyTok-Flutter/commit/8fcd9ebe42e2d04859b3d2c1579573ffc2c35477))
+
 ## [2.416.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.4...v2.416.5) (2026-12-31)
 
 
