@@ -357,6 +357,35 @@ void main() {
           expect(item.id, 'item-img-type');
           expect(item.imageTags, isNull);
         });
+
+        test('无 MediaSources 时回退顶层 Width/Height', () {
+          final json = {
+            'Id': 'item-size-fallback',
+            'Name': '尺寸兜底',
+            'Type': 'Movie',
+            'Width': 1920,
+            'Height': 1080,
+          };
+          final item = MediaItem.fromJson(json);
+          expect(item.videoWidth, 1920);
+          expect(item.videoHeight, 1080);
+        });
+
+        test('有 MediaSources 时宽高优先取媒体源', () {
+          final json = {
+            'Id': 'item-size-source',
+            'Name': '媒体源优先',
+            'Type': 'Movie',
+            'Width': 1920,
+            'Height': 1080,
+            'MediaSources': [
+              {'Id': 'src-1', 'Name': '源1', 'Width': 3840, 'Height': 2160},
+            ],
+          };
+          final item = MediaItem.fromJson(json);
+          expect(item.videoWidth, 3840);
+          expect(item.videoHeight, 2160);
+        });
       });
 
       // ===================== 边界情况 =====================

@@ -14,9 +14,11 @@ class UserData {
 
   factory UserData.fromJson(Map<String, dynamic> json) {
     // 同时支持 Emby 原生字段（PascalCase）与简化字段
-    final posTicks = json['PlaybackPositionTicks'] as int? ??
+    // 同时支持 Emby 原生字段（PascalCase）与简化字段；
+    // ticks 服务端可能返回 int/double，统一按 num 解析后归一为 int，避免强类型转换抛错
+    final posTicks = (json['PlaybackPositionTicks'] as num?)?.toInt() ??
         (json['playback_position_ticks'] as num?)?.toInt() ??
-        (json['playbackPositionTicks'] as int?) ??
+        (json['playbackPositionTicks'] as num?)?.toInt() ??
         0;
     // PR #89：解析用户评分（Emby `UserData.Rating`，0-10）
     final rating = (json['Rating'] as num?)?.toDouble() ??

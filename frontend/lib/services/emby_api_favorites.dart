@@ -354,7 +354,9 @@ mixin _EmbyFavoritesApi on EmbyServerApiBase {
         queryParameters: {
           'Filters': 'IsWatchlisted',
           'Recursive': 'true',
-          'IncludeMediaTypes': 'Video',
+          // Emby Items 端点标准参数为 IncludeItemTypes；旧版 IncludeMediaTypes
+          // 仅按 MediaType(Video/Audio) 过滤，在部分版本会被忽略，导致混入非视频项
+          'IncludeItemTypes': 'Movie,Episode,Video,MusicVideo',
           'Limit': '$limit',
           'StartIndex': '$offset',
           'SortBy': 'DateUpdated,SortName',

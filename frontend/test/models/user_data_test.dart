@@ -52,6 +52,14 @@ void main() {
         expect(data.lastPlayedDate, isNull);
       });
 
+      test('ticks 为 double / 字符串时不抛错并归一为 int', () {
+        final data = UserData.fromJson(<String, dynamic>{
+          'PlaybackPositionTicks': 36000000000.5,
+          'playback_position_ticks': '72000000000',
+        });
+        expect(data.playbackPositionTicks, 36000000000.0);
+      });
+
       // ========== PR #89：用户评分（UserData.Rating） ==========
       test('PR #89：解析 Emby PascalCase Rating', () {
         final json = {

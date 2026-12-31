@@ -429,11 +429,15 @@ class MediaItem {
     return sources.first;
   }
 
-  // 视频宽度（主媒体源）
-  int? get videoWidth => primaryMediaSource?.width;
+  // 视频宽度（主媒体源；列表响应常不带 MediaSources，回退顶层 Width 兜底）
+  int? get videoWidth => primaryMediaSource?.width ??
+      _parseIntDynamic(rawJson?['Width']) ??
+      _parseIntDynamic(rawJson?['width']);
 
-  // 视频高度（主媒体源）
-  int? get videoHeight => primaryMediaSource?.height;
+  // 视频高度（主媒体源；列表响应常不带 MediaSources，回退顶层 Height 兜底）
+  int? get videoHeight => primaryMediaSource?.height ??
+      _parseIntDynamic(rawJson?['Height']) ??
+      _parseIntDynamic(rawJson?['height']);
 
   // 多播放器 PRD R4：自动检测杜比 Vision（主媒体源的视频流）
   bool get isDolbyVision => primaryMediaSource?.mediaStreams
