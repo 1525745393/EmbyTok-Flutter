@@ -1,3 +1,10 @@
+## [2.416.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.3...v2.416.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* 收口 Emby 适配低风险项：稍后观看参数名、进度 ticks 类型降级、列表宽高兜底 ([6207c1d](https://github.com/1525745393/EmbyTok-Flutter/commit/6207c1dc19f020ba9eed373b2b2d3d1ee2065888))
+
 ## [2.416.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.2...v2.416.3) (2026-12-30)
 
 
