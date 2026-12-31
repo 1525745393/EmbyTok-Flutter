@@ -1,3 +1,10 @@
+## [2.416.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.4...v2.416.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* 剧集本体不可直进播放器，直播入口分流详情页选集续看 ([cdee9c2](https://github.com/1525745393/EmbyTok-Flutter/commit/cdee9c29ca8de3f648145b9fb37c1738b91e10d2))
+
 ## [2.416.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.3...v2.416.4) (2026-12-31)
 
 
