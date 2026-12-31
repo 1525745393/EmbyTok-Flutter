@@ -579,6 +579,11 @@ class _GridCard extends ConsumerWidget {
   void _navigateTo(BuildContext context, WidgetRef ref) {
     switch (category) {
       case FavoritesCategory.movie:
+        // 剧集本体无媒体流，进详情页选集
+        if (item.isSeries) {
+          context.push('/item/${item.id}', extra: item);
+          break;
+        }
         ref
             .read(playbackListProvider.notifier)
             .setPlaybackList(allItems, item.id);
@@ -638,6 +643,11 @@ class _GridCard extends ConsumerWidget {
                   title: const Text('播放'),
                   onTap: () {
                     Navigator.pop(ctx);
+                    // 剧集本体无媒体流，进详情页选集
+                    if (item.isSeries) {
+                      context.push('/item/${item.id}', extra: item);
+                      return;
+                    }
                     ref
                         .read(playbackListProvider.notifier)
                         .setPlaybackList(allItems, item.id);

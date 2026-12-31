@@ -614,9 +614,14 @@ class _SearchResultTile extends ConsumerWidget {
 
     return ListTile(
       onTap: () {
-        // 合集进专属详情；其余带上本次搜索结果列表，播放页可左右/上下切换，与其他列表入口口径一致
+        // 合集进专属详情；剧集进通用详情页选集；其余带上本次搜索结果列表，
+        // 播放页可左右/上下切换，与其他列表入口口径一致
         if (item.isBoxSet) {
           context.push('/boxset/${item.id}', extra: item);
+          return;
+        }
+        if (item.isSeries) {
+          context.push('/item/${item.id}', extra: item);
           return;
         }
         context.push('/play/${item.id}', extra: {

@@ -510,15 +510,14 @@ class MediaItem {
   bool get isMusicVideo => type.toLowerCase() == 'musicvideo';
   bool get isFolder => type.toLowerCase() == 'folder' || type.toLowerCase() == 'collectionfolder';
 
-  /// 是否为可直接播放的媒体类型。
-  /// 合集（BoxSet）、人物（Person）、文件夹等不可播类型不应展示播放按钮或进入播放页。
+  /// 是否为可直接播放的媒体类型本体。
+  /// 剧集（Series）本体无媒体流，不能直接进播放器；需在详情页选集后播放。
   bool get canPlay {
     final t = type.toLowerCase();
     return t == 'movie' ||
         t == 'episode' ||
         t == 'video' ||
-        t == 'musicvideo' ||
-        t == 'series';
+        t == 'musicvideo';
   }
 
   // 判断是否为横屏视频（根据媒体源的宽高）

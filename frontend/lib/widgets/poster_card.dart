@@ -44,6 +44,11 @@ class PosterCard extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () {
+          // 剧集本体无媒体流，点击进详情页选集，不直接进播放器
+          if (item.isSeries) {
+            context.push('/item/${item.id}', extra: item);
+            return;
+          }
           // 数据与视频流列表不同源（按标签/推荐拉取），不能依赖 /?initialId=
           // 在视频流 items 中查找（会超时失败）；把整列表传给播放页，
           // 进入后可像刷抖音一样上下滑动切换

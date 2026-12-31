@@ -100,6 +100,11 @@ class _MoviePosterCard extends ConsumerWidget {
       onTap: selectMode
           ? null
           : () {
+              // 剧集本体无媒体流，进详情页选集，不直接进播放器
+              if (item.isSeries) {
+                context.push('/item/${item.id}', extra: item);
+                return;
+              }
               ref
                   .read(playbackListProvider.notifier)
                   .setPlaybackList(allItems, item.id);
@@ -295,6 +300,11 @@ class _MoviePosterCard extends ConsumerWidget {
                 title: const Text(_kMenuItemPlay),
                 onTap: () {
                   Navigator.pop(ctx);
+                  // 剧集本体无媒体流，进详情页选集
+                  if (item.isSeries) {
+                    context.push('/item/${item.id}', extra: item);
+                    return;
+                  }
                   ref
                       .read(playbackListProvider.notifier)
                       .setPlaybackList(allItems, item.id);

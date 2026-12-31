@@ -628,16 +628,16 @@ void main() {
       test('可直接播放的类型返回 true', () {
         expect(make('Movie').canPlay, true);
         expect(make('Episode').canPlay, true);
-        expect(make('Series').canPlay, true);
         expect(make('Video').canPlay, true);
         expect(make('MusicVideo').canPlay, true);
       });
 
-      test('合集/人物/文件夹等不可播类型返回 false', () {
+      test('合集/人物/文件夹/剧集等不可直接播放类型返回 false', () {
         expect(make('BoxSet').canPlay, false);
         expect(make('Person').canPlay, false);
         expect(make('Folder').canPlay, false);
         expect(make('CollectionFolder').canPlay, false);
+        expect(make('Series').canPlay, false);
       });
 
       test('类型判断大小写不敏感', () {

@@ -212,6 +212,11 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
   /// 横幅一键续播：与海报点击同路径（整列表进入播放页）
   void _playFrom(BuildContext context, WidgetRef ref, MediaItem item,
       List<MediaItem> items) {
+    // 剧集本体无媒体流，进详情页选集，不直接进播放器
+    if (item.isSeries) {
+      context.push('/item/${item.id}', extra: item);
+      return;
+    }
     ref.read(playbackListProvider.notifier).setPlaybackList(items, item.id);
     context.push('/play/${item.id}', extra: {
       'item': item,

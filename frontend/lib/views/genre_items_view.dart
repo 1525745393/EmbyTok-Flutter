@@ -179,6 +179,11 @@ class _GenreItemsViewState extends ConsumerState<GenreItemsView> {
         return VideoGridCard(
           item: item,
           onTap: () {
+            // 剧集本体无媒体流，进详情页选集
+            if (item.isSeries) {
+              context.push('/item/${item.id}', extra: item);
+              return;
+            }
             context.push('/play/${item.id}', extra: {
               'item': item,
               'items': _items,

@@ -262,6 +262,11 @@ class _ChildTile extends ConsumerWidget { // 完整列表
 
     return InkWell(
       onTap: () {
+        // 剧集本体无媒体流，进详情页选集
+        if (item.isSeries) {
+          context.push('/item/${item.id}', extra: item);
+          return;
+        }
         // 设置播放列表后再跳转
         ref
             .read(playbackListProvider.notifier)

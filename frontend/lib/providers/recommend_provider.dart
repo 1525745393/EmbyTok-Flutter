@@ -277,12 +277,12 @@ class _LoadContext {
     return ticks < minRuntimeTicks;
   }
 
+  // 仅可直接播放的类型本体；剧集（Series）无媒体流，由详情页选集进入
   static const Set<String> _allowedTypes = {
     'Movie',
     'Episode',
     'Video',
     'MusicVideo',
-    'Series',
   };
 }
 

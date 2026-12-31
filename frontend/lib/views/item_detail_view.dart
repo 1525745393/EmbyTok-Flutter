@@ -211,8 +211,9 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  // 播放按钮（合集/人物/文件夹等不可播类型不展示）
-                  if (item.canPlay) ...[
+                  // 播放按钮（合集/人物/文件夹等不可播类型不展示；
+                  // 剧集本体无媒体流，选集加载完成后从选集进入播放）
+                  if (item.canPlay || item.isSeries) ...[
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
@@ -229,7 +230,7 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
                         style: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w600),
                       ),
-                      onPressed: () => _playItem(item),
+                      onPressed: _playButtonEnabled(item) ? () => _playItem(item) : null,
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -1201,9 +1202,35 @@ Future<void> _loadDetail() async {
     }
   }
 
+  /// 播放按钮是否可用：可播本体直接可用；剧集需选集已加载且存在可播集
+  bool _playButtonEnabled(MediaItem item) {
+    if (item.canPlay) return true;
+    if (!item.isSeries) return false;
+    return !_loadingEpisodes && _episodes.isNotEmpty;
+  }
+
+  /// 剧集目标集：优先续看集（有进度/未看完），否则第一集；无可播集返回 null
+  MediaItem? _resolveSeriesEpisode() {
+    if (_episodes.isEmpty) return null;
+    return _episodes.firstWhere(
+      (e) => e.hasProgress || !e.isWatched,
+      orElse: () => _episodes.first,
+    );
+  }
+
   void _playItem(MediaItem item) {
     // 合集/人物/文件夹等不可播类型没有媒体流，禁止进入播放页
-    if (!item.canPlay) return;
+    if (!item.canPlay && !item.isSeries) return;
+    // 剧集本体无媒体流：选集后播放目标集，队列沿用当前季集列表
+    if (item.isSeries) {
+      final target = _resolveSeriesEpisode();
+      if (target == null) return;
+      ref
+          .read(playbackListProvider.notifier)
+          .setPlaybackList(_episodes, target.id);
+      context.push('/play/${target.id}', extra: target);
+      return;
+    }
     // 设置播放列表后再跳转（剧集使用 _episodes 作为播放列表）
     final items = item.type == 'Episode' ? _episodes : [item];
     ref.read(playbackListProvider.notifier).setPlaybackList(items, item.id);

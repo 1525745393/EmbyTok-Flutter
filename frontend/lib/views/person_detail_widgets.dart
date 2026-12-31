@@ -41,7 +41,15 @@ class _WorkTile extends ConsumerWidget {
 
     return InkWell(
       onTap: () {
-        // 合集/人物/文件夹等不可播类型没有媒体流，禁止进入播放页
+        // 合集/人物/文件夹等不可播类型没有媒体流；剧集进详情页选集
+        if (item.isBoxSet) {
+          context.push('/boxset/${item.id}', extra: item);
+          return;
+        }
+        if (item.isSeries) {
+          context.push('/item/${item.id}', extra: item);
+          return;
+        }
         if (!item.canPlay) return;
         // 设置播放列表后再跳转
         ref
