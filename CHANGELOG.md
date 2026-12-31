@@ -1,3 +1,10 @@
+## [2.416.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.6...v2.416.7) (2026-12-31)
+
+
+### Bug Fixes
+
+* 群晖音乐分页拉全量加页数兜底，修正推荐队列过时类型注释 ([0b1e6bc](https://github.com/1525745393/EmbyTok-Flutter/commit/0b1e6bcfa6cb595c0197ad4de8220e89da278678))
+
 ## [2.416.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.5...v2.416.6) (2026-12-31)
 
 
