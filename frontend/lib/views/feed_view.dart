@@ -78,6 +78,9 @@ class _FeedViewState extends ConsumerState<FeedView>
   // 滚动位置持久化相关（仅网格视图，视频流不持久化）
   final ScrollController _gridScrollController = ScrollController();
 
+  // 顶部工具栏横向滚动：判断右侧是否还有更多可滑，驱动右端渐变遮罩显隐
+  final ScrollController _topBarScrollController = ScrollController();
+
   // 页面切换防抖：快速滑动时只在静止后执行预加载和清理
   Timer? _pageChangeDebounce;
 
@@ -171,6 +174,8 @@ class _FeedViewState extends ConsumerState<FeedView>
 
     // 监听网格滚动位置，防抖保存
     _gridScrollController.addListener(_onGridScrollChanged);
+    // 监听顶部工具栏横向滚动，更新右端遮罩显隐
+    _topBarScrollController.addListener(_onTopBarScroll);
 
     // 沉浸式：进入 feed view 时，若当前是视频流模式则立即隐藏系统栏
     // 不等待首帧后再设置，避免启动时短暂显示状态栏
@@ -185,6 +190,11 @@ class _FeedViewState extends ConsumerState<FeedView>
         _pageController.position.isScrollingNotifier
             .addListener(_onScrollingChanged);
       }
+    });
+
+    // 首帧后校正顶部工具栏遮罩：ScrollView 此时已 attach，重算右端是否还有更多
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
     });
 
     // 用户切换顶部标签（推荐/关注/发现等）时自动退出本地流，
@@ -289,6 +299,8 @@ class _FeedViewState extends ConsumerState<FeedView>
     _localPageController.dispose();
     _gridScrollController.removeListener(_onGridScrollChanged);
     _gridScrollController.dispose();
+    _topBarScrollController.removeListener(_onTopBarScroll);
+    _topBarScrollController.dispose();
     _viewModel.dispose();
     // 显式取消 listenManual 订阅，避免内存泄漏
     _viewModeSubscription?.close();
@@ -609,64 +621,96 @@ class _FeedViewState extends ConsumerState<FeedView>
 
   Widget _buildFeedTopBar(ColorScheme scheme, ViewMode viewMode) {
     final switchable = ref.watch(switchableServersProvider);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 多台在线时提供跨台快捷切换入口（单台/无在线台不出现）。
-          if (switchable.length >= 2)
-            _buildTopBarButton(
-              icon: Icons.swap_horiz,
-              label: '切换',
-              onTap: () => showServerSwitchSheet(context, ref),
+    // 距右端不足 8dp 视为已滑到底，不再显示遮罩；内容不足一屏时 maxScrollExtent 为 0，同样隐藏
+    final topBarController = _topBarScrollController;
+    final hasMore = topBarController.hasClients &&
+        topBarController.offset < topBarController.position.maxScrollExtent - 8;
+    return Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        SingleChildScrollView(
+          controller: topBarController,
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 多台在线时提供跨台快捷切换入口（单台/无在线台不出现）。
+              if (switchable.length >= 2)
+                _buildTopBarButton(
+                  icon: Icons.swap_horiz,
+                  label: '切换',
+                  onTap: () => showServerSwitchSheet(context, ref),
+                ),
+              _buildTopBarButton(
+                icon: Icons.search,
+                label: '搜索',
+                onTap: () => ref.read(pageNavigationNotifierProvider).goToSearch(),
+              ),
+              _buildTopBarButton(
+                icon: Icons.history,
+                label: '历史',
+                onTap: () => ref.read(pageNavigationNotifierProvider).goToHistory(),
+              ),
+              _buildTopBarButton(
+                icon: Icons.auto_awesome,
+                label: '推荐',
+                onTap: () => context.push('/recommend'),
+              ),
+              _buildTopBarButton(
+                icon: Icons.favorite,
+                label: '关注',
+                onTap: () => context.push('/follow'),
+              ),
+              _buildTopBarButton(
+                icon: Icons.explore_outlined,
+                label: '发现',
+                onTap: () => context.push('/discover'),
+              ),
+              _buildTopBarButton(
+                icon: Icons.folder_open,
+                label: '本地',
+                onTap: () => context.push('/local-feed'),
+              ),
+              _buildTopBarButton(
+                icon: viewMode == ViewMode.feed
+                    ? Icons.grid_view
+                    : Icons.phone_android,
+                label: viewMode == ViewMode.feed ? '网格' : '视频流',
+                selected: viewMode == ViewMode.feed,
+                onTap: () {
+                  ref.read(viewModeProvider.notifier).setMode(
+                        viewMode == ViewMode.feed ? ViewMode.grid : ViewMode.feed,
+                      );
+                },
+              ),
+            ],
+          ),
+        ),
+        // 右端渐变遮罩：提示右侧还有可横滑的入口；滑到底后隐藏，不阻挡按钮点击
+        if (hasMore)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 20,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      scheme.surface.withValues(alpha: 0),
+                      scheme.surface,
+                    ],
+                  ),
+                ),
+              ),
             ),
-          _buildTopBarButton(
-            icon: Icons.search,
-            label: '搜索',
-            onTap: () => ref.read(pageNavigationNotifierProvider).goToSearch(),
           ),
-          _buildTopBarButton(
-            icon: Icons.history,
-            label: '历史',
-            onTap: () => ref.read(pageNavigationNotifierProvider).goToHistory(),
-          ),
-          _buildTopBarButton(
-            icon: Icons.auto_awesome,
-            label: '推荐',
-            onTap: () => context.push('/recommend'),
-          ),
-          _buildTopBarButton(
-            icon: Icons.favorite,
-            label: '关注',
-            onTap: () => context.push('/follow'),
-          ),
-          _buildTopBarButton(
-            icon: Icons.explore_outlined,
-            label: '发现',
-            onTap: () => context.push('/discover'),
-          ),
-          _buildTopBarButton(
-            icon: Icons.folder_open,
-            label: '本地',
-            onTap: () => context.push('/local-feed'),
-          ),
-          _buildTopBarButton(
-            icon: viewMode == ViewMode.feed
-                ? Icons.grid_view
-                : Icons.phone_android,
-            label: viewMode == ViewMode.feed ? '网格' : '视频流',
-            selected: viewMode == ViewMode.feed,
-            onTap: () {
-              ref.read(viewModeProvider.notifier).setMode(
-                    viewMode == ViewMode.feed ? ViewMode.grid : ViewMode.feed,
-                  );
-            },
-          ),
-        ],
-      ),
+      ],
     );
   }
 
