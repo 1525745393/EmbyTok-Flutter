@@ -1,3 +1,10 @@
+## [2.417.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.2...v2.417.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* 网格空态补充返回视频流入口，避免未选库/无视频时被困在网格形态 ([57181e8](https://github.com/1525745393/EmbyTok-Flutter/commit/57181e85946b266808a87a1d5c37aed275c81734))
+
 ## [2.417.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.1...v2.417.2) (2027-01-01)
 
 
