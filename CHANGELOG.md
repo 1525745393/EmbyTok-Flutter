@@ -1,3 +1,10 @@
+## [2.417.2](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.1...v2.417.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* 视频流部分媒体库失败时可见化错误原因，并补齐 SWR 预热缓存 userId 对齐 ([ad00b5b](https://github.com/1525745393/EmbyTok-Flutter/commit/ad00b5bf306db256dad9ccc1440acc31262f7674))
+
 ## [2.417.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.0...v2.417.1) (2027-01-01)
 
 
