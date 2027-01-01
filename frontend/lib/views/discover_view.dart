@@ -22,9 +22,10 @@ import '../widgets/skeleton_loading.dart';
 import '../utils/constants.dart';
 
 // 网格布局常量：滚动定位与 GridView delegate 共用，避免两处数值漂移
-const double _discoverGridSpacing = 12.0;
+const double _discoverGridSpacing = 8.0;
 const double _discoverGridMaxExtent = 160.0;
-const double _discoverGridAspectRatio = 2 / 3;
+// 与主流海报墙（poster_grid_view）宽高比对齐
+const double _discoverGridAspectRatio = 0.65;
 
 class DiscoverView extends ConsumerStatefulWidget {
   const DiscoverView({super.key});
@@ -45,6 +46,9 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
 
   /// 网格滚动控制器（用于定位到上次观看的视频）
   final ScrollController _gridController = ScrollController();
+
+  /// 位置记忆读取在途标志：防止高频 rebuild 并发堆叠多个异步读
+  bool _lastWatchedLoading = false;
 
   @override
   void dispose() {
@@ -80,13 +84,19 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
   }
 
   void _scheduleLoadLastWatched(List<MediaItem> items) {
-    if (items.isEmpty) return;
+    if (items.isEmpty || _lastWatchedLoading) return;
     final signature = items.first.id;
+    _lastWatchedLoading = true;
     Future.microtask(() async {
-      final id = await PlaybackPositionMemory.lastWatchedItemId(
-        source: 'discover',
-        listSignature: signature,
-      );
+      String? id;
+      try {
+        id = await PlaybackPositionMemory.lastWatchedItemId(
+          source: 'discover',
+          listSignature: signature,
+        );
+      } finally {
+        _lastWatchedLoading = false;
+      }
       if (!mounted) return;
       final isNewSignature = signature != _lastScrolledSignature;
       if (isNewSignature || id != _lastWatchedId) {
@@ -111,9 +121,11 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_gridController.hasClients) return;
       final position = _gridController.position;
-      final viewportWidth = position.viewportDimension;
-      // 与 GridView 配置保持一致：padding 12、间距 12、maxCrossAxisExtent 160、比例 2/3
-      const padding = kSpacingMd;
+      // 宽度取 MediaQuery 屏宽；纵向视口高度才是 viewportDimension（主轴方向）
+      final viewportWidth = MediaQuery.of(context).size.width;
+      final viewportHeight = position.viewportDimension;
+      // 与 GridView 配置保持一致：padding 8、间距 8、maxCrossAxisExtent 160、比例 0.65
+      const padding = kSpacingSm;
       const spacing = _discoverGridSpacing;
       const maxExtent = _discoverGridMaxExtent;
       const aspectRatio = _discoverGridAspectRatio;
@@ -124,7 +136,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
       final row = index ~/ cols;
       final target = row * (cellHeight + spacing);
 
-      final viewport = position.viewportDimension;
+      final viewport = viewportHeight;
       final current = position.pixels;
       final needsScroll =
           target < current || target > current + viewport - cellHeight;
@@ -177,21 +189,24 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             onTap: () => _playFrom(context, ref, lastWatchedItem, state.items),
           ),
         Expanded(
-          child: GridView.builder(
-            controller: _gridController,
-            padding: const EdgeInsets.all(kSpacingMd),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: _discoverGridMaxExtent,
-              mainAxisSpacing: _discoverGridSpacing,
-              crossAxisSpacing: _discoverGridSpacing,
-              childAspectRatio: _discoverGridAspectRatio,
-            ),
-            itemCount: state.items.length,
-            itemBuilder: (context, i) => PosterCard(
-              item: state.items[i],
-              items: state.items,
-              source: 'discover',
-              isLastWatched: state.items[i].id == _lastWatchedId,
+          child: RefreshIndicator(
+            onRefresh: () => ref.read(discoverProvider.notifier).load(),
+            child: GridView.builder(
+              controller: _gridController,
+              padding: const EdgeInsets.all(kSpacingSm),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: _discoverGridMaxExtent,
+                mainAxisSpacing: _discoverGridSpacing,
+                crossAxisSpacing: _discoverGridSpacing,
+                childAspectRatio: _discoverGridAspectRatio,
+              ),
+              itemCount: state.items.length,
+              itemBuilder: (context, i) => PosterCard(
+                item: state.items[i],
+                items: state.items,
+                source: 'discover',
+                isLastWatched: state.items[i].id == _lastWatchedId,
+              ),
             ),
           ),
         ),

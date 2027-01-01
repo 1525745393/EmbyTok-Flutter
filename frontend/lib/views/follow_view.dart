@@ -22,9 +22,10 @@ import '../widgets/skeleton_loading.dart';
 import '../utils/constants.dart';
 
 // 网格布局常量：滚动定位与 GridView delegate 共用，避免两处数值漂移
-const double _followGridSpacing = 12.0;
+const double _followGridSpacing = 8.0;
 const double _followGridMaxExtent = 160.0;
-const double _followGridAspectRatio = 2 / 3;
+// 与主流海报墙（poster_grid_view）宽高比对齐
+const double _followGridAspectRatio = 0.65;
 
 class FollowView extends ConsumerStatefulWidget {
   const FollowView({super.key});
@@ -51,6 +52,9 @@ class _FollowViewState extends ConsumerState<FollowView> {
 
   /// 防止重复触发 loadMore
   bool _isLoadingMore = false;
+
+  /// 位置记忆读取在途标志：防止高频 rebuild 并发堆叠多个异步读
+  bool _lastWatchedLoading = false;
 
   @override
   void initState() {
@@ -137,13 +141,19 @@ class _FollowViewState extends ConsumerState<FollowView> {
   }
 
   void _scheduleLoadLastWatched(List<RecommendItem> items) {
-    if (items.isEmpty) return;
+    if (items.isEmpty || _lastWatchedLoading) return;
     final signature = items.first.item.id;
+    _lastWatchedLoading = true;
     Future.microtask(() async {
-      final id = await PlaybackPositionMemory.lastWatchedItemId(
-        source: 'follow',
-        listSignature: signature,
-      );
+      String? id;
+      try {
+        id = await PlaybackPositionMemory.lastWatchedItemId(
+          source: 'follow',
+          listSignature: signature,
+        );
+      } finally {
+        _lastWatchedLoading = false;
+      }
       if (!mounted) return;
       final isNewSignature = signature != _lastScrolledSignature;
       if (isNewSignature || id != _lastWatchedId) {
@@ -168,9 +178,11 @@ class _FollowViewState extends ConsumerState<FollowView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_gridController.hasClients) return;
       final position = _gridController.position;
-      final viewportWidth = position.viewportDimension;
-      // 与 GridView 配置保持一致：padding 12、间距 12、maxCrossAxisExtent 160、比例 2/3
-      const padding = kSpacingMd;
+      // 宽度取 MediaQuery 屏宽；纵向视口高度才是 viewportDimension（主轴方向）
+      final viewportWidth = MediaQuery.of(context).size.width;
+      final viewportHeight = position.viewportDimension;
+      // 与 GridView 配置保持一致：padding 8、间距 8、maxCrossAxisExtent 160、比例 0.65
+      const padding = kSpacingSm;
       const spacing = _followGridSpacing;
       const maxExtent = _followGridMaxExtent;
       const aspectRatio = _followGridAspectRatio;
@@ -181,7 +193,7 @@ class _FollowViewState extends ConsumerState<FollowView> {
       final row = index ~/ cols;
       final target = row * (cellHeight + spacing);
 
-      final viewport = position.viewportDimension;
+      final viewport = viewportHeight;
       final current = position.pixels;
       final needsScroll =
           target < current || target > current + viewport - cellHeight;
@@ -262,7 +274,7 @@ class _FollowViewState extends ConsumerState<FollowView> {
           child: GridView.builder(
             controller: _gridController,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(kSpacingMd),
+            padding: const EdgeInsets.all(kSpacingSm),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: _followGridMaxExtent,
               mainAxisSpacing: _followGridSpacing,
