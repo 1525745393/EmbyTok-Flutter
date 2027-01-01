@@ -41,10 +41,15 @@ class _SWRLatestFreshResult {
     required this.items,
     required this.total,
     required this.allFailed,
+    required this.failedResults,
   });
   final List<MediaItem> items;
   final int total;
   final bool allFailed;
+
+  /// 本次并行加载中失败的媒体库结果（成功库为空列表）。
+  /// 用于部分失败时把失败库/错误带到日志或非阻塞提示，避免落空态时看不到原因。
+  final List<_LibLoadResult> failedResults;
 }
 class _LibLoadResult {
   const _LibLoadResult.success(this.libId, this.items, this.total)
@@ -274,6 +279,9 @@ class VideoListNotifier extends StateNotifier<VideoListState> {
       final List<MediaItem> loadedItems;
       final bool canPaginate;
       int loadedTotal = 0; // 媒体库总视频数（用于分页显示）
+      // switch 结束后的最终落态会无条件重建 VideoListState（error 默认 null），
+      // 各分支收集到的错误先记到这里，避免被末尾重置清掉。
+      AppError? refreshError;
 
       switch (currentFeedType) {
         case FeedType.latest:
@@ -316,21 +324,37 @@ class VideoListNotifier extends StateNotifier<VideoListState> {
             if (fresh.allFailed) {
               if (swr.hasCache) {
                 state = state.copyWith(isLoading: false);
+                refreshError = null;
               } else {
-                state = state.copyWith(
-                  isLoading: false,
-                  error: AppError.network(message: '所有媒体库均加载失败，请检查网络连接'),
-                );
+                final err = AppError.network(
+                    message: '所有媒体库均加载失败，请检查网络连接');
+                state = state.copyWith(isLoading: false, error: err);
+                refreshError = err;
               }
             } else {
-              state = state.copyWith(
-                items: fresh.items,
-                gridItems: fresh.items,
-                isLoading: false,
-                hasMore: fresh.total > fresh.items.length,
-                totalCount: fresh.total,
-                error: null,
-              );
+              final partialError = _aggregateLibraryLoadError(fresh.failedResults);
+              refreshError = partialError;
+              if (fresh.items.isEmpty && partialError != null) {
+                // 所选库均未成功返回内容：把失败原因带入错误态，避免直接落空态看不到原因
+                state = state.copyWith(
+                  items: const [],
+                  gridItems: const [],
+                  isLoading: false,
+                  hasMore: false,
+                  totalCount: 0,
+                  error: partialError,
+                );
+              } else {
+                state = state.copyWith(
+                  items: fresh.items,
+                  gridItems: fresh.items,
+                  isLoading: false,
+                  hasMore: fresh.total > fresh.items.length,
+                  totalCount: fresh.total,
+                  // 部分失败时保留聚合错误，供非阻塞 SnackBar 提示；全部成功则清除
+                  error: partialError,
+                );
+              }
             }
           } catch (e) {
             if (swr.hasCache) {
@@ -515,7 +539,7 @@ class VideoListNotifier extends StateNotifier<VideoListState> {
         gridStartIndex: 0,
         isLoading: false,
         hasMore: canPaginate,
-        error: null,
+        error: refreshError,
         offset: loadedItems.length,
         limit: state.limit,
         totalCount: loadedTotal,
@@ -1048,6 +1072,18 @@ Future<void> _refreshGridOnly(String searchTerm) async {
     }
   }
 
+  /// 聚合并行加载中失败的媒体库为一个错误。
+  /// 全部成功返回 null；失败时 message 给用户可读的数量提示，debugMessage 记录逐条库与原因。
+  AppError? _aggregateLibraryLoadError(List<_LibLoadResult> failed) {
+    if (failed.isEmpty) return null;
+    final debug = failed.map((f) => '${f.libId}: ${f.error}').join('; ');
+    AppLogger.error('部分媒体库加载失败', error: debug);
+    return AppError.network(
+      message: '有 ${failed.length} 个媒体库加载失败，部分内容可能未显示',
+      debugMessage: debug,
+    );
+  }
+
   Future<_ParallelLoadResult> _parallelLoadLibraries(
     List<String> libIds,
     Future<PaginatedResponse<MediaItem>> Function(String libId) loader, {
@@ -1122,6 +1158,8 @@ Future<void> _refreshGridOnly(String searchTerm) async {
         ),
         serverUrl: serverUrl,
         token: token,
+        // userId 进入缓存 key（与 fresh 路径一致），否则 SWR 预热读不到 fresh 写入的缓存
+        userId: userId,
       );
       if (cachedResult != null) {
         hasCache = true;
@@ -1164,6 +1202,7 @@ Future<void> _refreshGridOnly(String searchTerm) async {
         items: result.items,
         total: result.total,
         allFailed: result.allFailed,
+        failedResults: result.perLibraryResults.where((r) => !r.isSuccess).toList(),
       );
     }();
 

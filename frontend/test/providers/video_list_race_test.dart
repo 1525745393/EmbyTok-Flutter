@@ -1396,10 +1396,76 @@ void main() {
 
         final state = container.read(videoListProvider);
         expect(state.isLoading, false);
-        // 实现层 refresh 在 SWR allFailed 分支设置了 error，但 post-switch 状态重置
-        // （state = VideoListState(..., error: null, ...)）覆盖了该 error，导致最终 error 为 null。
-        // 属于已知限制：post-switch 重置未保留 allFailed 分支设置的 error。
-        // 测试仍验证 isLoading=false（refresh 失败后 loading 状态正确归位）。
+        // allFailed 且无缓存：错误会保留到最终落态（不再被 post-switch 重置清掉），
+        // 空态页据此显示错误卡片而非普通空态。
+        expect(state.error, isNotNull);
+      });
+    });
+
+    // ========================================
+    // 3.6 部分媒体库失败可见化（F1/F2）
+    // ========================================
+
+    group('部分媒体库失败可见化', () {
+      test('部分库失败、部分成功：保留成功内容，同时错误态记录失败数量', () async {
+        container = createContainer(libraryIds: ['lib-a', 'lib-b']);
+
+        final notifier = container.read(videoListProvider.notifier);
+        final future = notifier.refresh();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(mockRepo.pendingRequestCount, 2);
+
+        // 第一个库成功返回 2 项，第二个库失败
+        mockRepo.completeRequest(
+          0,
+          _paginatedResponse(
+            List.generate(2, (i) => _testItem('ok-${i + 1}')),
+            total: 2,
+          ),
+        );
+        mockRepo.completeWithError(1, Exception('库 lib-b 加载失败'));
+
+        await future;
+
+        final state = container.read(videoListProvider);
+        expect(state.items.length, 2);
+        expect(state.error, isNotNull);
+        expect(state.error!.message, contains('1 个媒体库'));
+        expect(state.error!.debugMessage, contains('lib-b'));
+      });
+
+      test('所选库全部失败：空态附带错误信息', () async {
+        container = createContainer(libraryIds: ['lib-a', 'lib-b']);
+
+        final notifier = container.read(videoListProvider.notifier);
+        final future = notifier.refresh();
+        await Future<void>.delayed(Duration.zero);
+
+        mockRepo.completeWithError(0, Exception('网络错误 a'));
+        mockRepo.completeWithError(1, Exception('网络错误 b'));
+
+        await future;
+
+        final state = container.read(videoListProvider);
+        expect(state.items, isEmpty);
+        expect(state.error, isNotNull);
+      });
+
+      test('各库均成功但返回空内容：维持普通空态，不误报错误', () async {
+        container = createContainer(libraryIds: ['lib-a', 'lib-b']);
+
+        final notifier = container.read(videoListProvider.notifier);
+        final future = notifier.refresh();
+        await Future<void>.delayed(Duration.zero);
+
+        mockRepo.completeRequest(0, _paginatedResponse(const [], total: 0));
+        mockRepo.completeRequest(1, _paginatedResponse(const [], total: 0));
+
+        await future;
+
+        final state = container.read(videoListProvider);
+        expect(state.items, isEmpty);
         expect(state.error, isNull);
       });
     });
