@@ -777,9 +777,13 @@ class _FeedViewState extends ConsumerState<FeedView>
     final mediaItems = LocalVideoAdapter.toMediaItems(items,
         scrapedMap: localState.scrapedMap);
     if (mediaItems.isEmpty) {
-      return const EmptyStateCard(
+      return EmptyStateCard(
         icon: Icons.sd_storage_outlined,
         title: '暂无本地视频',
+        // 本地网格空态同样保留返回视频流入口，避免被困在网格形态
+        actionLabel: '返回视频流',
+        onAction: () =>
+            ref.read(viewModeProvider.notifier).setMode(ViewMode.feed),
       );
     }
     // 本地网格无 Header 行，顶部留白用于避让状态栏并对齐 Emby 网格首行位置

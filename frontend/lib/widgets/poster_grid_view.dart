@@ -194,9 +194,18 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
       return const LoadingStateCard(title: '加载中...');
     }
     if (gridItems.isEmpty) {
-      return const EmptyStateCard(
-        icon: Icons.movie_outlined,
-        title: '暂无视频',
+      // 网格空态提供「返回视频流」入口：未选库/无视频时顶部工具栏与网格 Header
+      // 都不渲染，避免被困在网格形态、回不到视频流首页（与 feed 空态文案对齐）。
+      final noLibrary = selectedLibraries.isEmpty;
+      return EmptyStateCard(
+        icon: noLibrary ? Icons.library_add_outlined : Icons.movie_outlined,
+        title: noLibrary ? '还没有选择视频媒体库' : '暂无视频',
+        subtitle: noLibrary
+            ? '可在设置 → 视频库 → 视频流使用 中选择'
+            : '请选择其他媒体库',
+        actionLabel: '返回视频流',
+        onAction: () =>
+            ref.read(viewModeProvider.notifier).setMode(ViewMode.feed),
       );
     }
 
