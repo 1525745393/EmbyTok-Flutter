@@ -1,3 +1,10 @@
+## [2.416.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.9...v2.416.10) (2027-01-01)
+
+
+### Bug Fixes
+
+* 在线首页顶部去重复入口、主题色对齐与按钮热区/长名省略收口 ([c2d4862](https://github.com/1525745393/EmbyTok-Flutter/commit/c2d4862702346c8b9368be48be61ebd89e922846))
+
 ## [2.416.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.8...v2.416.9) (2027-01-01)
 
 
