@@ -1,3 +1,10 @@
+# [2.417.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.13...v2.417.0) (2027-01-01)
+
+
+### Features
+
+* 网格按屏宽自适应列数并全局锁定竖屏适配 ([52151c8](https://github.com/1525745393/EmbyTok-Flutter/commit/52151c815a7d16371011537b48867bc9ceb21986))
+
 ## [2.416.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.12...v2.416.13) (2027-01-01)
 
 
