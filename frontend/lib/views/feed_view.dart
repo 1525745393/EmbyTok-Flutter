@@ -654,19 +654,11 @@ class _FeedViewState extends ConsumerState<FeedView>
             onTap: () => context.push('/local-feed'),
           ),
           _buildTopBarButton(
-            icon: Icons.play_circle_outline,
-            label: '视频流',
-            onTap: () {
-              if (viewMode != ViewMode.feed) {
-                ref.read(viewModeProvider.notifier).setMode(ViewMode.feed);
-              }
-            },
-          ),
-          _buildTopBarButton(
             icon: viewMode == ViewMode.feed
                 ? Icons.grid_view
                 : Icons.phone_android,
             label: viewMode == ViewMode.feed ? '网格' : '视频流',
+            selected: viewMode == ViewMode.feed,
             onTap: () {
               ref.read(viewModeProvider.notifier).setMode(
                     viewMode == ViewMode.feed ? ViewMode.grid : ViewMode.feed,
@@ -682,27 +674,37 @@ class _FeedViewState extends ConsumerState<FeedView>
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    bool selected = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final color = scheme.onSurface.withValues(alpha: 0.85);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: kSpacingSm, vertical: kSpacingSm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(color: color, fontSize: 14),
+    final color = selected
+        ? scheme.primary
+        : scheme.onSurface.withValues(alpha: 0.85);
+    return Semantics(
+      label: label,
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kSpacingXs),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: kSpacingSm, vertical: kSpacingSm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: color, size: 20),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: TextStyle(color: color, fontSize: 14),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -715,6 +717,7 @@ class _FeedViewState extends ConsumerState<FeedView>
 
   /// 本地流网格视图：刮削后的本地视频海报墙
   Widget _buildLocalGridPageView(String localSource) {
+    final scheme = Theme.of(context).colorScheme;
     final localState = ref.watch(localVideoProvider);
     var items = List.of(localState.items);
     // 已刮削条目 + 短视频（短视频不刮削，首帧兜底），与 feed 视图口径一致
@@ -734,9 +737,11 @@ class _FeedViewState extends ConsumerState<FeedView>
         title: '暂无本地视频',
       );
     }
+    // 本地网格无 Header 行，顶部留白用于避让状态栏并对齐 Emby 网格首行位置
+    const double localGridTopPadding = 90.0;
     return GridView.builder(
       controller: _gridScrollController,
-      padding: const EdgeInsets.fromLTRB(12, 90, 12, 24),
+      padding: const EdgeInsets.fromLTRB(12, localGridTopPadding, 12, 24),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         childAspectRatio: 0.65,
@@ -770,7 +775,7 @@ class _FeedViewState extends ConsumerState<FeedView>
                 m.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: TextStyle(color: scheme.onSurface, fontSize: 12),
               ),
             ],
           ),

@@ -241,13 +241,17 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
             bottom: false,
             child: Row(
               children: [
-                // 媒体库名称
-                Text(
-                  libraryName,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                // 媒体库名称（可压缩省略，避免长库名挤占徽章/分页控件）
+                Flexible(
+                  child: Text(
+                    libraryName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -299,7 +303,7 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
                   ),
                   padding: EdgeInsets.zero,
                   constraints:
-                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                   tooltip: '切换到视频流',
                 ),
                 // 分页控件：仅在单库模式且多页时显示
@@ -318,7 +322,7 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
                     iconSize: 20,
                     padding: EdgeInsets.zero,
                     constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
                     tooltip: '上一页',
                   ),
                   // 页码显示
@@ -344,7 +348,7 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
                     iconSize: 20,
                     padding: EdgeInsets.zero,
                     constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
                     tooltip: '下一页',
                   ),
                 ],
