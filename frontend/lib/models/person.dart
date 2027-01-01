@@ -35,6 +35,10 @@ class Person { // 演员简介
   final String? id;
   final String? role; // 角色名（如 "主角"）
   final String type; // 类型：Actor/Director/Writer 等
+
+  /// 归一化类型键：trim 后转小写，供大小写不敏感比较。
+  /// 原始 [type] 仍保留 Emby 返回的 PascalCase 原样用于序列化/展示。
+  String get typeKey => type.trim().toLowerCase();
   final String? imageUrl; // 头像图片 URL
   final String? primaryImageTag; // Emby People PrimaryImageTag，用于带 Tag 参数请求头像
   final int? itemId; // 关联的媒体项 ID（如存在）

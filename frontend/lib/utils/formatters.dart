@@ -63,15 +63,16 @@ String formatBytes(int bytes) {
 // 将 Emby 人员类型英文代码转换为中文标签
 // Actor→演员 / Director→导演 / Writer→编剧，其他非空→人物，null→全部
 String personTypeLabelFromCode(String? type) {
-  switch (type) {
-    case 'Actor':
+  final key = type?.trim().toLowerCase();
+  switch (key) {
+    case 'actor':
       return '演员';
-    case 'Director':
+    case 'director':
       return '导演';
-    case 'Writer':
+    case 'writer':
       return '编剧';
     default:
-      if (type == null || type.isEmpty) return '全部';
+      if (key == null || key.isEmpty) return '全部';
       return '人物';
   }
 }
@@ -79,12 +80,13 @@ String personTypeLabelFromCode(String? type) {
 // 详情页作品区标题：根据人员类型返回「XX的作品」格式
 // Actor→参演作品 / Director→执导作品 / Writer→编剧作品，其他→相关作品
 String personWorksTitleFromCode(String? type) {
-  switch (type) {
-    case 'Actor':
+  final key = type?.trim().toLowerCase();
+  switch (key) {
+    case 'actor':
       return '参演作品';
-    case 'Director':
+    case 'director':
       return '执导作品';
-    case 'Writer':
+    case 'writer':
       return '编剧作品';
     default:
       return '相关作品';

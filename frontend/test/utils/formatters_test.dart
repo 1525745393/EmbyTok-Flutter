@@ -204,6 +204,17 @@ void main() {
       expect(personTypeLabelFromCode('Producer'), '人物');
       expect(personTypeLabelFromCode('Composer'), '人物');
     });
+
+    test('小写类型仍能正确匹配（大小写不敏感）', () {
+      expect(personTypeLabelFromCode('actor'), '演员');
+      expect(personTypeLabelFromCode('director'), '导演');
+      expect(personTypeLabelFromCode('writer'), '编剧');
+    });
+
+    test('前后带空格的类型仍能正确匹配', () {
+      expect(personTypeLabelFromCode(' Actor '), '演员');
+      expect(personTypeLabelFromCode(' Director '), '导演');
+    });
   });
 
   group('personWorksTitleFromCode', () {
@@ -225,6 +236,12 @@ void main() {
 
     test('其他类型返回 相关作品', () {
       expect(personWorksTitleFromCode('Producer'), '相关作品');
+    });
+
+    test('小写类型仍能正确匹配（大小写不敏感）', () {
+      expect(personWorksTitleFromCode('actor'), '参演作品');
+      expect(personWorksTitleFromCode('director'), '执导作品');
+      expect(personWorksTitleFromCode('writer'), '编剧作品');
     });
   });
 

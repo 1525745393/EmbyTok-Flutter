@@ -604,12 +604,12 @@ String _formatDurationFromSeconds(int seconds) {
 
 String _buildPeopleSummary(List<Person> people) {
   final directors = people
-      .where((p) => p.type == 'Director')
+      .where((p) => p.typeKey == 'director')
       .map((p) => p.name)
       .take(2)
       .join('、');
   final actors = people
-      .where((p) => p.type == 'Actor')
+      .where((p) => p.typeKey == 'actor')
       .map((p) => p.name)
       .take(3)
       .join('、');

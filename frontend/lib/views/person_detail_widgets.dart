@@ -123,11 +123,18 @@ class _WorkTile extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.play_circle_fill, color: scheme.primary, size: 32),
+            Icon(_trailingIcon, color: scheme.primary, size: 32),
           ],
         ),
       ),
     );
+  }
+
+  /// 尾部图标：合集/剧集跳详情页，可播作品进播放器，图标与行为对应
+  IconData get _trailingIcon {
+    if (item.isBoxSet) return Icons.collections_outlined;
+    if (item.isSeries) return Icons.tv;
+    return Icons.play_circle_fill;
   }
 
   String get _yearText {

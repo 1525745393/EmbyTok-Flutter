@@ -192,38 +192,43 @@ class _PersonTile extends ConsumerWidget {
       child: Column(
         children: [
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scheme.surface.withValues(alpha: 0.3),
-                border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.35)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: imageUrl != null && imageUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      cacheManager: AppImageCacheManager.thumbnail,
-                      fit: BoxFit.cover,
-                      httpHeaders: headers.isNotEmpty ? headers : null,
-                      errorWidget: (_, __, ___) => Center(
-                        child: Text(
-                          item.title.isNotEmpty
-                              ? item.title[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surface.withValues(alpha: 0.3),
+                    border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.35)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          cacheManager: AppImageCacheManager.thumbnail,
+                          fit: BoxFit.cover,
+                          httpHeaders: headers.isNotEmpty ? headers : null,
+                          errorWidget: (_, __, ___) => Center(
+                            child: Text(
+                              item.title.isNotEmpty
+                                  ? item.title[0].toUpperCase()
+                                  : '?',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
+                        )
+                      : Center(
+                          child: Icon(Icons.person,
+                              color: scheme.onSurface.withValues(alpha: 0.5),
+                              size: 22),
                         ),
-                      ),
-                    )
-                  : Center(
-                      child: Icon(Icons.person,
-                          color: scheme.onSurface.withValues(alpha: 0.5),
-                          size: 22),
-                    ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 4),

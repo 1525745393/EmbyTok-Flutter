@@ -94,13 +94,6 @@ class _ActorsViewState extends ConsumerState<ActorsView>
 
   // 下拉刷新
 
-  // 当前显示的演员列表 getter：搜索时用 searchResults，否则用 actors
-  List<Person> get displayActors {
-    final actorsState = ref.read(actorsProvider);
-    final isSearchActive = actorsState.searchQuery.isNotEmpty;
-    return isSearchActive ? actorsState.searchResults : actorsState.actors;
-  }
-
   // 排序：default=原顺序，name=按姓名升序，favoritedAt=已关注优先
   // Dart List.sort 不稳定，通过「原始 index」作为次排序键保证 default/favoritedAt 不打乱后端返回顺序
 
@@ -853,17 +846,20 @@ class _ActorCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // 圆形裁剪头像
-                  ClipOval(
-                    child: Container(
-                      width: double.infinity,
-                      color: scheme.surface.withValues(alpha: 0.3),
-                      child: _buildAvatarImage(scheme),
-                    ),
-                  ),
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // 圆形裁剪头像（1:1 自适应宽度，避免窄列下被裁成椭圆）
+                      ClipOval(
+                        child: Container(
+                          width: double.infinity,
+                          color: scheme.surface.withValues(alpha: 0.3),
+                          child: _buildAvatarImage(scheme),
+                        ),
+                      ),
                   // 增大关注按钮点击区域至 44x44（圆形水波纹，半径 22）
                   Positioned(
                     right: 2,
@@ -900,6 +896,8 @@ class _ActorCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
             ),
             const SizedBox(height: 8),
             // 名字 + 类型标签
@@ -940,11 +938,11 @@ class _ActorCard extends StatelessWidget {
   // 类型标签：Actor=蓝色, Director=橙色, Writer=绿色
   Widget _buildTypeChip(String type, ColorScheme scheme) {
     Color chipColor;
-    switch (type) {
-      case 'Director':
+    switch (type.trim().toLowerCase()) {
+      case 'director':
         chipColor = ActorTypeColors.director;
         break;
-      case 'Writer':
+      case 'writer':
         chipColor = ActorTypeColors.writer;
         break;
       default: // 'Actor' 或其他

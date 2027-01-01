@@ -81,6 +81,28 @@ void main() {
       });
     });
 
+    group('typeKey', () {
+      test('PascalCase 归一化为小写', () {
+        const person = Person(name: 'A', type: 'Director');
+        expect(person.typeKey, 'director');
+      });
+
+      test('小写原样保留为小写', () {
+        const person = Person(name: 'B', type: 'actor');
+        expect(person.typeKey, 'actor');
+      });
+
+      test('去除前后空格', () {
+        const person = Person(name: 'C', type: ' Writer ');
+        expect(person.typeKey, 'writer');
+      });
+
+      test('空类型返回空串', () {
+        const person = Person(name: 'D', type: '');
+        expect(person.typeKey, '');
+      });
+    });
+
     group('toJson', () {
       test('正确序列化为 JSON', () {
         const person = Person(

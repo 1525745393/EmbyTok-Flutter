@@ -348,7 +348,7 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
     final year = item.productionYear ?? item.year;
     final rating = item.communityRating ?? item.rating;
     final director =
-        item.people?.where((p) => p.type == 'Director').firstOrNull;
+        item.people?.where((p) => p.typeKey == 'director').firstOrNull;
     final directorName = director?.name;
     final durationText = item.formattedDuration;
     return Padding(
