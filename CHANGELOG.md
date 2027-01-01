@@ -1,3 +1,10 @@
+## [2.416.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.7...v2.416.8) (2027-01-01)
+
+
+### Bug Fixes
+
+* 全屏播放UI避让收口与按钮紧凑化，评论类型判断改模型getter ([bcfb40f](https://github.com/1525745393/EmbyTok-Flutter/commit/bcfb40ff642d004efa4ff0eff7f41053b1ff7095))
+
 ## [2.416.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.6...v2.416.7) (2026-12-31)
 
 
