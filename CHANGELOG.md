@@ -1,3 +1,10 @@
+## [2.416.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.11...v2.416.12) (2027-01-01)
+
+
+### Bug Fixes
+
+* 在线首页顶部工具栏横滑增加右端渐变遮罩提示 ([8178cde](https://github.com/1525745393/EmbyTok-Flutter/commit/8178cde076777eb79fb7cb76d92d0ec1f28a0295))
+
 ## [2.416.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.10...v2.416.11) (2027-01-01)
 
 
