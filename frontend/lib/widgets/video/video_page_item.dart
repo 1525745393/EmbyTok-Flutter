@@ -1236,8 +1236,7 @@ class _VideoPageItemState extends ConsumerState<VideoPageItem>
               widget.item.id,
               title: widget.item.title,
               year: widget.item.year,
-              isTv:
-                  widget.item.type == 'Series' || widget.item.type == 'Episode',
+              isTv: widget.item.isSeries || widget.item.isEpisode,
             ),
             onSpeedTap: () => sheet_utils.showSpeedControlPanel(
               context,

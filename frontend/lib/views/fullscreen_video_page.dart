@@ -57,6 +57,9 @@ const double _kFontSizeXLarge = 42;
 /// 超小字体（时间戳、进度提示）
 const double _kFontSizeTiny = 11;
 
+/// 底部控制栏 IconButton 紧凑约束：窄屏减少按钮占位宽度，缓解横向拥挤
+const BoxConstraints _kIconBtnConstraints = BoxConstraints(minWidth: 40, minHeight: 40);
+
 
 
 /// 全屏视频播放页
@@ -839,7 +842,8 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: kFullscreenSubtitleBottom,
+                    // 底边间距叠加手势条避让，避免字幕贴在 Home 手势条/底边之上
+                    bottom: kFullscreenSubtitleBottom + SafeInsets.bottomOf(context),
                     child: RepaintBoundary(
                       child: ValueListenableBuilder<int>(
                         valueListenable: _positionMsNotifier,
@@ -1699,34 +1703,44 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                   ),
                 IconButton(
                   icon: Icon(orientIcon, color: Colors.white, size: 24),
-                  onPressed: _toggleOrientation,
-                  tooltip: orientTooltip,
+      onPressed: _toggleOrientation,
+      tooltip: orientTooltip,
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                 ),
                 // PRD P1：睡眠定时器入口（与竖屏一致）
                 IconButton(
                   icon:
                       const Icon(Icons.bedtime, color: Colors.white, size: 24),
-                  onPressed: _showSleepTimerMenu,
-                  tooltip: '睡眠定时器',
+      onPressed: _showSleepTimerMenu,
+      tooltip: '睡眠定时器',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                 ),
                 // PRD P0：画中画 PiP 按钮
                 IconButton(
                   icon: const Icon(Icons.picture_in_picture_alt,
                       color: Colors.white, size: 24),
-                  onPressed: () => PipUtil.enterPip(),
-                  tooltip: '画中画',
+      onPressed: () => PipUtil.enterPip(),
+      tooltip: '画中画',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                 ),
                 IconButton(
                   icon:
                       const Icon(Icons.settings, color: Colors.white, size: 24),
-                  onPressed: () => _toggleSettingsPanel(_SettingsTab.speed),
-                  tooltip: '设置',
+      onPressed: () => _toggleSettingsPanel(_SettingsTab.speed),
+      tooltip: '设置',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                 ),
                 IconButton(
                   icon: const Icon(Icons.lock_open,
                       color: Colors.white, size: 24),
-                  onPressed: _lockScreen,
-                  tooltip: '锁屏',
+      onPressed: _lockScreen,
+      tooltip: '锁屏',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                 ),
               ],
             ),
@@ -1815,8 +1829,10 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                     IconButton(
                       icon:
                           const Icon(Icons.skip_previous, color: Colors.white),
-                      onPressed: _hasPrevious() ? _jumpToPrevious : null,
-                      tooltip: '上一集',
+      onPressed: _hasPrevious() ? _jumpToPrevious : null,
+      tooltip: '上一集',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     // 播放/暂停：EXO 由 controller 状态驱动；MPV/VLC 由统一句柄状态驱动。
                     // 操作统一走 _togglePlayPause（句柄优先，避免命中隐藏 EXO 实例）。
@@ -1856,8 +1872,10 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                     // PRD P1：下一集按钮（与上一集对称）
                     IconButton(
                       icon: const Icon(Icons.skip_next, color: Colors.white),
-                      onPressed: _hasNext() ? _jumpToNext : null,
-                      tooltip: '下一集',
+      onPressed: _hasNext() ? _jumpToNext : null,
+      tooltip: '下一集',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     const Spacer(),
                     // 剧集列表按钮（仅剧集显示）
@@ -1865,16 +1883,20 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                       IconButton(
                         icon: const Icon(Icons.playlist_play,
                             color: Colors.white, size: 22),
-                        onPressed: () => _showEpisodeList(playingItem!),
-                        tooltip: '剧集列表',
+      onPressed: () => _showEpisodeList(playingItem!),
+      tooltip: '剧集列表',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                       ),
                     IconButton(
                       icon: const Icon(Icons.subtitles,
                           color: Colors.white, size: 22),
-                      onPressed: playingItem != null
-                          ? () => _showSubtitleMenu(playingItem)
-                          : null,
-                      tooltip: '字幕',
+      onPressed: playingItem != null
+          ? () => _showSubtitleMenu(playingItem)
+          : null,
+      tooltip: '字幕',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     // 弹幕开关
                     IconButton(
@@ -1896,13 +1918,17 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                             .setEnabled(_danmakuEnabled);
                       },
                       tooltip: _danmakuEnabled ? '关闭弹幕' : '开启弹幕',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     // 弹幕设置（P3）：字号/透明度/滚动速度
                     IconButton(
                       icon:
                           const Icon(Icons.tune, size: 20, color: Colors.white),
-                      onPressed: _showDanmakuSettings,
-                      tooltip: '弹幕设置',
+      onPressed: _showDanmakuSettings,
+      tooltip: '弹幕设置',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     // PRD P1：章节导航按钮（有章节时才显示）
                     if (playingItem?.chapters != null &&
@@ -1910,9 +1936,11 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                       IconButton(
                         icon: const Icon(Icons.list,
                             color: Colors.white, size: 22),
-                        onPressed: () =>
-                            _showChapterPicker(playingItem, controller),
-                        tooltip: '章节',
+      onPressed: () =>
+          _showChapterPicker(playingItem, controller),
+      tooltip: '章节',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                       ),
                     IconButton(
                       // 倍速显示：EXO 实时读 playbackSpeed；MPV/VLC 读统一句柄（记录最近 setRate）
@@ -1935,13 +1963,17 @@ class _FullscreenVideoPageState extends ConsumerState<FullscreenVideoPage>
                                   fontWeight: FontWeight.w600),
                             ),
                       onPressed: () => _toggleSettingsPanel(_SettingsTab.speed),
-                      tooltip: '倍速',
+      tooltip: '倍速',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                     IconButton(
                       icon: const Icon(Icons.aspect_ratio,
                           color: Colors.white, size: 22),
-                      onPressed: () => _toggleSettingsPanel(_SettingsTab.ratio),
-                      tooltip: '画面比例',
+      onPressed: () => _toggleSettingsPanel(_SettingsTab.ratio),
+      tooltip: '画面比例',
+      constraints: _kIconBtnConstraints,
+      padding: EdgeInsets.zero,
                     ),
                   ],
                 ),

@@ -11,6 +11,7 @@ import '../../providers/providers.dart';
 import '../../utils/logger.dart';
 import 'subtitle_selector.dart';
 import '../../utils/constants.dart';
+import '../../utils/safe_insets.dart';
 
 // 视频控制条：半透明黑色背景，底部悬浮
 class VideoControls extends ConsumerStatefulWidget {
@@ -553,8 +554,10 @@ class _VideoControlsState extends ConsumerState<VideoControls> {
           ],
         ),
       ),
-      child: SafeArea(
-        top: false,
+      // 沉浸式下 MediaQuery.padding 被置 0，SafeArea 底部避让失效；
+      // 改用 SafeInsets 取物理手势条高度补底部 padding，避免控制条贴 Home 手势条
+      child: Padding(
+        padding: EdgeInsets.only(bottom: SafeInsets.bottomOf(context)),
         child: isCompact
             ? Column(
                 mainAxisSize: MainAxisSize.min,
