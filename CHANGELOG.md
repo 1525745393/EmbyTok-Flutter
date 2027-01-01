@@ -1,3 +1,10 @@
+## [2.417.1](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.0...v2.417.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* 在线媒体库列表元信息改Wrap防溢出、标题截断并对齐顶部避让 ([89b4887](https://github.com/1525745393/EmbyTok-Flutter/commit/89b488746e1b83f012b9da563f7798a245bab123))
+
 # [2.417.0](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.13...v2.417.0) (2027-01-01)
 
 
