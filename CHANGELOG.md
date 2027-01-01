@@ -1,3 +1,10 @@
+## [2.416.13](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.12...v2.416.13) (2027-01-01)
+
+
+### Bug Fixes
+
+* 首页空态区分未选媒体库场景并提示去设置选择 ([03a57c3](https://github.com/1525745393/EmbyTok-Flutter/commit/03a57c3ed69c6841cd7d3541f51bc1a3fc0751d6))
+
 ## [2.416.12](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.11...v2.416.12) (2027-01-01)
 
 
