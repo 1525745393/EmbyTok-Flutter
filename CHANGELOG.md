@@ -1,3 +1,10 @@
+## [2.416.11](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.10...v2.416.11) (2027-01-01)
+
+
+### Bug Fixes
+
+* 在线二级页定位维度修正、网格口径对齐与稍后观看入口收口 ([a279dc5](https://github.com/1525745393/EmbyTok-Flutter/commit/a279dc593bc69700194ce2f8f363a2ac2d4463c4))
+
 ## [2.416.10](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.9...v2.416.10) (2027-01-01)
 
 
