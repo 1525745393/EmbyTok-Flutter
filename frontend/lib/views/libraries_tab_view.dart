@@ -7,6 +7,7 @@ import '../providers/local_mode_provider.dart';
 import 'libraries_browse_view.dart';
 import 'local/local_video_view.dart';
 import '../utils/constants.dart';
+import '../utils/safe_insets.dart';
 
 /// 媒体库 Tab 模式（在线 Emby / 本地视频）
 final librariesModeProvider =
@@ -29,7 +30,7 @@ class LibrariesTabView extends ConsumerWidget {
         // 顶部胶囊切换：本地模式下隐藏（只有本地视频）
         if (!localMode)
           Padding(
-            padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + kSpacingSm,
+            padding: EdgeInsets.only(top: SafeInsets.topOf(context) + kSpacingSm,
               left: kSpacingLg,
               right: kSpacingLg,
               bottom: kSpacingXs,),

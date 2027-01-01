@@ -23,6 +23,7 @@ import '../widgets/empty_state_card.dart';
 import '../widgets/video/quality_badge.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 
 /// 库浏览条目点击路由：合集（BoxSet）进专属合集详情，其余进通用详情页。
 String _browseItemRoute(MediaItem item) =>
@@ -86,6 +87,10 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
             title: '暂无媒体库',
           );
         }
+        final crossColumn = responsiveGridColumns(
+          MediaQuery.sizeOf(context).width,
+          2,
+        );
         return Column(
           children: [
             // 继续观看横滑区块（对标 Emby Web 首页）
@@ -93,8 +98,8 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossColumn,
                   childAspectRatio: 1.6,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
@@ -313,6 +318,8 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                   children: [
                     Text(
                       library.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -322,6 +329,8 @@ class _LibrariesBrowseViewState extends ConsumerState<LibrariesBrowseView> {
                     if (library.itemCount != null)
                       Text(
                         '当前项目数: ${library.itemCount}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           color: scheme.onSurfaceVariant,
@@ -2063,7 +2072,9 @@ class _LibraryListItem extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
                           children: [
                             if (item.productionYear != null)
                               Text(
@@ -2074,10 +2085,8 @@ class _LibraryListItem extends ConsumerWidget {
                                 ),
                               ),
                             if (item.communityRating != null) ...[
-                              const SizedBox(width: 8),
                               Icon(Icons.star,
                                   size: 12, color: Colors.amber[700]),
-                              const SizedBox(width: 2),
                               Text(
                                 item.communityRating!.toStringAsFixed(1),
                                 style: TextStyle(
@@ -2086,10 +2095,8 @@ class _LibraryListItem extends ConsumerWidget {
                                 ),
                               ),
                             ],
-                            // 时长
                             if (item.durationSeconds != null &&
-                                item.durationSeconds! > 0) ...[
-                              const SizedBox(width: 8),
+                                item.durationSeconds! > 0)
                               Text(
                                 formatDuration(item.durationSeconds),
                                 style: TextStyle(
@@ -2097,16 +2104,10 @@ class _LibraryListItem extends ConsumerWidget {
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                            // HD/4K 标签
-                            if (item.videoHeight != null) ...[
-                              const SizedBox(width: 6),
+                            if (item.videoHeight != null)
                               QualityBadge(
                                   videoHeight: item.videoHeight, dense: true),
-                            ],
-                            // 音频编码
-                            if (audioCodec != null) ...[
-                              const SizedBox(width: 6),
+                            if (audioCodec != null)
                               Text(
                                 audioCodec,
                                 style: TextStyle(
@@ -2114,19 +2115,21 @@ class _LibraryListItem extends ConsumerWidget {
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                            // 字幕数量
                             if (subCount > 0) ...[
-                              const SizedBox(width: 6),
-                              Icon(Icons.subtitles,
-                                  size: 12, color: scheme.onSurfaceVariant),
-                              const SizedBox(width: 1),
-                              Text(
-                                '$subCount',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.subtitles,
+                                      size: 12, color: scheme.onSurfaceVariant),
+                                  const SizedBox(width: 1),
+                                  Text(
+                                    '$subCount',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
