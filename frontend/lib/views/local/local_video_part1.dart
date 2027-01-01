@@ -147,6 +147,10 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final state = ref.watch(localVideoProvider);
+    final homeColumns = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     final allItems =
         state.items.where((e) => e.sourceId == widget.sourceId).toList();
 
@@ -218,8 +222,8 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.all(kSpacingLg),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: homeColumns,
                   childAspectRatio: 0.55,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 16,
@@ -683,10 +687,14 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
 
   /// 3列竖版海报网格
   Widget _buildGrid(List<LocalVideoItem> items, LocalVideoState state) {
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     return GridView.builder(
       padding: const EdgeInsets.all(kSpacingMd),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: 0.58,
         crossAxisSpacing: 10,
         mainAxisSpacing: 12,
@@ -702,10 +710,14 @@ class _SourceFullListPageState extends ConsumerState<_SourceFullListPage> {
 
   /// 2列横版 backdrop 卡片
   Widget _buildBackdropList(List<LocalVideoItem> items, LocalVideoState state) {
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      2,
+    );
     return GridView.builder(
       padding: const EdgeInsets.all(kSpacingMd),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: 1.4,
         crossAxisSpacing: 10,
         mainAxisSpacing: 16,
@@ -900,6 +912,10 @@ class _GroupListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -914,8 +930,8 @@ class _GroupListPage extends StatelessWidget {
       ),
       body: GridView.builder(
         padding: const EdgeInsets.all(kSpacingMd),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossColumn,
           childAspectRatio: 0.58,
           crossAxisSpacing: 10,
           mainAxisSpacing: 12,

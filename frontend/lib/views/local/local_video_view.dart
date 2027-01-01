@@ -26,6 +26,7 @@ import '../../services/tmdb_service.dart';
 import 'local_play_page.dart';
 import 'tmdb_search_page.dart';
 import '../../utils/constants.dart';
+import '../../utils/responsive.dart';
 import '../../utils/formatters.dart';
 
 part 'local_video_part2.dart';

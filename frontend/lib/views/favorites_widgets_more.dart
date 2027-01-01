@@ -399,7 +399,11 @@ class _FavoritesCategoryViewState extends ConsumerState<FavoritesCategoryView> {
       return EmptyStateCard.noFavorites();
     }
 
-    final crossAxisCount = widget.category == FavoritesCategory.person ? 4 : 3;
+    final baseColumns = widget.category == FavoritesCategory.person ? 4 : 3;
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      baseColumns,
+    );
     final aspectRatio =
         widget.category == FavoritesCategory.person ? 0.7 : 0.65;
     final hasMore = _hasMore(state);

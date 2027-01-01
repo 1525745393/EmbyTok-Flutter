@@ -12,6 +12,7 @@ import '../widgets/error_state_card.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/video/video_grid_card.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 
 class GenreItemsView extends ConsumerStatefulWidget {
   const GenreItemsView({super.key, required this.genreName});
@@ -142,11 +143,15 @@ class _GenreItemsViewState extends ConsumerState<GenreItemsView> {
         onAction: _refresh,
       );
     }
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(kSpacingSm),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         childAspectRatio: 0.65,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,

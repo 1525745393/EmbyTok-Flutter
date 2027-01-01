@@ -558,6 +558,10 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
   }
 
   Widget _buildGenreGrid(List<AudioGenre> genres, ColorScheme scheme) {
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      2,
+    );
     return Padding(
       key: _genreKey,
       padding:
@@ -565,8 +569,8 @@ extension _MusicHomeTabBuilders on _SynologyMusicViewState {
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossColumn,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           childAspectRatio: 2.2,

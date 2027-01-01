@@ -8,6 +8,7 @@ import '../widgets/loading_state_card.dart';
 import '../widgets/error_state_card.dart';
 import '../widgets/empty_state_card.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../utils/image_cache_manager.dart';
 
 class WatchlistView extends ConsumerWidget {
@@ -16,6 +17,10 @@ class WatchlistView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     final watchlistAsync = ref.watch(watchlistProvider(100));
 
     return Scaffold(
@@ -41,8 +46,8 @@ class WatchlistView extends ConsumerWidget {
             }
             return GridView.builder(
               padding: const EdgeInsets.all(kSpacingSm),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
                 childAspectRatio: 0.65,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,

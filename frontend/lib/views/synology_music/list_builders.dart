@@ -221,13 +221,17 @@ extension _MusicListBuilders on _SynologyMusicViewState {
     final musicState = ref.watch(synologyMusicProvider);
     final showLoadingCell = paginated &&
         (musicState.hasMoreAlbums || musicState.loadMoreFailedAlbums);
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _kAlbumGridCrossAxisCount,
+    );
     // batch124-F1 搜索结果嵌入外层 ListView 时必须 shrinkWrap + 禁滚动
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(kSpacingMd, kSpacingXs, kSpacingMd, kSpacingMd),
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _kAlbumGridCrossAxisCount,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: _kAlbumGridChildAspectRatio,
         mainAxisSpacing: _kAlbumGridMainAxisSpacing,
         crossAxisSpacing: _kAlbumGridCrossAxisSpacing,
@@ -311,11 +315,15 @@ extension _MusicListBuilders on _SynologyMusicViewState {
     final musicState = ref.watch(synologyMusicProvider);
     final showLoadingCell = paginated &&
         (musicState.hasMoreArtists || musicState.loadMoreFailedArtists);
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _kArtistGridCrossAxisCount,
+    );
     final grid = GridView.builder(
       controller: _artistScrollController,
       padding: const EdgeInsets.fromLTRB(kSpacingMd, kSpacingSm, kSpacingXxl, kSpacingMd),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _kArtistGridCrossAxisCount,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: _kArtistGridChildAspectRatio,
         mainAxisSpacing: _kArtistGridMainAxisSpacing,
         crossAxisSpacing: _kArtistGridCrossAxisSpacing,
@@ -430,10 +438,14 @@ extension _MusicListBuilders on _SynologyMusicViewState {
     if (playlists.isEmpty) {
       return _buildEmpty('暂无歌单', scheme);
     }
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _kPlaylistGridCrossAxisCount,
+    );
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(kSpacingMd, kSpacingXs, kSpacingMd, kSpacingMd),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _kPlaylistGridCrossAxisCount,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: _kPlaylistGridChildAspectRatio,
         mainAxisSpacing: _kPlaylistGridMainAxisSpacing,
         crossAxisSpacing: _kPlaylistGridCrossAxisSpacing,

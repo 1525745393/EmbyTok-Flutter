@@ -887,12 +887,16 @@ class _FolderEpisodePageState extends ConsumerState<_FolderEpisodePage> {
     List<LocalVideoItem> sorted,
     ScrapedMedia? meta,
   ) {
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      2,
+    );
     return GridView.builder(
       padding: const EdgeInsets.symmetric(horizontal: kSpacingLg),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: 1.5,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,

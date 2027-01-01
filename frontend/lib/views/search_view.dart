@@ -11,6 +11,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../models/models.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../providers/providers.dart';
 import '../utils/formatters.dart';
 import '../utils/image_cache_manager.dart';
@@ -406,10 +407,14 @@ class _SearchViewState extends ConsumerState<SearchView>
   }
 
   Widget _buildPersonResults(SearchState state) {
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     return GridView.builder(
       padding: const EdgeInsets.symmetric(horizontal: kSpacingLg, vertical: kSpacingSm),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 12,
         mainAxisSpacing: 16,
         childAspectRatio: 0.8,

@@ -154,7 +154,7 @@ class _LocalDetailPageState extends ConsumerState<LocalDetailPage> {
                                   style: TextStyle(
                                       color: Colors.white, fontSize: 16)),
                               content: SizedBox(
-                                width: 320,
+                                width: double.infinity,
                                 height: 420,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

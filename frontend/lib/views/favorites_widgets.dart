@@ -329,6 +329,10 @@ class _MovieGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _kMovieGridCrossAxisCount,
+    );
     final preview = items.take(_previewMax).toList();
     final showMoreTile = items.length > _previewMax || hasMore;
 
@@ -385,8 +389,8 @@ class _MovieGrid extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _kMovieGridCrossAxisCount,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
             childAspectRatio: _kMovieGridChildAspectRatio,
             crossAxisSpacing: _kGridCrossAxisSpacing,
             mainAxisSpacing: _kGridMainAxisSpacing,
@@ -498,6 +502,10 @@ class _PersonGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _kPersonGridCrossAxisCount,
+    );
     final preview = items.take(_kPersonGridPreviewCount).toList();
     final showMore = items.length > _kPersonGridPreviewCount;
     return Column(
@@ -505,8 +513,8 @@ class _PersonGrid extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _kPersonGridCrossAxisCount,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
             childAspectRatio: _kPersonGridChildAspectRatio,
             crossAxisSpacing: _kPersonGridCrossAxisSpacing,
             mainAxisSpacing: _kPersonGridMainAxisSpacing,

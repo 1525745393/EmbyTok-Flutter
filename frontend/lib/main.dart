@@ -51,6 +51,12 @@ Future<void> main() async {
   // 先把系统栏背景设为透明、状态栏图标设为 light，避免启动闪黑/白。
   // 真正的"跟随主题切换"由 app.dart 的 AnnotatedRegion 在首帧后接管。
   if (!kIsWeb) {
+    // 手机 App 默认锁定竖屏：主界面各页面为竖屏单列布局，跟随传感器转横屏
+    // 会出现左右大片留白。全屏播放页内部会自行覆盖横屏偏好，退出时 dispose
+    // 恢复回竖屏（见 fullscreen_video_page），此处仅为冷启动默认方向。
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+    ]);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,

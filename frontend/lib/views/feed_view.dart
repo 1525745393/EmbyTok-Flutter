@@ -27,6 +27,7 @@ import '../providers/local_video_provider.dart';
 import '../utils/local_video_adapter.dart';
 import '../utils/app_preferences.dart' show ViewMode, FeedType;
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../utils/animation_utils.dart';
 import '../utils/fullscreen_navigator.dart';
 import '../utils/safe_insets.dart';
@@ -783,11 +784,15 @@ class _FeedViewState extends ConsumerState<FeedView>
     }
     // 本地网格无 Header 行，顶部留白用于避让状态栏并对齐 Emby 网格首行位置
     const double localGridTopPadding = 90.0;
+    final crossColumn = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      3,
+    );
     return GridView.builder(
       controller: _gridScrollController,
       padding: const EdgeInsets.fromLTRB(12, localGridTopPadding, 12, 24),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossColumn,
         childAspectRatio: 0.65,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,

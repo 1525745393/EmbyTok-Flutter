@@ -12,6 +12,7 @@ import '../widgets/loading_state_card.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/tv_focusable.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 
 // 网格布局常量：定位计算与 GridView delegate 共用，避免两处数值漂移
 const int _gridCrossAxisCount = 3;
@@ -136,14 +137,18 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
 
       final viewportWidth = MediaQuery.of(context).size.width;
       final viewportHeight = controller.position.viewportDimension;
+      final crossAxisCount = responsiveGridColumns(
+        viewportWidth,
+        _gridCrossAxisCount,
+      );
 
       final availableWidth =
           viewportWidth - _gridPadding * 2 -
-          (_gridCrossAxisCount - 1) * _gridCrossAxisSpacing;
-      final itemWidth = availableWidth / _gridCrossAxisCount;
+          (crossAxisCount - 1) * _gridCrossAxisSpacing;
+      final itemWidth = availableWidth / crossAxisCount;
       final itemHeight = itemWidth / _gridChildAspectRatio;
       final rowHeight = itemHeight + _gridMainAxisSpacing;
-      final row = indexInGrid ~/ _gridCrossAxisCount;
+      final row = indexInGrid ~/ crossAxisCount;
 
       final targetTop = _gridPadding + row * rowHeight;
       final scrollOffset = targetTop - (viewportHeight / 2) + (itemHeight / 2);
@@ -199,6 +204,12 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
     if (playingId != null && playingId.isNotEmpty) {
       _scrollToPlayingId(playingId);
     }
+
+    // 响应式列数：窄屏降列、大屏升列，与定位行高计算口径一致。
+    final crossAxisCount = responsiveGridColumns(
+      MediaQuery.sizeOf(context).width,
+      _gridCrossAxisCount,
+    );
 
     final totalCount = videoState.totalCount;
     final countStr = totalCount > 999 ? '999+' : '$totalCount';
@@ -361,8 +372,8 @@ class _PosterGridViewState extends ConsumerState<PosterGridView> {
           child: GridView.builder(
             controller: widget.scrollController,
             padding: const EdgeInsets.all(_gridPadding),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: _gridCrossAxisCount,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
               childAspectRatio: _gridChildAspectRatio,
               crossAxisSpacing: _gridCrossAxisSpacing,
               mainAxisSpacing: _gridMainAxisSpacing,

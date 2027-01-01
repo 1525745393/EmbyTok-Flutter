@@ -27,6 +27,7 @@ import '../widgets/empty_state_card.dart';
 import '../widgets/error_state_card.dart';
 import '../widgets/loading_state_card.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 part 'favorites_widgets.dart';
 part 'favorites_widgets_cards2.dart';
 part 'favorites_widgets_cards.dart';
