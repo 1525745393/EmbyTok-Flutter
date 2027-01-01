@@ -125,7 +125,7 @@ class _ItemDetailViewState extends ConsumerState<ItemDetailView> {
             if (people != null && people.isNotEmpty)
               _buildCast(people, authState),
             // 集数区（仅 Series 类型）
-            if (item.type == 'Series') _buildSeasonsAndEpisodes(authState),
+            if (item.isSeries) _buildSeasonsAndEpisodes(authState),
             // 相关推荐区
             _buildSimilarItems(authState),
             const SizedBox(height: 32),
@@ -994,7 +994,7 @@ Future<void> _loadDetail() async {
         _error = null;
       });
       // 剧集类：加载季列表
-      if (currentItem.type == 'Series') {
+      if (currentItem.isSeries) {
         await _loadSeasons(currentItem.id);
       }
       // 异步加载相似推荐
@@ -1036,7 +1036,7 @@ Future<void> _loadDetail() async {
         _loading = false;
       });
       // 剧集类：加载季列表
-      if (item.type == 'Series') {
+      if (item.isSeries) {
         await _loadSeasons(item.id);
       }
       // 异步加载相似推荐（不阻塞主流程）
@@ -1232,7 +1232,7 @@ Future<void> _loadDetail() async {
       return;
     }
     // 设置播放列表后再跳转（剧集使用 _episodes 作为播放列表）
-    final items = item.type == 'Episode' ? _episodes : [item];
+    final items = item.isEpisode ? _episodes : [item];
     ref.read(playbackListProvider.notifier).setPlaybackList(items, item.id);
     context.push('/play/${item.id}', extra: item);
   }

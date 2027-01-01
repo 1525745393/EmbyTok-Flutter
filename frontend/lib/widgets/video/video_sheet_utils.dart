@@ -1298,7 +1298,6 @@ Widget _techRow(BuildContext context, String label, String value,
 
 /// 视频信息面板内容（数据派生 + 可拖拽面板；从 showVideoInfoSheet 抽出，减少单函数长度）
 Widget _buildVideoInfoSheetBody(BuildContext context, MediaItem item) {
-  final type = item.type;
   final year = item.displayYear;
   final duration = item.formattedDuration;
   final rating = item.displayRating;
@@ -1309,7 +1308,7 @@ Widget _buildVideoInfoSheetBody(BuildContext context, MediaItem item) {
   final scheme = Theme.of(context).colorScheme;
   final seriesName = item.seriesName;
   final isEpisode =
-      type == 'Episode' || (seriesName != null && seriesName.isNotEmpty);
+      item.isEpisode || (seriesName != null && seriesName.isNotEmpty);
 
   // 用 Emby Primary 海报（带认证 token），构造完整图片 URL
   final container = ProviderScope.containerOf(context);
@@ -1537,7 +1536,7 @@ Widget _buildVideoInfoSheetBody(BuildContext context, MediaItem item) {
                     _InfoActionRow(item: item),
                     const SizedBox(height: 8),
                     _VideoInfoSubtitle(
-                      type: type,
+                      type: item.type,
                       year: year,
                       isEpisode: isEpisode,
                       seriesName: item.seriesName,

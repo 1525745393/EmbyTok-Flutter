@@ -584,7 +584,7 @@ class _CenterPlayButtonWrapper extends ConsumerWidget {
 
 String _buildTitle(MediaItem item) {
   // 剧集：显示 S01E05 集名
-  if (item.type == 'Episode' && item.parentIndexNumber != null) {
+  if (item.isEpisode && item.parentIndexNumber != null) {
     final s = item.parentIndexNumber.toString().padLeft(2, '0');
     final e = (item.indexNumber ?? 0).toString().padLeft(2, '0');
     final series = item.seriesName != null ? '${item.seriesName} ' : '';
