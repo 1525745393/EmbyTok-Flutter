@@ -1,3 +1,10 @@
+## [2.416.9](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.8...v2.416.9) (2027-01-01)
+
+
+### Bug Fixes
+
+* 演员类型大小写不敏感收口、头像正圆与作品项图标对齐 ([7a1b886](https://github.com/1525745393/EmbyTok-Flutter/commit/7a1b886acffb865ee1ee1076a418c7eed5454693))
+
 ## [2.416.8](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.416.7...v2.416.8) (2027-01-01)
 
 
