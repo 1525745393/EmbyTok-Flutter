@@ -1,3 +1,10 @@
+## [2.417.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.3...v2.417.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* 首页顶部工具栏按钮均分整行铺满，移除横向滚动与右端遮罩 ([15298c6](https://github.com/1525745393/EmbyTok-Flutter/commit/15298c6ea26d6bbe9d887dfc2d77eaa693833fe2))
+
 ## [2.417.3](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.2...v2.417.3) (2027-01-01)
 
 
