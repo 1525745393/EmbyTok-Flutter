@@ -1,3 +1,10 @@
+## [2.417.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.4...v2.417.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* 顶部工具栏按钮标签在均分格子内撑满居中，修正窄屏下标签挤左错位 ([1b9f552](https://github.com/1525745393/EmbyTok-Flutter/commit/1b9f552929142da5ae14b0cb60e07173e6d36212))
+
 ## [2.417.4](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.3...v2.417.4) (2027-01-02)
 
 
