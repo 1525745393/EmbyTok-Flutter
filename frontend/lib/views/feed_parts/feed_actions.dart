@@ -258,13 +258,6 @@ extension _FeedActions on _FeedViewState {
     _updateGridAnchorVideo();
   }
 
-  /// 顶部工具栏横向滚动：触发重建，由 build 按当前滚动位置计算右端遮罩显隐。
-  void _onTopBarScroll() {
-    if (!mounted) return;
-    // ignore: invalid_use_of_protected_member
-    setState(() {});
-  }
-
   void _updateGridAnchorVideo() {
     final controller = _gridScrollController;
     final videoState = ref.read(videoListProvider);
