@@ -1,3 +1,10 @@
+## [2.417.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.5...v2.417.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* 首页顶部工具栏整行拉满均分，修正未选视频流时标签挤左错位 ([241e31a](https://github.com/1525745393/EmbyTok-Flutter/commit/241e31a4b4836439f10d426f0272549ece92f13e))
+
 ## [2.417.5](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.4...v2.417.5) (2027-01-02)
 
 
