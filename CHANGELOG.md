@@ -1,3 +1,10 @@
+## [2.417.7](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.6...v2.417.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* 首页空态提示在页面水平垂直居中显示 ([f49f2f7](https://github.com/1525745393/EmbyTok-Flutter/commit/f49f2f7a01c1a0f379051dd9251a60cb7eb34942))
+
 ## [2.417.6](https://github.com/1525745393/EmbyTok-Flutter/compare/v2.417.5...v2.417.6) (2027-01-02)
 
 
