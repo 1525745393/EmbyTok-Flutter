@@ -83,9 +83,7 @@ void main() {
       mockSecureStorage = MockFlutterSecureStorage();
     });
 
-    testWidgets(
-      '1. 登录成功后进入首页',
-      (WidgetTester tester) async {
+    testWidgets('1. 登录成功后进入首页', (WidgetTester tester) async {
       const testUser = User(
         id: 'user-123',
         name: 'testuser',
@@ -269,7 +267,7 @@ void main() {
       expect(find.byType(HomeScaffold), findsOneWidget);
       expect(find.byType(FeedView), findsOneWidget);
 
-      // 顶部工具栏为横向滚动布局，'网格' 按钮可能在屏幕外，先滚动到可见再点击
+      // 顶部工具栏按钮均分整行铺满，'网格' 按钮在屏内；ensureVisible 仅作兜底
       await tester.ensureVisible(find.text('网格'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('网格'));
@@ -592,8 +590,7 @@ void main() {
       // 解决：手动 fling 滚动 + 用 find.widgetWithText(ElevatedButton, ...)
       // 精确定位设置页退出登录按钮（_buildLogoutButton 用 ElevatedButton.icon 构建），
       // 该 finder 在整个滚动过程中保持唯一匹配。
-      final logoutButtonFinder =
-          find.widgetWithText(ElevatedButton, '退出登录');
+      final logoutButtonFinder = find.widgetWithText(ElevatedButton, '退出登录');
       for (var i = 0; i < 30; i++) {
         if (logoutButtonFinder.evaluate().isNotEmpty) break;
         await tester.fling(

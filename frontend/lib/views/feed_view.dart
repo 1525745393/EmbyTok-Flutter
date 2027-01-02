@@ -405,119 +405,125 @@ class _FeedViewState extends ConsumerState<FeedView>
       backgroundColor: scheme.surface,
       extendBody: true,
       extendBodyBehindAppBar: true,
-      body: Stack(
-        children: [
-          if (isNotAuthenticated)
-            ErrorStateCard.notLoggedIn()
-          else
-            IndexedStack(
-              index: viewMode == ViewMode.feed ? 0 : 1,
-              children: [
-                // 本地流：本地视频包装成 MediaItem 后走主 feed 的 PageView + VideoPageItem
-                // 这样右侧操作栏/底部信息条/双击红心/进度条/唱片封面全部与 Emby 流一致
-                isLocalFeed
-                    ? _buildLocalPageView(localSource)
-                    : _buildVideoPageView(videoState),
-                // 本地流时网格视图也显示本地视频
-                isLocalFeed
-                    ? _buildLocalGridPageView(localSource)
-                    : _buildGridPageView(videoState),
-              ],
-            ),
+      body: SizedBox(
+        // 外层祖先经 LayoutBuilder 给的是 loose 约束，body Stack 会按内容宽收缩，
+        // 顶部 Positioned 工具条随之被困在内容宽内；这里强制 body 层拉满整行。
+        width: double.infinity,
+        child: Stack(
+          children: [
+            if (isNotAuthenticated)
+              ErrorStateCard.notLoggedIn()
+            else
+              IndexedStack(
+                index: viewMode == ViewMode.feed ? 0 : 1,
+                children: [
+                  // 本地流：本地视频包装成 MediaItem 后走主 feed 的 PageView + VideoPageItem
+                  // 这样右侧操作栏/底部信息条/双击红心/进度条/唱片封面全部与 Emby 流一致
+                  isLocalFeed
+                      ? _buildLocalPageView(localSource)
+                      : _buildVideoPageView(videoState),
+                  // 本地流时网格视图也显示本地视频
+                  isLocalFeed
+                      ? _buildLocalGridPageView(localSource)
+                      : _buildGridPageView(videoState),
+                ],
+              ),
 
-          // 顶部工具栏
-          if (viewMode == ViewMode.feed)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: AnimatedSlide(
-                // U27：reduce-motion 下动画即时完成
-                duration: uiAnimMs(context, kToolbarAnimMs),
-                curve: Curves.easeOut,
-                offset: toolbarVisible ? Offset.zero : const Offset(0, -1),
-                child: AnimatedOpacity(
+            // 顶部工具栏
+            if (viewMode == ViewMode.feed)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: AnimatedSlide(
+                  // U27：reduce-motion 下动画即时完成
                   duration: uiAnimMs(context, kToolbarAnimMs),
-                  opacity: toolbarVisible ? 1.0 : 0.0,
-                  child: IgnorePointer(
-                    ignoring: !toolbarVisible,
-                    child: _buildTopBar(viewMode),
-                  ),
-                ),
-              ),
-            ),
-
-          // 当前位置指示：放在顶部工具栏下沿右侧，避免与底部导航栏重叠。
-          // 跟随顶部工具栏一起自动隐藏：单击屏幕切换控制条时同步显隐，
-          // 避免位置计数常驻遮挡视频画面。
-          // 非纯净模式下切视频后临时显示 3 秒自动隐藏（见 _showPositionBadgeTemporarily）。
-          if (viewMode == ViewMode.feed && videoState.items.isNotEmpty)
-            Positioned(
-              right: 12,
-              top: SafeInsets.topOf(context) + kAppToolbarHeight + 8,
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _positionBadgeVisible,
-                builder: (context, badgeVisible, _) {
-                  // 位置计数只跟随 badgeVisible（切视频后 3 秒），不跟随 toolbarVisible
-                  // 因为 toolbarVisibilityProvider 初始为 true，会导致位置计数常驻显示
-                  final show = badgeVisible;
-                  return IgnorePointer(
-                    ignoring: !show,
-                    child: AnimatedOpacity(
-                      // U27：reduce-motion 下动画即时完成
-                      duration: uiAnimMs(context, kToolbarAnimMs),
-                      curve: Curves.easeOut,
-                      opacity: show ? 1.0 : 0.0,
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _currentIndexNotifier,
-                        builder: (context, idx, _) {
-                          final total = videoState.items.length;
-                          final pos = (idx + 1).clamp(1, total);
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: scheme.surface.withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Text(
-                              '$pos / $total',
-                              style: TextStyle(
-                                color: scheme.onSurface.withValues(alpha: 0.9),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                  curve: Curves.easeOut,
+                  offset: toolbarVisible ? Offset.zero : const Offset(0, -1),
+                  child: AnimatedOpacity(
+                    duration: uiAnimMs(context, kToolbarAnimMs),
+                    opacity: toolbarVisible ? 1.0 : 0.0,
+                    child: IgnorePointer(
+                      ignoring: !toolbarVisible,
+                      child: _buildTopBar(viewMode),
                     ),
-                  );
-                },
-              ),
-            ),
-
-          // 快捷键帮助面板
-          if (helpVisible)
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () =>
-                    ref.read(feedHelpVisibleProvider.notifier).state = false,
-                child: Container(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surface
-                      .withValues(alpha: 0.54),
-                  alignment: Alignment.center,
-                  child: GestureDetector(
-                    onTap: () {},
-                    behavior: HitTestBehavior.opaque,
-                    child: const KeyboardHelpPanel(),
                   ),
                 ),
               ),
-            ),
-        ],
+
+            // 当前位置指示：放在顶部工具栏下沿右侧，避免与底部导航栏重叠。
+            // 跟随顶部工具栏一起自动隐藏：单击屏幕切换控制条时同步显隐，
+            // 避免位置计数常驻遮挡视频画面。
+            // 非纯净模式下切视频后临时显示 3 秒自动隐藏（见 _showPositionBadgeTemporarily）。
+            if (viewMode == ViewMode.feed && videoState.items.isNotEmpty)
+              Positioned(
+                right: 12,
+                top: SafeInsets.topOf(context) + kAppToolbarHeight + 8,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _positionBadgeVisible,
+                  builder: (context, badgeVisible, _) {
+                    // 位置计数只跟随 badgeVisible（切视频后 3 秒），不跟随 toolbarVisible
+                    // 因为 toolbarVisibilityProvider 初始为 true，会导致位置计数常驻显示
+                    final show = badgeVisible;
+                    return IgnorePointer(
+                      ignoring: !show,
+                      child: AnimatedOpacity(
+                        // U27：reduce-motion 下动画即时完成
+                        duration: uiAnimMs(context, kToolbarAnimMs),
+                        curve: Curves.easeOut,
+                        opacity: show ? 1.0 : 0.0,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _currentIndexNotifier,
+                          builder: (context, idx, _) {
+                            final total = videoState.items.length;
+                            final pos = (idx + 1).clamp(1, total);
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: scheme.surface.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                '$pos / $total',
+                                style: TextStyle(
+                                  color:
+                                      scheme.onSurface.withValues(alpha: 0.9),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            // 快捷键帮助面板
+            if (helpVisible)
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () =>
+                      ref.read(feedHelpVisibleProvider.notifier).state = false,
+                  child: Container(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surface
+                        .withValues(alpha: 0.54),
+                    alignment: Alignment.center,
+                    child: GestureDetector(
+                      onTap: () {},
+                      behavior: HitTestBehavior.opaque,
+                      child: const KeyboardHelpPanel(),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -584,9 +590,8 @@ class _FeedViewState extends ConsumerState<FeedView>
     final scheme = Theme.of(context).colorScheme;
     // 全面屏适配：沉浸式下 SafeArea.top = 0，必须用 SafeInsets 取物理刘海高度。
     // 「避开刘海屏」开关关闭时不预留顶部刘海空间，仅保留下方 8px 缓冲。
-    final topInset = ref.watch(notchAvoidanceProvider)
-        ? SafeInsets.topOf(context)
-        : 0.0;
+    final topInset =
+        ref.watch(notchAvoidanceProvider) ? SafeInsets.topOf(context) : 0.0;
     return Container(
       padding: EdgeInsets.fromLTRB(0, topInset + 8, 0, 12),
       decoration: BoxDecoration(
@@ -655,9 +660,7 @@ class _FeedViewState extends ConsumerState<FeedView>
         onTap: () => context.push('/local-feed'),
       ),
       _buildTopBarButton(
-        icon: viewMode == ViewMode.feed
-            ? Icons.grid_view
-            : Icons.phone_android,
+        icon: viewMode == ViewMode.feed ? Icons.grid_view : Icons.phone_android,
         label: viewMode == ViewMode.feed ? '网格' : '视频流',
         selected: viewMode == ViewMode.feed,
         onTap: () {
@@ -669,10 +672,15 @@ class _FeedViewState extends ConsumerState<FeedView>
     ];
 
     // 均分整行：按钮等宽铺满顶部，不再横向滚动；窄屏标签 ellipsis 兜底。
-    return Row(
-      children: [
-        for (final button in buttons) Expanded(child: button),
-      ],
+    // 外层强制满宽：父链可能给到 loose 约束，Row 否则按内容宽收缩，
+    // Expanded 只在内容宽内均分，导致标签挤左连成一串。
+    return SizedBox(
+      width: double.infinity,
+      child: Row(
+        children: [
+          for (final button in buttons) Expanded(child: button),
+        ],
+      ),
     );
   }
 
@@ -683,9 +691,8 @@ class _FeedViewState extends ConsumerState<FeedView>
     bool selected = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final color = selected
-        ? scheme.primary
-        : scheme.onSurface.withValues(alpha: 0.85);
+    final color =
+        selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.85);
     return Semantics(
       label: label,
       button: true,
