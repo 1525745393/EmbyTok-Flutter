@@ -853,13 +853,15 @@ class _FeedViewState extends ConsumerState<FeedView>
       // 未选择视频媒体库：提示去设置中选择（不加跳转按钮，媒体库入口在设置页）
       final selectedIds = ref.watch(selectedLibraryIdsProvider);
       if (selectedIds.isEmpty) {
-        return const EmptyStateCard(
-          icon: Icons.library_add_outlined,
-          title: '还没有选择视频媒体库',
-          subtitle: '可在设置 → 视频库 → 视频流使用 中选择',
+        return const Center(
+          child: EmptyStateCard(
+            icon: Icons.library_add_outlined,
+            title: '还没有选择视频媒体库',
+            subtitle: '可在设置 → 视频库 → 视频流使用 中选择',
+          ),
         );
       }
-      return EmptyStateCard.noVideos();
+      return Center(child: EmptyStateCard.noVideos());
     }
 
     final auth = ref.read(authProvider);

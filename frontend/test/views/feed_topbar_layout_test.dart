@@ -108,6 +108,25 @@ void main() {
     expect(find.byType(HomeScaffold), findsOneWidget);
     expect(find.byType(FeedView), findsOneWidget);
 
+    final viewWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final viewHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+    // 空态提示应在页面水平、垂直居中：标题/副标题中心 x 落在视口中线，
+    // 纵向落在页面中部区间，不贴顶/贴左。
+    for (final emptyText in ['暂无视频', '请选择其他媒体库', '还没有选择视频媒体库']) {
+      final ef = find.text(emptyText);
+      if (ef.evaluate().isNotEmpty) {
+        final r = tester.getRect(ef);
+        expect(r.center.dx, closeTo(viewWidth / 2, 1.0),
+            reason: '$emptyText 应水平居中');
+        expect(
+            r.center.dy, inExclusiveRange(viewHeight * 0.35, viewHeight * 0.65),
+            reason: '$emptyText 应位于页面中部');
+      }
+    }
+
     const labels = ['搜索', '历史', '推荐', '关注', '发现', '本地', '网格'];
     final found = <MapEntry<String, double>>[];
     for (final label in labels) {
@@ -120,8 +139,6 @@ void main() {
 
     expect(found.length, greaterThanOrEqualTo(5), reason: '顶部按钮至少渲染 5 个');
 
-    final viewWidth =
-        tester.view.physicalSize.width / tester.view.devicePixelRatio;
     final n = found.length;
     // 每个标签中心应落在对应等分格子的居中区间，且不贴向屏幕左缘。
     for (var i = 0; i < found.length; i++) {
